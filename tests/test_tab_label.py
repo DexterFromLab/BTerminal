@@ -29,6 +29,16 @@ def _reset_registry():
     reset_registry()
 
 
+@pytest.fixture(autouse=True)
+def _english_catalog(monkeypatch):
+    """Tooltips go through _() — pin the identity catalog so an earlier
+    test that switched the process to pl doesn't leak into the English
+    assertions below."""
+    import gettext
+    from bterminal import i18n
+    monkeypatch.setattr(i18n, "_translation", gettext.NullTranslations())
+
+
 @pytest.fixture
 def registry():
     return ProviderRegistry(config=load_providers_config())
@@ -95,8 +105,9 @@ def test_session_color_overrides_provider_color(registry):
 
 
 def test_unknown_provider_falls_back_to_generic_icon():
-    """Future-version session has provider="aider" but registry has
-    only claude/copilot — fall back to generic 🤖, no crash."""
+    """Session names a provider the registry doesn't know (future
+    plugin or a removed bundled CLI) — fall back to generic 🤖, no
+    crash."""
     reg = ProviderRegistry(config=load_providers_config())
     out = compute_tab_label(
         ai_config={"provider": "aider-not-registered"},

@@ -1,6 +1,6 @@
 """E2E test for BUG#13 — File menu has Claude-specific item label
 'New Claude Code session…' although BT now ships with multiple AI
-providers (Claude, Copilot, Aider, Ollama).
+providers (Claude, Copilot, Codex).
 
 User report (manual QA, 2026-05-10): "Nowa sesja Claude Code? Teraz
 obsługujemy wiele AI, powinno być Nowa sesja AI". The menu was
@@ -17,7 +17,7 @@ Two parts to fix:
 2. **Callback**: `lambda: self.sidebar._on_add_claude()` hard-codes
    Claude. Should route through a provider picker (the same
    `Add ▼` dropdown the sidebar already exposes) so the user
-   chooses Claude / Copilot / Aider / Ollama at click time.
+   chooses Claude / Copilot / Codex at click time.
 
 Test pins both. Visual evidence captured on VM (see
 `smoke-logs/bug13-file-menu-generic-ai/`).

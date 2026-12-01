@@ -20,9 +20,10 @@ Three decision branches mapped to actual install.sh code paths:
   (b) npm install ENOSPC — wrapped in `if npm install ...` (line
       334-339), so failure does NOT trigger ERR. The script reports
       via `fail` helper but continues. Pin this softer behaviour.
-  (c) curl|sh ollama install ENOSPC (audit doc says 'pipx install'
-      but install.sh has no pipx — this is the curl|sh path at
-      lines 451-460, also wrapped in `if`, also non-fatal).
+  (c) npm install ENOSPC for the optional AI CLIs (Codex) — same
+      `if npm install ...` wrapping as Claude/Copilot, failure only
+      warns. (The former curl|sh Ollama path was removed together
+      with the Aider provider.)
 
 Manual VM smoke (`mount -t tmpfs -o size=10M tmpfs /tmp/full && cd
 /tmp/full && bash install.sh`) is documented in tests/manual/README.md.
@@ -276,63 +277,40 @@ def test_npm_install_failure_uses_soft_helper_not_err_trap():
     )
 
 
-# ─── (c) curl|sh ollama install: same softer handling ──────────────────
+# ─── (c) npm install of Codex CLI: same softer handling ───────────────────
 
 
-def test_ollama_curl_install_wrapped_in_if_block():
-    """Same softer handling as npm: the live `curl ollama.com/install.sh
-    | sh` invocation is inside `if`, so ENOSPC during ollama download
-    just warns (TOOL_REPORT entry as 'missing') without aborting.
-
-    Find the live invocation (piped to sh) — NOT the string literals
-    inside `add_manual_install` hints or `warn` messages that mention
-    the same URL. The marker for a real invocation is `| ... sh`
-    (pipe-to-sh) on or near the curl line. DOWNLOAD POLICY forbids
-    `-s`/`-fsSL`, so the live call uses `curl -fL`."""
+def test_codex_npm_install_wrapped_in_if_block():
+    """The live `npm install -g @openai/codex` call sits in an `if`
+    condition, so ENOSPC during the download only warns (TOOL_REPORT
+    entry 'missing' + manual-install hint) instead of tripping the
+    ERR trap and rolling back an otherwise-good BT install."""
     src = INSTALL_SH.read_text()
-    lines = src.split("\n")
-    live_invocation_line = -1
-    for i, line in enumerate(lines):
-        if "ollama.com/install.sh" not in line:
-            continue
-        # Skip strings inside add_manual_install / warn / info hints
-        # (those wrap the URL in double quotes that span the whole arg)
+    live = [
+        line for line in src.split("\n")
+        if "npm install -g @openai/codex" in line
+        and not line.strip().startswith(('"', "add_manual_install"))
+    ]
+    assert live, "no live `npm install -g @openai/codex` call in install.sh"
+    for line in live:
         stripped = line.strip()
-        if stripped.startswith(("add_manual_install", "warn", "info", '"')):
-            continue
-        # The live invocation pipes to sh
-        if "| stdbuf -oL sh" in line or "| sh" in line:
-            live_invocation_line = i
-            break
-    assert live_invocation_line > 0, (
-        "no live `curl ... ollama.com/install.sh | sh` invocation found; "
-        "test cannot verify ENOSPC handling without the real call site"
-    )
-    # Walk backwards up to 5 lines looking for `if`
-    window_start = max(0, live_invocation_line - 5)
-    window = "\n".join(lines[window_start:live_invocation_line + 1])
-    assert " if " in (" " + window) or window.lstrip().startswith("if "), (
-        f"curl ollama install (line {live_invocation_line + 1}) not in "
-        f"`if` block — ENOSPC during ollama download would trigger fatal "
-        f"rollback. Context:\n{window}"
-    )
+        assert stripped.startswith(("if ", "|| ")), (
+            f"codex npm install not guarded by `if`: {line!r}"
+        )
 
 
-def test_ollama_install_failure_warns_only_does_not_fail():
-    """Pin: ollama install failure path uses `warn` (yellow ⚠)
-    not `fail` (red ✗). Reason: ollama is opt-in via --selected
-    llama; failures shouldn't abort an otherwise-successful BT
+def test_codex_install_failure_warns_only_does_not_fail():
+    """Pin: Codex CLI install failure uses `warn` (yellow ⚠), not
+    `fail` (red ✗) — a missing optional AI CLI must not abort the
     install."""
     src = INSTALL_SH.read_text()
-    # Look at the ollama failure branch (line 458 area)
-    ollama_idx = src.find("Ollama install failed")
-    assert ollama_idx > 0
-    # The line containing this message uses warn(), not fail()
-    line_start = src.rfind("\n", 0, ollama_idx) + 1
-    line_end = src.find("\n", ollama_idx)
+    idx = src.find("Codex CLI install failed")
+    assert idx > 0
+    line_start = src.rfind("\n", 0, idx) + 1
+    line_end = src.find("\n", idx)
     line = src[line_start:line_end]
     assert "warn" in line.lower(), (
-        f"ollama failure line uses fail() instead of warn(): {line!r}"
+        f"codex failure line uses fail() instead of warn(): {line!r}"
     )
 
 

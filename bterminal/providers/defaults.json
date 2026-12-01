@@ -23,11 +23,23 @@
       },
       "argv": {
         "intro_prompt_mode": "positional",
-        "resume": ["--resume"],
-        "continue": ["--continue"],
-        "yolo": ["--dangerously-skip-permissions"],
-        "model": ["--model", "{model}"],
-        "output_format_json": ["--output-format", "stream-json"],
+        "resume": [
+          "--resume"
+        ],
+        "continue": [
+          "--continue"
+        ],
+        "yolo": [
+          "--dangerously-skip-permissions"
+        ],
+        "model": [
+          "--model",
+          "{model}"
+        ],
+        "output_format_json": [
+          "--output-format",
+          "stream-json"
+        ],
         "image_paste_template": null
       },
       "capabilities": {
@@ -56,13 +68,6 @@
         "context_file_cumulative": true,
         "ready_marker": "system.stop",
         "default_model": "claude-sonnet-4-6"
-      },
-      "pricing": {
-        "claude-opus-4-7":   {"input": 15.0, "output": 75.0, "cache_read": 1.50, "cache_write": 18.75},
-        "claude-opus-4-6":   {"input": 15.0, "output": 75.0, "cache_read": 1.50, "cache_write": 18.75},
-        "claude-sonnet-4-6": {"input":  3.0, "output": 15.0, "cache_read": 0.30, "cache_write":  3.75},
-        "claude-sonnet-4-5": {"input":  3.0, "output": 15.0, "cache_read": 0.30, "cache_write":  3.75},
-        "claude-haiku-4-5":  {"input":  0.80, "output": 4.0, "cache_read": 0.08, "cache_write":  1.00}
       }
     },
     "copilot": {
@@ -88,13 +93,31 @@
         "intro_prompt_mode": "flag",
         "intro_prompt_flag": "-p",
         "intro_prompt_flag_interactive": "-i",
-        "resume": ["--resume"],
-        "continue": ["--continue"],
-        "yolo": ["--yolo"],
-        "model": ["--model", "{model}"],
-        "output_format_json": ["--output-format", "json"],
-        "plan": ["--plan"],
-        "tui_safe": ["--no-mouse", "--plain-diff", "--no-color"],
+        "resume": [
+          "--resume"
+        ],
+        "continue": [
+          "--continue"
+        ],
+        "yolo": [
+          "--yolo"
+        ],
+        "model": [
+          "--model",
+          "{model}"
+        ],
+        "output_format_json": [
+          "--output-format",
+          "json"
+        ],
+        "plan": [
+          "--plan"
+        ],
+        "tui_safe": [
+          "--no-mouse",
+          "--plain-diff",
+          "--no-color"
+        ],
         "image_paste_template": "User provided image: {path} — Read it before responding."
       },
       "capabilities": {
@@ -125,47 +148,61 @@
         "default_model": "claude-sonnet-4-5"
       },
       "auth": {
-        "env_vars": ["COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"],
+        "env_vars": [
+          "COPILOT_GITHUB_TOKEN",
+          "GH_TOKEN",
+          "GITHUB_TOKEN"
+        ],
         "interactive_command": "/login"
       }
     },
-    "aider": {
+    "codex": {
       "display": {
-        "icon": "🦫",
-        "short_label": "Aider",
-        "long_label": "Aider",
-        "color": "#fab387",
-        "icon_path": "icons/aider.svg"
+        "icon": "◎",
+        "short_label": "Codex",
+        "long_label": "OpenAI Codex CLI",
+        "color": "#cba6f7",
+        "icon_path": "icons/codex.svg"
       },
       "binary": {
         "search_paths": [
-          "~/.local/bin/aider",
-          "~/.local/pipx/venvs/aider-chat/bin/aider",
-          "/usr/local/bin/aider",
-          "/usr/bin/aider",
-          "/opt/homebrew/bin/aider"
+          "~/.npm-global/bin/codex",
+          "~/.local/bin/codex",
+          "/usr/local/bin/codex",
+          "/usr/bin/codex",
+          "~/.nvm/versions/node/*/bin/codex"
         ],
         "argv_prefix": []
       },
       "argv": {
-        "intro_prompt_mode": "stdin_feed",
-        "model": ["--model", "{model}"],
-        "api_base": ["--openai-api-base", "{url}"],
-        "api_key": ["--openai-api-key", "{key}"],
-        "tui_safe": ["--no-stream", "--no-show-model-warnings"],
-        "resume": ["--restore-chat-history"],
-        "yolo": ["--yes-always"],
-        "image_paste_template": "User provided image: {path} — describe what you see before editing any code."
+        "intro_prompt_mode": "positional",
+        "resume": [
+          "resume"
+        ],
+        "continue": [
+          "resume",
+          "--last"
+        ],
+        "yolo": [
+          "--dangerously-bypass-approvals-and-sandbox"
+        ],
+        "model": [
+          "-m",
+          "{model}"
+        ],
+        "search": [
+          "--search"
+        ]
       },
       "capabilities": {
         "intro_prompt": true,
         "resume_flag": true,
-        "continue_flag": false,
+        "continue_flag": true,
         "skip_permissions": true,
         "granular_permissions": false,
         "supports_sudo": false,
         "session_log": true,
-        "session_log_path": "{project_dir}/.aider.chat.history.md",
+        "session_log_path": "~/.codex/sessions/*/*/*/rollout-*.jsonl",
         "session_index_db": false,
         "session_index_db_path": null,
         "usage_api": false,
@@ -175,15 +212,20 @@
         "rules_inject": true,
         "task_auto_trigger": true,
         "stats_bar": true,
-        "stats_bar_no_plan_usage": true,
+        "stats_bar_no_plan_usage": false,
         "plan_mode": false,
         "autopilot": false,
-        "mcp_support": false,
-        "context_file": "AIDER.md",
+        "mcp_support": true,
+        "context_file": "AGENTS.md",
         "context_file_cumulative": false,
         "ready_marker": null,
-        "default_model": "openai/qwen2.5-coder:0.5b",
-        "local_endpoint_url": "http://localhost:11434/v1"
+        "default_model": null
+      },
+      "auth": {
+        "env_vars": [
+          "OPENAI_API_KEY"
+        ],
+        "interactive_command": "codex login"
       }
     }
   }

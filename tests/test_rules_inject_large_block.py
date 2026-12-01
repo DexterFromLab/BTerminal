@@ -62,7 +62,7 @@ def test_1mb_rules_block_encodes_under_50ms():
     `ctx rules inject` output."""
     big_rules = "a" * (1 * 1024 * 1024)  # 1 MB ASCII
     t0 = time.perf_counter()
-    out = extract_rules_inject_bytes("aider", "myproj", big_rules)
+    out = extract_rules_inject_bytes("codex", "myproj", big_rules)
     t1 = time.perf_counter()
 
     assert len(out) == 1 * 1024 * 1024
@@ -78,7 +78,7 @@ def test_1mb_rules_block_returns_actual_bytes_not_truncated():
     silent truncation, no UTF-8 boundary issues at high byte
     counts."""
     body = ("# Section\n- bullet line\n" * 50000)[:1024 * 1024]
-    out = extract_rules_inject_bytes("aider", "myproj", body)
+    out = extract_rules_inject_bytes("codex", "myproj", body)
     decoded = out.decode("utf-8")
     # Content preserved (modulo strip())
     assert "# Section" in decoded
@@ -94,7 +94,7 @@ def test_10mb_rules_block_encodes_under_500ms():
     cost itself stays bounded."""
     big_rules = "a" * (10 * 1024 * 1024)  # 10 MB ASCII
     t0 = time.perf_counter()
-    out = extract_rules_inject_bytes("aider", "myproj", big_rules)
+    out = extract_rules_inject_bytes("codex", "myproj", big_rules)
     t1 = time.perf_counter()
 
     assert len(out) == 10 * 1024 * 1024
@@ -108,7 +108,7 @@ def test_10mb_just_below_cap_passes(tmp_path):
     """Boundary: rules size exactly at cap minus 1 byte → passes.
     Pin the inclusive-vs-exclusive semantics of the cap."""
     almost_cap = "a" * (_RULES_INJECT_MAX_BYTES - 1)
-    out = extract_rules_inject_bytes("aider", "myproj", almost_cap)
+    out = extract_rules_inject_bytes("codex", "myproj", almost_cap)
     # Just under cap → passes
     assert len(out) == _RULES_INJECT_MAX_BYTES - 1
 
@@ -122,7 +122,7 @@ def test_100mb_rules_block_refused_returns_empty_bytes(capsys):
     to inject', skipping the feed entirely. No main loop block."""
     huge_rules = "a" * (100 * 1024 * 1024)  # 100 MB
     out = extract_rules_inject_bytes(
-        "aider", "myproj", huge_rules)
+        "codex", "myproj", huge_rules)
     assert out == b"", (
         f"oversized block not refused: returned {len(out)} bytes"
     )
@@ -140,7 +140,7 @@ def test_oversized_block_refusal_does_not_propagate_to_stdout(capsys):
     clean. Pin so scripted automation that pipes BT through grep
     doesn't see the warning land in pipeline output."""
     huge = "x" * (100 * 1024 * 1024)
-    extract_rules_inject_bytes("aider", "myproj", huge)
+    extract_rules_inject_bytes("codex", "myproj", huge)
     captured = capsys.readouterr()
     assert captured.out == ""
     # All diagnostic on stderr
@@ -152,7 +152,7 @@ def test_oversized_block_warning_includes_actionable_hint(capsys):
     inject` output, accidental file content). Without this, the
     user sees a refusal but no path to fix."""
     huge = "x" * (60 * 1024 * 1024)  # just over cap
-    extract_rules_inject_bytes("aider", "broken-proj", huge)
+    extract_rules_inject_bytes("codex", "broken-proj", huge)
     captured = capsys.readouterr()
     err = captured.err.lower()
     assert "ctx rules inject" in err
@@ -169,7 +169,7 @@ def test_just_above_cap_refused(capsys):
     """Boundary: cap+1 byte → refused. Pin inclusive cap (>= cap
     is too big) vs exclusive (> cap means cap-bytes is OK)."""
     just_over = "a" * (_RULES_INJECT_MAX_BYTES + 1)
-    out = extract_rules_inject_bytes("aider", "myproj", just_over)
+    out = extract_rules_inject_bytes("codex", "myproj", just_over)
     assert out == b""
     captured = capsys.readouterr()
     assert "WARN" in captured.err
@@ -189,7 +189,7 @@ def test_oversized_with_huge_trailing_whitespace_still_refused(capsys):
     body = "a" * (1 * 1024 * 1024)
     trailing_ws = "\n" * (100 * 1024 * 1024)  # 100 MB whitespace
     out = extract_rules_inject_bytes(
-        "aider", "myproj", body + trailing_ws)
+        "codex", "myproj", body + trailing_ws)
     # Passes — final stripped bytes are 1 MB
     assert len(out) == 1 * 1024 * 1024
     # No refusal warning
@@ -201,7 +201,7 @@ def test_oversized_real_content_after_strip_refused(capsys):
     """Mirror: 100 MB of real content (no trailing whitespace) →
     stripped len == 100 MB > cap → refused."""
     body = "x" * (100 * 1024 * 1024)
-    out = extract_rules_inject_bytes("aider", "myproj", body)
+    out = extract_rules_inject_bytes("codex", "myproj", body)
     assert out == b""
     captured = capsys.readouterr()
     assert "WARN" in captured.err
@@ -213,20 +213,20 @@ def test_oversized_real_content_after_strip_refused(capsys):
 def test_empty_input_still_returns_empty():
     """Pre-#124 contract preserved: empty/whitespace-only input
     → empty bytes, no warning, no exception."""
-    out = extract_rules_inject_bytes("aider", "myproj", "")
+    out = extract_rules_inject_bytes("codex", "myproj", "")
     assert out == b""
 
 
 def test_whitespace_only_input_still_returns_empty():
     out = extract_rules_inject_bytes(
-        "aider", "myproj", "   \n\n\t   ")
+        "codex", "myproj", "   \n\n\t   ")
     assert out == b""
 
 
 def test_empty_input_does_not_emit_oversized_warning(capsys):
     """Pin: warning fires ONLY for oversized input. Empty bytes
     → silent return."""
-    extract_rules_inject_bytes("aider", "myproj", "")
+    extract_rules_inject_bytes("codex", "myproj", "")
     captured = capsys.readouterr()
     assert "WARN" not in captured.err
 
@@ -243,10 +243,10 @@ def test_oversized_block_refusal_byte_identical_across_providers(capsys):
     capsys.readouterr()  # consume warning
     out_copilot = extract_rules_inject_bytes("copilot", "p", huge)
     capsys.readouterr()
-    out_aider = extract_rules_inject_bytes("aider", "p", huge)
+    out_codex = extract_rules_inject_bytes("codex", "p", huge)
     capsys.readouterr()
 
-    assert out_claude == out_copilot == out_aider == b""
+    assert out_claude == out_copilot == out_codex == b""
 
 
 def test_under_cap_block_byte_identical_across_providers():
@@ -254,8 +254,8 @@ def test_under_cap_block_byte_identical_across_providers():
     across providers (#93 contract)."""
     body = "## rules\n- be terse\n" * 10000  # ~200 KB
     out_claude = extract_rules_inject_bytes("claude", "p", body)
-    out_aider = extract_rules_inject_bytes("aider", "p", body)
-    assert out_claude == out_aider
+    out_codex = extract_rules_inject_bytes("codex", "p", body)
+    assert out_claude == out_codex
 
 
 # ─── UTF-8 boundary at cap ─────────────────────────────────────────────
@@ -268,7 +268,7 @@ def test_multibyte_content_at_cap_boundary_handled():
     # Polish 'ą' = 2 bytes UTF-8. 25 MB of 'ą' = 50 MB encoded
     # — exactly at cap.
     polish = "ą" * (25 * 1024 * 1024 - 1)  # ~50 MB - 2 bytes
-    out = extract_rules_inject_bytes("aider", "myproj", polish)
+    out = extract_rules_inject_bytes("codex", "myproj", polish)
     # Just under 50 MB → passes
     assert len(out) > 0
     assert len(out) < _RULES_INJECT_MAX_BYTES
@@ -279,7 +279,7 @@ def test_multibyte_oversized_content_refused(capsys):
     what matters, not character count."""
     # 30 MB of 'ą' = 60 MB encoded > 50 MB cap
     polish = "ą" * (30 * 1024 * 1024)
-    out = extract_rules_inject_bytes("aider", "myproj", polish)
+    out = extract_rules_inject_bytes("codex", "myproj", polish)
     assert out == b""
     captured = capsys.readouterr()
     assert "WARN" in captured.err

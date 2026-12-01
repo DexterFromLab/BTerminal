@@ -5,7 +5,7 @@ Public surface:
         — base ABC + dataclasses (T1.1).
     load_providers_config(user_path)
         — bundled defaults.json + optional user override merge (T1.2).
-    ClaudeProvider (T1.3) / CopilotProvider (T1.4)
+    ClaudeProvider (T1.3) / CopilotProvider (T1.4) / CodexProvider
         — concrete implementations.
     ProviderRegistry (T1.5)
         — singleton mapping name → instance, auto-loaded from
@@ -26,8 +26,8 @@ from bterminal.providers.base import (
     ProviderDisplay,
     SessionStats,
 )
-from bterminal.providers.aider import AiderProvider
 from bterminal.providers.claude import ClaudeProvider
+from bterminal.providers.codex import CodexProvider
 from bterminal.providers.copilot import CopilotProvider
 
 # Bundled defaults — sits next to this __init__.py.
@@ -38,13 +38,30 @@ USER_OVERRIDE_PATH = Path(
     os.path.expanduser("~/.config/bterminal/providers.json")
 )
 
-# Maps provider name → concrete class. Extended by future tasks
-# (e.g. T5+ AiderProvider) or by callers via ProviderRegistry.register().
+# Maps provider name → concrete class. Extended by plugins via
+# register_provider_class() or by callers via ProviderRegistry.register().
 _PROVIDER_CLASSES: dict[str, type[AIProvider]] = {
     "claude": ClaudeProvider,
     "copilot": CopilotProvider,
-    "aider": AiderProvider,
+    "codex": CodexProvider,
 }
+
+#: Providery wycofane z BTerminala. Ich wpis w providers.json użytkownika
+#: pomijamy po cichu (bez ostrzeżenia przy każdym starcie), a zapisane
+#: sesje dostają czytelny komunikat zamiast KeyError — patrz
+#: `removed_provider_message()`.
+REMOVED_PROVIDERS: frozenset[str] = frozenset({"aider"})
+
+
+def removed_provider_message(name: str) -> Optional[str]:
+    """Komunikat dla sesji zapisanej z wycofanym providerem albo None."""
+    if name not in REMOVED_PROVIDERS:
+        return None
+    from bterminal.i18n import _
+    return _(
+        "Provider '%s' was removed from BTerminal. Edit this session and "
+        "pick another AI CLI (Claude Code, Copilot or Codex)."
+    ) % name
 
 
 def _deep_merge(base: dict, override: dict) -> dict:
@@ -122,6 +139,8 @@ class ProviderRegistry:
 
         for name, slice_ in config.get("providers", {}).items():
             cls = _PROVIDER_CLASSES.get(name)
+            if cls is None and name in REMOVED_PROVIDERS:
+                continue
             if cls is None:
                 print(
                     f"[bterminal] WARN: provider '{name}' has config but "
@@ -253,9 +272,9 @@ def register_provider_class(name: str, cls: type[AIProvider]) -> None:
     """Register a new provider class. Future calls to ProviderRegistry()
     will instantiate it for any matching entry in providers.json.
 
-    Used by future tasks that add providers (T5+ Aider, etc.) without
-    editing this module. Not required for the bundled claude/copilot
-    pair, which are mapped statically above.
+    Used by plugins that add providers without editing this module.
+    Not required for the bundled claude/copilot/codex providers, which
+    are mapped statically above.
     """
     _PROVIDER_CLASSES[name] = cls
 
@@ -263,6 +282,7 @@ def register_provider_class(name: str, cls: type[AIProvider]) -> None:
 __all__ = [
     "AIProvider",
     "ClaudeProvider",
+    "CodexProvider",
     "CopilotProvider",
     "DEFAULTS_PATH",
     "ProviderCapabilities",

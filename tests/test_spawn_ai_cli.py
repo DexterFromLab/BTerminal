@@ -238,6 +238,60 @@ def test_spawn_ai_cli_unknown_provider_raises():
     assert "totally-unknown-provider-xyz" in str(exc.value)
 
 
+# ─── Wycofany provider (aider, 2026-12): komunikat zamiast KeyError ─────────
+
+def test_spawn_ai_cli_removed_provider_opens_notice_shell():
+    """Sesja zapisana z aiderem nie wywraca zakładki: zamiast KeyError
+    spawn_ai_cli otwiera powłokę z komunikatem (nazwa providera w
+    treści) w katalogu projektu sesji."""
+    from unittest.mock import MagicMock
+    self_mock = MagicMock()
+    TerminalTab.spawn_ai_cli(
+        self_mock, {"provider": "aider", "project_dir": "/tmp/projekt-x"})
+    self_mock._spawn_notice_shell.assert_called_once()
+    notice, work_dir = self_mock._spawn_notice_shell.call_args.args
+    assert "aider" in notice
+    assert work_dir == "/tmp/projekt-x"
+    # Nie doszło do zwykłej ścieżki spawnu CLI.
+    self_mock.terminal.spawn_async.assert_not_called()
+
+
+def test_spawn_ai_cli_removed_provider_without_project_dir_uses_home(
+        monkeypatch):
+    from unittest.mock import MagicMock
+    monkeypatch.setenv("HOME", "/home/testowy")
+    self_mock = MagicMock()
+    TerminalTab.spawn_ai_cli(self_mock, {"provider": "aider"})
+    _notice, work_dir = self_mock._spawn_notice_shell.call_args.args
+    assert work_dir == "/home/testowy"
+
+
+@pytest.mark.parametrize("notice", [
+    "Provider 'aider' was removed from BTerminal.",
+    "Dostawca usunięty; $(rm -rf ~) `id` && echo \"x\" | cat",
+])
+def test_build_notice_script_quotes_message_and_keeps_shell(notice):
+    """Komunikat trafia do printf jako JEDEN argument zacytowany przez
+    shlex (apostrofy i metaznaki powłoki zostają tekstem), a skrypt
+    kończy się `exec bash`, żeby zakładka nie zamknęła się od razu."""
+    script = TerminalTab._build_notice_script(notice)
+    lines = script.splitlines()
+    assert lines[-1] == "exec bash"
+    assert len(lines) == 2
+    assert lines[0] == f"printf '\\n%s\\n\\n' {shlex.quote(notice)}"
+    argv = shlex.split(lines[0])
+    assert argv[0] == "printf"
+    assert argv[2:] == [notice]
+
+
+def test_build_notice_script_for_real_removed_provider_message():
+    from bterminal.providers import removed_provider_message
+    notice = removed_provider_message("aider")
+    script = TerminalTab._build_notice_script(notice)
+    assert shlex.split(script.splitlines()[0])[2:] == [notice]
+    assert script.rstrip("\n").endswith("exec bash")
+
+
 # ─── T4.6.1: spawn_claude alias removed ────────────────────────────────────
 
 def test_spawn_claude_alias_was_removed():
@@ -268,3 +322,33 @@ def test_spawn_ai_cli_defaults_to_claude_for_legacy_config():
         # by test_claude_spawn_script_* + test_spawn_ai_cli_unknown_provider_raises.
     finally:
         reset_registry()
+
+
+# ── Comms (2026-09): identity env exports in the bash prologue ──────────────
+
+def test_env_exports_prefix_script_without_sudo(claude_provider_with_fake_binary):
+    provider, _ = claude_provider_with_fake_binary
+    exports = "export BTERMINAL_AGENT_LOGIN=dev\nexport BTERMINAL_COMMS_URL=http://h:1\n"
+    script = TerminalTab._build_spawn_script(
+        provider, {"sudo": False}, "hi", env_exports=exports,
+    )
+    assert script.startswith(exports)
+    assert "exec bash" in script
+    assert script.index("BTERMINAL_AGENT_LOGIN") < script.index("claude")
+
+
+def test_env_exports_precede_sudo_prologue(claude_provider_with_fake_binary):
+    provider, _ = claude_provider_with_fake_binary
+    exports = "export BTERMINAL_AGENT_LOGIN=dev\n"
+    script = TerminalTab._build_spawn_script(
+        provider, {"sudo": True}, "hi", askpass_path="/tmp/askpass", env_exports=exports,
+    )
+    assert script.startswith(exports)
+    assert script.index("BTERMINAL_AGENT_LOGIN") < script.index("SUDO_ASKPASS")
+
+
+def test_env_exports_default_empty_keeps_legacy_script(claude_provider_with_fake_binary):
+    provider, _ = claude_provider_with_fake_binary
+    a = TerminalTab._build_spawn_script(provider, {"sudo": False}, "hi")
+    b = TerminalTab._build_spawn_script(provider, {"sudo": False}, "hi", env_exports="")
+    assert a == b and not a.startswith("export")

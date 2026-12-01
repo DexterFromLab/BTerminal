@@ -58,11 +58,14 @@ from bterminal.config import (
     _OPTIONS,
     _build_css,
     _parse_color,
-    _save_options,
+    save_options,
     show_error_dialog,
     show_info_dialog,
 )
 from bterminal.i18n import _, N_, tr, register_translatable
+
+#: Co ile sekund zapisujemy próbkę limitów planu Claude (okno zużycia).
+PLAN_SAMPLE_SEC = 300
 from bterminal.ctx.helpers import (
     _collect_claude_log,
     _resolve_ctx_project_name,
@@ -74,6 +77,8 @@ from bterminal.ui.dialogs.options import OptionsDialog
 from bterminal.ui.dialogs.sudo_password import SudoPasswordDialog
 from bterminal.sudo_askpass import SudoAskpassCache
 from bterminal.models import AISessionManager, ConsultManager, SessionManager
+from bterminal.ui.panels.comms import CommsPanel
+from bterminal.ui.comms_view import CommsView
 from bterminal.ui.panels.consult import ConsultPanel
 from bterminal.ui.panels.ctx_manager import CtxManagerPanel
 from bterminal.ui.panels.files import FilesPanel
@@ -123,6 +128,28 @@ class ShrinkableBin(Gtk.Bin):
         child = self.get_child()
         if child and child.get_visible():
             child.size_allocate(allocation)
+
+
+def docker_tab_decoration(config, tooltip, *, one_off=False):
+    """Dopisek i podpowiedź zakładki dla sesji uruchomionej w kontenerze.
+
+    Zwraca `(badge, tooltip)`: `badge` = "docker" (zielona ramka i etykieta
+    jak dla sesji zapisanej jako kontenerowa) albo None. Decyduje `config`
+    przekazany do zakładki, więc uruchomienie jednorazowe z menu wygląda tak
+    samo jak sesja kontenerowa — z dopiskiem „(jednorazowo)” (ZAD-043).
+    """
+    from bterminal import docker_runtime
+
+    badge = None
+    if docker_runtime.is_docker(config):
+        badge = "docker"
+        tooltip = tooltip + "\n" + _(
+            "Docker container: {name}\nImage: {image} · working directory /work"
+        ).format(name=docker_runtime.container_name(config),
+                 image=docker_runtime.docker_options(config)["image"])
+    if one_off:
+        tooltip = tooltip + " " + _("(one-off)")
+    return badge, tooltip
 
 
 class BTerminalApp(Gtk.Window):
@@ -223,6 +250,10 @@ class BTerminalApp(Gtk.Window):
         self.plugin_panel = PluginManagerPanel(self)
         _add_panel(self.plugin_panel, "plugins", N_("Plugins"))
 
+        # Comms (2026-09): operator view of the inter-agent messenger.
+        self.comms_panel = CommsPanel(self)
+        _add_panel(self.comms_panel, "comms", N_("Comms"))
+
         # Two-row compact tab switcher: row1 = main tabs, row2 = extra + toggle
         switcher = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         switcher.get_style_context().add_class("sidebar-switcher")
@@ -235,7 +266,8 @@ class BTerminalApp(Gtk.Window):
         _tab_defs_row1 = [("sessions", N_("Sessions")), ("ctx", N_("Ctx")),
                           ("consult", N_("Consult")), ("tasks", N_("Tasks"))]
         _tab_defs_row2 = [("memory", N_("Memory")), ("skills", N_("Skills")),
-                          ("files", N_("Files")), ("plugins", N_("Plugins"))]
+                          ("files", N_("Files")), ("plugins", N_("Plugins")),
+                          ("comms", N_("Comms"))]
 
         self._sidebar_tab_buttons = []
         for name, msgid in _tab_defs_row1 + _tab_defs_row2:
@@ -375,6 +407,8 @@ class BTerminalApp(Gtk.Window):
                 self.files_panel._refresh()
             elif child is self.plugin_panel:
                 self.plugin_panel.refresh()
+            elif child is self.comms_panel:
+                self.comms_panel.refresh()
 
         self.sidebar_stack.connect("notify::visible-child", _on_sidebar_switch)
 
@@ -419,6 +453,27 @@ class BTerminalApp(Gtk.Window):
         self.sidecar_refcounts: dict[str, int] = defaultdict(int)
         atexit.register(self.sidecar_runner.stop_all)
 
+        # ── Comms hub (2026-09): options.comms.mode == "server" starts the
+        # LAN-facing messenger in a daemon thread. Failure (port busy) is
+        # logged, never fatal — tabs then see "hub unreachable" in intro.
+        self.comms_server = None
+        try:
+            from bterminal.comms.identity import comms_options
+            _copts = comms_options()
+            if _copts["mode"] == "server":
+                from bterminal.comms.db import CommsDB
+                from bterminal.comms.server import start_server
+                self.comms_server = start_server(
+                    CommsDB(), bind=_copts["bind"], port=_copts["port"],
+                )
+                atexit.register(self.comms_server.stop)
+                sys.stderr.write(
+                    f"[comms] hub listening on {_copts['bind']}:{self.comms_server.port}\n"
+                )
+        except Exception as exc:  # noqa: BLE001 — never block app startup
+            sys.stderr.write(f"[comms] hub failed to start: {exc}\n")
+            self.comms_server = None
+
         # ── Debug REST (off unless --debug-rest / BTERMINAL_DEBUG_REST=1) ──
         self._debug_token = None
         self._debug_server = None
@@ -431,6 +486,31 @@ class BTerminalApp(Gtk.Window):
                 f"[debug-rest] listening on http://127.0.0.1:{DEBUG_REST_PORT} "
                 f"(token in {DEBUG_TOKEN_FILE})\n"
             )
+
+        # ── Sterowanie zdalne (R65 / ZAD-041): osobny serwer na adresie LAN,
+        # domyślnie wyłączony, włączany w Opcjach albo w options.json.
+        self.remote_server = None
+        try:
+            from bterminal import remote_control
+
+            self.remote_server = remote_control.start_if_enabled(self)
+            if self.remote_server is not None:
+                opts = remote_control.options()
+                atexit.register(self.remote_server.stop)
+                sys.stderr.write(
+                    f"[remote-control] listening on http://{opts['bind']}:"
+                    f"{self.remote_server.port} (hasło w {remote_control.token_path(opts)})\n"
+                )
+        except Exception as exc:      # noqa: BLE001 — brak sterowania nie może blokować startu
+            sys.stderr.write(f"[remote-control] nie wystartowało: {exc}\n")
+
+        # ── Historia limitów planu Claude (okno „Zużycie agentów”) ─────────
+        # API Claude podaje tylko bieżący % limitów 5 h / 7 dni, więc historię
+        # budujemy sami: próbka co PLAN_SAMPLE_SEC, dopóki BTerminal działa.
+        self._usage_window = None
+        self._last_plan_sample = 0.0
+        GLib.timeout_add_seconds(30, lambda: self._sample_claude_plan() and False)
+        GLib.timeout_add_seconds(PLAN_SAMPLE_SEC, self._sample_claude_plan)
 
     def _build_menubar(self):
         menubar = Gtk.MenuBar()
@@ -504,16 +584,11 @@ class BTerminalApp(Gtk.Window):
             N_("Install dependencies…"),
             self._show_installer_wizard,
         ))
-        # BUG#23: manual entry to the aider model wizard. Unlike the
-        # spawn-time path (BUG#19 dialog → 'Uruchom wizarda'), this one
-        # has no source session — wizard runs without --session-id so
-        # nothing auto-relaunches after it exits. Used when the user
-        # wants to pre-pull a model or change the default.
-        tools_menu.append(_item(
-            N_("Configure local model (aider)…"),
-            self._on_open_aider_wizard,
-        ))
-
+        # C2: zużycie wszystkich agentów na tym komputerze. Za „Install
+        # dependencies…”, bo tools/test_tools_menu_vm.sh liczy pierwsze
+        # cztery pozycje strzałkami.
+        tools_menu.append(_sep())
+        tools_menu.append(_item(N_("Agent usage…"), self._show_usage_window))
         # BUG#31e: shared sudo password for AI sessions. "Set" force-prompts
         # even when a cache exists (user may need to re-enter after expiry).
         # "Clear" is greyed out unless a helper is currently cached — we
@@ -618,7 +693,8 @@ class BTerminalApp(Gtk.Window):
             self.task_panel._suspend_changed = False
 
     def _build_tab_label(self, text, tab_widget, tooltip=None,
-                          icon_pixbuf=None, tab_emoji=None, on_rename=None):
+                          icon_pixbuf=None, tab_emoji=None, on_rename=None,
+                          docker_badge=None):
         """Build a tab label with a close button.
 
         Layout (left → right):
@@ -666,6 +742,12 @@ class BTerminalApp(Gtk.Window):
         # Task #67: random per-tab emoji disambiguator on the RIGHT.
         # Survives VTE title-change because it's a separate widget,
         # not part of the label text.
+        if docker_badge:
+            badge = Gtk.Label(label=docker_badge)
+            badge.set_valign(Gtk.Align.CENTER)
+            badge.get_style_context().add_class("tab-docker-badge")
+            box.pack_start(badge, False, False, 0)
+
         if tab_emoji:
             emoji_label = Gtk.Label(label=tab_emoji)
             emoji_label.set_valign(Gtk.Align.CENTER)
@@ -724,6 +806,43 @@ class BTerminalApp(Gtk.Window):
         entry.grab_focus()
         return True
 
+    def open_comms_view(self, login=None):
+        """Comms (2026-09): open (or focus) the operator conversation view as a
+        notebook page. `login` selects that agent's conversation."""
+        for i in range(self.notebook.get_n_pages()):
+            page = self.notebook.get_nth_page(i)
+            if isinstance(page, CommsView):
+                self.notebook.set_current_page(i)
+                if login:
+                    page.focus_login(login)
+                return page
+        view = CommsView(self, focus_login=login)
+        label = self._build_tab_label("Comms", view, tooltip=_("Agent conversations (Comms)"),
+                                      tab_emoji="💬")
+        idx = self.notebook.append_page(view, label)
+        self.notebook.set_tab_reorderable(view, True)
+        self.notebook.set_current_page(idx)
+
+        def _find_title(widget):
+            # The title Gtk.Label sits inside an EventBox (double-click rename).
+            if isinstance(widget, Gtk.Label) and widget.get_text().startswith("Comms"):
+                return widget
+            if hasattr(widget, "get_children"):
+                for ch in widget.get_children():
+                    found = _find_title(ch)
+                    if found is not None:
+                        return found
+            return None
+
+        title_label = _find_title(label)
+
+        def _badge(unread, attention, lbl=title_label):
+            if lbl is not None:
+                lbl.set_text("Comms" + (f" · {unread}" if unread else "") + (f" ⚠{attention}" if attention else ""))
+        view._badge_cb = _badge
+        self._update_window_title()
+        return view
+
     def add_local_tab(self):
         from bterminal.ui.terminal_tab import compute_tab_label
         from bterminal.ui.sidebar import _load_icon_pixbuf
@@ -766,7 +885,7 @@ class BTerminalApp(Gtk.Window):
             or str(Path.home() / ".local" / "bin" / "memory_wizard")
         )
         if not os.path.isfile(wizard_bin):
-            show_error_dialog(self, "memory_wizard not found. Run install.sh first.")
+            show_error_dialog(self, _("memory_wizard not found. Run install.sh first."))
             return
 
         tab = TerminalTab(self)
@@ -792,99 +911,6 @@ class BTerminalApp(Gtk.Window):
                 if on_done:
                     GLib.idle_add(on_done)
             tab.terminal.connect("child-exited", _on_exit)
-
-    def open_aider_wizard_tab(self, session_config, on_done=None):
-        """Spawn `tools/aider_setup_wizard` in a new tab (BUG#22).
-
-        session_config: the aider session config that triggered the wizard
-        (its `id` becomes `--session-id`, so the wizard's sentinel can be
-        matched back here in `_on_wizard_done`).
-
-        Sequence end-to-end:
-          BUG#19 dialog → 'Uruchom wizarda' → this method →
-          wizard tab opens (rich CLI) → user picks & pulls model →
-          wizard writes sentinel → child-exited → _on_wizard_done →
-          spawn aider tab with the new model in provider_options.
-        """
-        # Locate wizard binary (mirrors open_wizard_tab's policy — installed
-        # tree is preferred, repo path is a fallback for dev).
-        candidates = [
-            shutil.which("aider_setup_wizard"),
-            # install.sh flattens tools/ into INSTALL_DIR (~/.local/share/bterminal/),
-            # same convention as memory_wizard / ctx / tasks. This is the
-            # production path on installed hosts.
-            str(Path.home() / ".local" / "share" / "bterminal"
-                / "aider_setup_wizard"),
-            # Dev path — running `python -m bterminal` straight from the repo.
-            str(Path(__file__).resolve().parent.parent
-                / "tools" / "aider_setup_wizard"),
-        ]
-        wizard_bin = next(
-            (p for p in candidates if p and os.path.isfile(p)), None,
-        )
-        if not wizard_bin:
-            show_error_dialog(
-                self,
-                _(
-                    "tools/aider_setup_wizard nie znaleziony. "
-                    "Uruchom install.sh aby zaktualizować instalację."
-                ),
-            )
-            return
-
-        session_id = session_config.get("id") or ""
-        tab = TerminalTab(self)
-        tab.is_aider_wizard_tab = True
-        tab.wizard_session_config = session_config
-        label = self._build_tab_label("🧙 aider setup", tab)
-        idx = self.notebook.append_page(tab, label)
-        self.notebook.set_current_page(idx)
-        self.notebook.set_tab_reorderable(tab, True)
-        tab.terminal.grab_focus()
-        self._update_window_title()
-
-        argv = ["/usr/bin/env", "python3", wizard_bin]
-        if session_id:
-            argv += ["--session-id", session_id]
-        tab.terminal.spawn_async(
-            Vte.PtyFlags.DEFAULT,
-            os.environ.get("HOME", "/"),
-            argv,
-            None,
-            GLib.SpawnFlags.DEFAULT,
-            None, None, -1, None, None,
-        )
-
-        def _on_exit(_terminal, _status):
-            GLib.idle_add(self._on_aider_wizard_done, tab, on_done)
-        tab.terminal.connect("child-exited", _on_exit)
-
-    def _on_aider_wizard_done(self, wizard_tab, on_done):
-        """Wizard tab exited — check sentinel, maybe relaunch aider."""
-        from bterminal.providers import aider_probe
-        relaunched = False
-        original = getattr(wizard_tab, "wizard_session_config", None) or {}
-        payload = aider_probe.read_sentinel()
-        new_config = aider_probe.compute_relaunch_config(payload, original)
-        if new_config is not None:
-            # Spawn aider with the chosen model. Reuses normal ai_config
-            # entry point so intro prompt / stats bar / rules injection
-            # all hook in identically to a user-initiated open.
-            from bterminal.ui.terminal_tab import TerminalTab as _TT
-            new_tab = _TT(self, ai_config=new_config)
-            tab_name = new_config.get("name", "aider")
-            new_label = self._build_tab_label(f"🧪 {tab_name}", new_tab)
-            new_idx = self.notebook.append_page(new_tab, new_label)
-            self.notebook.set_current_page(new_idx)
-            self.notebook.set_tab_reorderable(new_tab, True)
-            relaunched = True
-            try:
-                Path(aider_probe.SENTINEL_PATH).unlink()
-            except OSError:
-                pass
-        if on_done:
-            on_done(relaunched)
-        return False  # idle_add: do not repeat
 
     def open_ssh_tab(self, session):
         from bterminal.ui.terminal_tab import compute_tab_label
@@ -985,7 +1011,22 @@ class BTerminalApp(Gtk.Window):
             cloned["provider"] = override_provider
         self.open_claude_tab(cloned)
 
-    def open_claude_tab(self, config):
+    def open_claude_tab(self, config, run_mode_override=None):
+        """Otwórz zakładkę sesji AI.
+
+        `run_mode_override` (ZAD-043) uruchamia sesję w innym trybie tylko
+        na ten raz: pracujemy na kopii wpisu, więc `ai_sessions.json`
+        zostaje bez zmian, a zakładka dostaje w podpowiedzi „(jednorazowo)”.
+        """
+        from bterminal import docker_runtime as _dr
+
+        one_off_mode = False
+        if run_mode_override:
+            wanted = _dr.with_run_mode(config, run_mode_override)
+            if _dr.run_mode(wanted) != _dr.run_mode(config):
+                config = wanted
+                one_off_mode = True
+        self._remember_last_ai_session(config)
         # Per-tab plugin gating: PRZEKAŻ enabled_plugins do TerminalTab
         # constructor PRZED spawn_claude — bo spawn liczy intro prompt
         # i filtruje per tab.enabled_plugins. Bug fix 2026-05-04: previously
@@ -1047,11 +1088,19 @@ class BTerminalApp(Gtk.Window):
         tab._claude_tab_emoji = label_data["display"].split(" ", 1)[0]
         tab._claude_tab_display = display_text
 
+        # R63 (ZAD-036): sesja w kontenerze — zielona ramka zakładki,
+        # dopisek „docker” i podpowiedź z obrazem oraz nazwą kontenera.
+        docker_badge, tooltip = docker_tab_decoration(
+            config, label_data["tooltip"], one_off=one_off_mode)
+        if docker_badge:
+            tab.get_style_context().add_class("tab-docker")
+
         label = self._build_tab_label(
             display_text, tab,
-            tooltip=label_data["tooltip"],
+            tooltip=tooltip,
             icon_pixbuf=tab_pix,
             tab_emoji=self._pick_tab_emoji(),
+            docker_badge=docker_badge,
         )
         idx = self.notebook.append_page(tab, label)
         self.notebook.set_current_page(idx)
@@ -1059,7 +1108,77 @@ class BTerminalApp(Gtk.Window):
         tab.terminal.grab_focus()
         self._update_window_title()
 
+    def run_selected_session_in_docker(self):
+        """Ctrl+Shift+D: sesja zaznaczona w pasku, jednorazowo w kontenerze.
+
+        Bez zaznaczonej sesji AI (albo gdy Dockera nie da się użyć) pokazujemy
+        powód zamiast cicho nic nie robić."""
+        from bterminal.ui.sidebar import docker_menu_state
+
+        col_id = self.sidebar._get_selected_session_id() or ""
+        config = self.claude_manager.get(col_id[7:]) \
+            if col_id.startswith("claude:") else None
+        if config is None:
+            show_info_dialog(self, _("Docker"),
+                             _("Select the AI session in the sidebar to run in a container."))
+            return
+        ok, message = docker_menu_state(config)
+        if not ok:
+            show_info_dialog(self, _("Docker"), message)
+            return
+        self.open_claude_tab(config, run_mode_override="docker")
+
+    def _remember_last_ai_session(self, config):
+        """Zapamiętaj ostatnio otwieraną sesję AI — dla „Ostatniej sesji w
+        Dockerze” także po restarcie aplikacji (ZAD-043)."""
+        session_id = str((config or {}).get("id") or "")
+        if not session_id or session_id == getattr(self, "_last_ai_session_id", None):
+            return
+        self._last_ai_session_id = session_id
+        _OPTIONS["last_session_id"] = session_id
+        try:
+            save_options({"last_session_id": session_id})
+        except OSError:
+            pass  # brak zapisu = pamiętamy tylko w tym procesie
+
+    def open_fleet_dashboard(self):
+        """Wieża Floty (2026-09-08): dashboard Comms (Przegląd/Flota/Tokeny…) jako pełnowymiarowa
+        strona notebooka — panel boczny jest za wąski, żeby to czytać. Jedna instancja; ponowne
+        wywołanie tylko ją pokazuje."""
+        for i in range(self.notebook.get_n_pages()):
+            page = self.notebook.get_nth_page(i)
+            if isinstance(page, CommsPanel) and getattr(page, "dashboard", False):
+                self.notebook.set_current_page(i)
+                return page
+        view = CommsPanel(self, dashboard=True)
+        label = self._build_tab_label("Dashboard", view, tooltip=_("Fleet dashboard (Comms) — full-size view"),
+                                      tab_emoji="🗼")
+        idx = self.notebook.append_page(view, label)
+        self.notebook.set_tab_reorderable(view, True)
+        view.show_all()
+        self.notebook.set_current_page(idx)
+        view.refresh()
+        return view
+
     def close_tab(self, tab):
+        # Comms (2026-09): the conversation view is not a terminal — stop its
+        # event loop and drop the page, nothing else to release.
+        if isinstance(tab, CommsPanel):
+            tab.stop()
+            idx = self.notebook.page_num(tab)
+            if idx >= 0:
+                self.notebook.remove_page(idx)
+                tab.destroy()
+            self._update_window_title()
+            return
+        if isinstance(tab, CommsView):
+            tab.stop()
+            idx = self.notebook.page_num(tab)
+            if idx >= 0:
+                self.notebook.remove_page(idx)
+                tab.destroy()
+            self._update_window_title()
+            return
         # Release task claims for this tab's session
         if getattr(tab, "_task_project", None) and getattr(tab, "_task_session_id", None):
             try:
@@ -1080,7 +1199,23 @@ class BTerminalApp(Gtk.Window):
             for name in enabled:
                 if name in self.sidecar_manifests:
                     self._sidecar_release(name)
+        # Comms (2026-09): close the agent's hub session (best-effort, async).
+        try:
+            from bterminal.comms.identity import end_tab_session
+            end_tab_session(tab)
+        except Exception:
+            pass
         # Collect Claude Code session log on tab close
+        # R63 (ZAD-036): kontener sesji gaśnie razem z zakładką; `--rm`
+        # sprząta po zatrzymaniu. W wątku, żeby 10 s karencji nie
+        # zamroziło pętli GTK.
+        container = getattr(tab, "_docker_container", None)
+        if container:
+            from bterminal import docker_runtime
+            threading.Thread(
+                target=docker_runtime.stop_container, args=(container,), daemon=True,
+            ).start()
+
         _collect_claude_log(tab)
         idx = self.notebook.page_num(tab)
         if idx >= 0:
@@ -1155,29 +1290,12 @@ class BTerminalApp(Gtk.Window):
             self._show_sidebar_btn.hide()
         self._sidebar_visible = not self._sidebar_visible
 
-    def _on_open_aider_wizard(self):
-        """Tools → Configure local model (aider)… (BUG#23).
-
-        Manual entry to the aider model wizard — opens it WITHOUT a
-        session_id so the post-wizard sentinel won't trigger an
-        automatic aider spawn (matches the user expectation: 'I'm
-        just pre-pulling a model, not starting a session right now').
-        Reuses the same TerminalTab + child-exited plumbing as the
-        BUG#22 spawn-time path.
-        """
-        # session_config={} → no `id`, so the wizard runs without
-        # --session-id; the sentinel (if written) won't match anything
-        # in compute_relaunch_config and BT silently does nothing on
-        # child-exited. The new model still lands in options.json
-        # (that's the point of the manual entry).
-        self.open_aider_wizard_tab({})
-
     def _show_installer_wizard(self):
         """Tools → Install dependencies… (task #6 / #78).
 
         Re-runs the same 5-page wizard the install.sh GTK auto-spawn
         opens. Useful for users who picked a minimal set initially
-        and want to add meld / latex / ollama later without re-running
+        and want to add meld / latex later without re-running
         install.sh from a terminal.
 
         repo_dir lookup priority: bterminal.config.REPO_DIR (canonical,
@@ -1200,13 +1318,58 @@ class BTerminalApp(Gtk.Window):
         if repo_dir is None:
             show_error_dialog(
                 self,
-                "Cannot locate install.sh — set ~/.config/bterminal/repo_path.",
+                _("Cannot locate install.sh — set ~/.config/bterminal/repo_path."),
             )
             return
 
         wiz = InstallerWizard(parent=self, repo_dir=repo_dir)
         wiz.run_and_install()
         wiz.destroy()
+
+    def _show_usage_window(self):
+        """Tools → Agent usage… — jedno okno na aplikację."""
+        from bterminal.ui.dialogs.usage_window import UsageWindow
+
+        win = self._usage_window
+        if win is not None and win.get_realized():
+            win.present()
+            return
+        win = self._usage_window = UsageWindow(self)
+        win.connect("destroy", lambda _w: setattr(self, "_usage_window", None))
+
+    def _sample_claude_plan(self) -> bool:
+        """Co PLAN_SAMPLE_SEC: odśwież limity Claude i zapisz próbkę.
+
+        Korzysta z tej samej pamięci podręcznej co pasek zakładek, więc gdy
+        zakładki Claude są otwarte, nie robi dodatkowych zapytań do API.
+        """
+        try:
+            from bterminal.ui.stats import claude as claude_stats
+
+            if time.time() - claude_stats._usage_cache["fetched_at"] > PLAN_SAMPLE_SEC - 60:
+                claude_stats._refresh_usage_cache()
+            GLib.timeout_add_seconds(15, self._record_claude_plan)
+        except Exception as exc:      # noqa: BLE001 — historia limitów to dodatek
+            sys.stderr.write(f"[usage] Claude plan sample failed: {exc}\n")
+        return True
+
+    def _record_claude_plan(self) -> bool:
+        from bterminal.ui.stats import claude as claude_stats
+        from bterminal.usage.index import default_db_path, record_claude_plan
+
+        data = claude_stats._usage_cache.get("data")
+        fetched = claude_stats._usage_cache.get("fetched_at") or 0.0
+        if data and fetched > self._last_plan_sample:
+            self._last_plan_sample = fetched
+
+            def write():
+                try:
+                    record_claude_plan(default_db_path(), data, fetched)
+                except Exception as exc:  # noqa: BLE001
+                    sys.stderr.write(f"[usage] saving Claude plan sample failed: {exc}\n")
+
+            threading.Thread(target=write, daemon=True).start()
+        return False
 
     def _show_diagnostics_dialog(self):
         """Tools → Diagnostics… (task #62) — live audit of system deps.
@@ -1222,17 +1385,17 @@ class BTerminalApp(Gtk.Window):
         )
 
         statuses = audit()
-        # #109: include AI providers (Claude/Copilot/Aider) in summary
+        # #109: include AI providers (Claude/Copilot/Codex) in summary
         ai_statuses = audit_ai_providers()
         text = format_summary_text(statuses, ai_statuses=ai_statuses)
         missing = missing_features(statuses)
 
         dialog = Gtk.Dialog(
-            title="BTerminal — Diagnostics",
+            title=_("BTerminal — Diagnostics"),
             transient_for=self, modal=True,
         )
         dialog.set_default_size(560, 480)
-        dialog.add_button("Close", Gtk.ResponseType.CLOSE)
+        dialog.add_button(_("Close"), Gtk.ResponseType.CLOSE)
 
         content = dialog.get_content_area()
         content.set_border_width(12)
@@ -1241,8 +1404,7 @@ class BTerminalApp(Gtk.Window):
         if missing:
             warn = Gtk.Label()
             warn.set_markup(
-                f"<b>{len(missing)} feature(s) currently disabled "
-                f"by missing tools.</b>"
+                "<b>" + _("Features disabled by missing tools: {n}").format(n=len(missing)) + "</b>"
             )
             warn.set_xalign(0)
             warn.set_line_wrap(True)
@@ -1296,7 +1458,9 @@ class BTerminalApp(Gtk.Window):
             raise ValueError(f"unknown theme: {target!r}")
         _current_theme = target
         _OPTIONS["theme"] = _current_theme
-        _save_options(_OPTIONS)
+        # Sam motyw — przełącznik nie zapisuje całego stanu opcji z pamięci
+        # (PRB-010: zapis nigdy nie nadpisuje cudzych kluczy defaultami).
+        save_options({"theme": _current_theme})
         # Reload CSS
         CSS = _build_css(CATPPUCCIN)
         self._css_provider.load_from_data(CSS.encode())
@@ -1590,6 +1754,21 @@ class BTerminalApp(Gtk.Window):
         # Ctrl+T: new local tab
         if mod == ctrl and event.keyval == Gdk.KEY_t:
             self.add_local_tab()
+            return True
+
+        # Ctrl+Shift+M: Comms conversation view (2026-09)
+        if mod == (ctrl | shift) and event.keyval in (Gdk.KEY_M, Gdk.KEY_m):
+            self.open_comms_view()
+            return True
+
+        # Ctrl+Shift+F: fleet dashboard as a full-size tab (2026-09-08)
+        if mod == (ctrl | shift) and event.keyval in (Gdk.KEY_F, Gdk.KEY_f):
+            self.open_fleet_dashboard()
+            return True
+
+        # Ctrl+Shift+D: zaznaczona sesja w kontenerze Docker (ZAD-043)
+        if mod == (ctrl | shift) and event.keyval in (Gdk.KEY_D, Gdk.KEY_d):
+            self.run_selected_session_in_docker()
             return True
 
         # Ctrl+Shift+W: close current tab

@@ -1,0 +1,412 @@
+#!/usr/bin/env python3
+"""btfleet — Wieża Floty z konsoli (ZAD-063).
+
+Narzędzie architekta: wgrywa `zadania/PLAN.md` do hubu i pokazuje, co hub z niego
+zrobił. Tożsamość bierze z tego samego środowiska co `btmsg`
+(`BTERMINAL_COMMS_URL`, `BTERMINAL_AGENT_LOGIN`, `BTERMINAL_AGENT_TOKEN`).
+
+Statusy węzłów NIE są w PLAN.md — stoją w kartach `zadania/ZAD-nnn.md`. Czyta je
+ten program, bo on jeden ma repo pod ręką: hub dostaje gotową mapę
+`{ZAD-nnn: status}`, a węzeł bez karty jest oznaczany jako `brak_briefu`.
+
+Kody wyjścia: 0 ok · 1 hub odmówił (komunikat na stderr) · 2 użycie albo konfiguracja.
+"""
+
+import os
+import re
+import sys
+from pathlib import Path
+
+_SCRIPT_DIR = Path(__file__).resolve().parent
+for _cand in (_SCRIPT_DIR.parent, _SCRIPT_DIR):
+    if (_cand / "bterminal" / "comms" / "client.py").is_file():
+        sys.path.insert(0, str(_cand))
+        break
+try:
+    from bterminal.comms.client import CommsClient, CommsClientError  # noqa: E402
+except Exception:                                   # noqa: BLE001 — instalacja bez pakietu
+    import json as _json
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+
+    class CommsClientError(Exception):
+        def __init__(self, status, text):
+            super().__init__(f"{status}: {text}")
+            self.status, self.text = status, text
+
+    class CommsClient:
+        def __init__(self, base_url, login=None, token=None, timeout=10.0):
+            self.base_url, self.login, self.token, self.timeout = base_url.rstrip("/"), login, token, timeout
+
+        def _request(self, method, path, body=None):
+            data = _json.dumps(body).encode() if body is not None else None
+            req = urllib.request.Request(self.base_url + path, data=data, method=method,
+                                         headers={"Authorization": f"Bearer {self.token or ''}",
+                                                  "X-Agent-Login": self.login or "",
+                                                  "Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    return r.read().decode("utf-8", errors="replace")
+            except urllib.error.HTTPError as e:
+                raise CommsClientError(e.code, e.read().decode("utf-8", errors="replace")) from None
+            except urllib.error.URLError as e:
+                raise CommsClientError(0, f"cannot reach comms server at {self.base_url}: {e.reason}") from None
+
+        def fleet_plan_import(self, text, source_path="", statuses=None, goal=None):
+            return self._request("POST", "/api/fleet/plan", {"text": text, "source_path": source_path,
+                                                             "statuses": statuses or {}, "goal": goal})
+
+        def fleet_plan(self): return self._request("GET", "/api/fleet/plan")
+        def fleet_goal(self): return self._request("GET", "/api/fleet/goal")
+        def fleet_focus(self, hours=6.0):
+            return _json.loads(self._request("GET", f"/api/fleet/focus?hours={hours}"))
+        def fleet_overview(self):
+            return _json.loads(self._request("GET", "/api/fleet/overview"))
+        def fleet_status(self): return _json.loads(self._request("GET", "/api/fleet/status"))
+        def fleet_log(self, limit=200): return _json.loads(self._request("GET", f"/api/fleet/log?limit={limit}"))
+        def fleet_desired_set(self, login, **changes):
+            return _json.loads(self._request("PUT", f"/api/fleet/desired/{login}", changes))
+        def fleet_budget(self): return _json.loads(self._request("GET", "/api/fleet/budget") or "{}")
+        def fleet_budget_set(self, target_pct, target_at, window="7d"):
+            return _json.loads(self._request("PUT", "/api/fleet/budget", {"target_pct": target_pct, "target_at": target_at, "window": window}))
+        def fleet_estimate(self): return _json.loads(self._request("GET", "/api/fleet/estimate"))
+        def fleet_propose(self): return _json.loads(self._request("POST", "/api/fleet/propose", {}))
+        def fleet_proposals(self, all_=False): return _json.loads(self._request("GET", "/api/fleet/proposals" + ("?all=1" if all_ else "")))
+        def fleet_proposal_decide(self, pid, accept):
+            return _json.loads(self._request("POST", f"/api/fleet/proposals/{pid}/{'accept' if accept else 'reject'}", {}))
+        def fleet_checkpoint_set(self, **fields): return _json.loads(self._request("POST", "/api/fleet/checkpoint", fields))
+        def fleet_checkpoint(self, login=None):
+            return _json.loads(self._request("GET", f"/api/fleet/checkpoint/{login}" if login else "/api/fleet/checkpoint"))
+        def fleet_schedule(self): return _json.loads(self._request("GET", "/api/fleet/schedule"))
+        def fleet_schedule_set(self, **schedule): return _json.loads(self._request("PUT", "/api/fleet/schedule", schedule))
+        def fleet_shift_start(self): return _json.loads(self._request("POST", "/api/fleet/shift/start", {}))
+
+ADMIN_TOKEN_FILE = os.path.expanduser("~/.config/bterminal/comms_admin_token")
+#: `status: do_realizacji` w nagłówku karty ZAD/PRB.
+_STATUS_RE = re.compile(r"^status:\s*(\S+)\s*$", re.M)
+_CARD_RE = re.compile(r"^(ZAD|PRB)-\d{3,5}\.md$")
+
+
+def print_help():
+    print("""btfleet — Wieża Floty z konsoli (plan, cel)
+
+Polecenia:
+  plan import <ścieżka/PLAN.md> [--cel <CEL.md>]
+                                  wgraj plan do hubu (rola architekt albo operator);
+                                  statusy węzłów czytane z kart ZAD-nnn.md obok pliku;
+                                  cel = sekcja „## Cel” z CEL.md (domyślnie obok planu) albo `cel:` planu
+  plan show                       co hub ma w lustrze: cel, kamienie, węzły, zależności
+  goal                            cel tygodnia (treść CEL.md wgrana z planem)
+  focus [--hours N]               fokus zespołu: tury główny/poboczny per agent z ostatnich N h
+  status                          flota: agent, rola, model (pożądany / widziany), effort, pauza, wersja
+                                  pożądana vs zastosowana, rozjazd (operator/architekt)
+  effort <login> <low|medium|high|xhigh|max|->   ustaw effort agenta ('-' = bez wymuszenia)
+  pause <login> | resume <login>  wstrzymaj / wznów agenta (bez wybudzeń [COMMS] do odwołania)
+  budget <login> <tokeny>         budżet tokenów wyjścia na turę (0 = bez limitu)
+  log [-n N]                      dziennik zmian floty (kto, co, kiedy)
+  checkpoint --zad Z --galaz G --hash H --nastepny "…" [--pytania "…"]
+                                  karta stanu na koniec zmiany (do hubu + ~/.config/bterminal/fleet/stan-<login>.md);
+                                  identyfikator sesji CLI z najnowszego JSONL bieżącego katalogu (do --resume)
+  schedule show | set '<json>'    harmonogram zmian (operator): {"enabled":true,"start":"07:00","end":"16:00",...}
+  shift-start                     start zmiany (operator): wznowienie wstrzymanych + ogłoszenie z wybudzeniem
+  checkpoints                     karty stanu wszystkich agentów (operator/architekt)
+  estimate                        okna 5h/7d/7d Fable: tempo z 3 h, wyczerpanie, dozwolone tempo do celu, ocena
+  plan-budget show | set <pct> <ISO-data>   cel budżetu tygodnia („X % limitu do <data>”)
+  propose                         policz rekomendacje → propozycje do zatwierdzenia (nic nie zmienia)
+  proposals [--all]               lista propozycji; accept <id> | reject <id> (operator/architekt)
+  overview                        kafle przeglądu (operator/architekt): zadania, decyzje, alarmy, fokus
+
+Opcje:
+  --as <login>    działaj jako inny login (operator czyta token admina z pliku)
+  --url <adres>   nadpisz BTERMINAL_COMMS_URL
+""")
+
+
+def _identity(args):
+    url = os.environ.get("BTERMINAL_COMMS_URL", "")
+    login = os.environ.get("BTERMINAL_AGENT_LOGIN", "")
+    token = os.environ.get("BTERMINAL_AGENT_TOKEN", "")
+    if "--url" in args:
+        i = args.index("--url")
+        url = args[i + 1]
+        del args[i:i + 2]
+    if "--as" in args:
+        i = args.index("--as")
+        login = args[i + 1]
+        del args[i:i + 2]
+        if login == "operator":
+            try:
+                token = open(ADMIN_TOKEN_FILE).read().strip()
+            except OSError:
+                sys.stderr.write(f"btfleet: brak pliku tokena admina: {ADMIN_TOKEN_FILE}\n")
+                sys.exit(2)
+    if not url:
+        sys.stderr.write("btfleet: BTERMINAL_COMMS_URL nie jest ustawione\n")
+        sys.exit(2)
+    if not login or not token:
+        sys.stderr.write("btfleet: brak BTERMINAL_AGENT_LOGIN / BTERMINAL_AGENT_TOKEN\n")
+        sys.exit(2)
+    return CommsClient(url, login, token)
+
+
+def card_statuses(directory: Path) -> dict[str, str]:
+    """`{ZAD-nnn: status}` z kart leżących obok PLAN.md.
+
+    Karty bez pola `status` pomijamy — brak pola to nie to samo co brak karty, a hub
+    ma rozróżniać „nie wiem, jaki status" od „nie ma briefu".
+    """
+    out: dict[str, str] = {}
+    for plik in sorted(directory.glob("*.md")):
+        if not _CARD_RE.match(plik.name):
+            continue
+        m = _STATUS_RE.search(plik.read_text(encoding="utf-8", errors="replace"))
+        if m:
+            out[plik.stem] = m.group(1)
+    return out
+
+
+_CEL_RE = re.compile(r"^##\s*Cel\s*\n(.*?)(?=^##\s|\Z)", re.S | re.M)
+
+
+def goal_from_cel(path: Path) -> str:
+    """Akapit spod „## Cel” z CEL.md (bez pustych linii); pusty napis, gdy nie ma."""
+    try:
+        m = _CEL_RE.search(path.read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return ""
+    if not m:
+        return ""
+    return " ".join(l.strip() for l in m.group(1).splitlines() if l.strip())
+
+
+def _j2(x) -> str:
+    import json as _j
+    return _j.dumps(x, ensure_ascii=False, indent=1)
+
+
+def newest_session_id(cwd: str) -> tuple[str, str]:
+    """(id sesji, ścieżka) z najnowszego JSONL Claude Code dla katalogu `cwd` — ta sama reguła co pasek statystyk."""
+    key = re.sub(r"[^a-zA-Z0-9-]", "-", cwd.rstrip("/"))
+    katalog = Path(os.path.expanduser("~/.claude/projects")) / key
+    pliki = sorted(katalog.glob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True) if katalog.is_dir() else []
+    return (pliki[0].stem, str(pliki[0])) if pliki else ("", "")
+
+
+def cmd_checkpoint(client, args: list[str]) -> str:
+    def opt(name, default=""):
+        if name in args:
+            i = args.index(name)
+            return args[i + 1] if i + 1 < len(args) else default
+        return default
+    login = os.environ.get("BTERMINAL_AGENT_LOGIN", "agent")
+    import datetime as _dt
+    import socket
+    ts = _dt.datetime.now().strftime("%Y-%m-%d %H:%M")
+    try:
+        from bterminal.comms import shift
+        karta = shift.card_text(login, opt("--zad"), opt("--galaz"), opt("--hash"), opt("--nastepny"), opt("--pytania"), ts)
+    except Exception:                                  # noqa: BLE001 — bez pakietu: ten sam kształt
+        karta = (f"# Karta stanu — {login} ({ts})\n\n- ZAD: {opt('--zad') or '-'}\n- gałąź: {opt('--galaz') or '-'}\n"
+                 f"- HEAD: {opt('--hash') or '-'}\n- następny krok: {opt('--nastepny') or '-'}\n- otwarte pytania: {opt('--pytania') or 'brak'}\n")
+    cwd = os.getcwd()
+    sid, jsonl = newest_session_id(cwd)
+    katalog = Path(os.path.expanduser("~/.config/bterminal/fleet"))
+    try:
+        katalog.mkdir(parents=True, exist_ok=True)
+        (katalog / f"stan-{login}.md").write_text(karta, encoding="utf-8")
+    except OSError:
+        pass
+    r = client.fleet_checkpoint_set(host=socket.gethostname(), cwd=cwd, claude_session_id=sid, jsonl_path=jsonl,
+                                    card=karta, status="saved")
+    return f"karta stanu zapisana ({r.get('saved_at', '')}), sesja CLI: {sid or 'nieznana'}"
+
+
+def cmd_plan_import(client, sciezka: str, cel: str | None = None) -> str:
+    plik = Path(sciezka).expanduser()
+    if not plik.is_file():
+        sys.stderr.write(f"btfleet: nie ma pliku {plik}\n")
+        sys.exit(2)
+    statusy = card_statuses(plik.parent)
+    cel_plik = Path(cel).expanduser() if cel else plik.parent / "CEL.md"
+    goal = goal_from_cel(cel_plik) if cel_plik.is_file() else ""
+    return client.fleet_plan_import(plik.read_text(encoding="utf-8"),
+                                    source_path=str(plik), statuses=statusy, goal=goal or None)
+
+
+def format_plan(surowy: str) -> str:
+    """JSON z hubu → drzewo dla konsoli. Bez kolorów: to ma się czytać w logu."""
+    import json
+    plan = json.loads(surowy)
+    wezly = {w["id"]: w for w in plan.get("nodes", [])}
+    krawedzie = plan.get("edges", [])
+    kamienie = [w for w in plan["nodes"] if w["kind"] == "milestone"]
+    zaleznosci: dict[str, list[str]] = {}
+    for k in krawedzie:
+        if k["kind"] == "zalezy_od":
+            zaleznosci.setdefault(k["dst"], []).append(k["src"])
+    out = [f"CEL: {plan.get('goal') or '(nieustawiony)'}"]
+    for kam in kamienie:
+        out.append(f"  {kam['id']}: {kam['title']}")
+        dzieci = [k["dst"] for k in krawedzie if k["kind"] == "kamien" and k["src"] == kam["id"]]
+        for ident in dzieci:
+            w = wezly.get(ident, {})
+            od = zaleznosci.get(ident)
+            ogon = f" ← {', '.join(od)}" if od else ""
+            watek = w.get("thread") or "?"
+            out.append(f"    {ident} [{w.get('status') or '?'}] ({watek}){ogon}")
+    luzne = [w["id"] for w in plan["nodes"]
+             if w["kind"] in ("task", "problem") and not w.get("milestone")]
+    if luzne:
+        out.append("  bez kamienia: " + ", ".join(luzne))
+    return "\n".join(out)
+
+
+def main(argv):
+    args = list(argv)
+    if not args or args[0] in ("-h", "--help", "help"):
+        print_help()
+        return 0
+    client = _identity(args)
+    cmd = args.pop(0)
+    try:
+        if cmd == "plan":
+            pod = args.pop(0) if args else ""
+            if pod == "import":
+                cel = None
+                if "--cel" in args:
+                    i = args.index("--cel")
+                    cel = args[i + 1] if i + 1 < len(args) else None
+                    del args[i:i + 2]
+                if not args:
+                    sys.stderr.write("użycie: btfleet plan import <ścieżka/PLAN.md> [--cel <CEL.md>]\n")
+                    return 2
+                out = cmd_plan_import(client, args[0], cel)
+            elif pod == "show":
+                out = format_plan(client.fleet_plan())
+            else:
+                sys.stderr.write("użycie: btfleet plan import <ścieżka> | btfleet plan show\n")
+                return 2
+        elif cmd == "goal":
+            out = client.fleet_goal()
+        elif cmd == "focus":
+            hours = 6.0
+            if "--hours" in args:
+                i = args.index("--hours")
+                hours = float(args[i + 1]) if i + 1 < len(args) else 6.0
+            dane = client.fleet_focus(hours=hours)
+            linie = [f"fokus zespołu ({hours:g} h): udział wątku głównego = "
+                     f"{dane.get('share_main_pct') if dane.get('share_main_pct') is not None else 'brak danych'}"]
+            for r in dane.get("rows", []):
+                linie.append(f"  {r['login']:<14} {r['thread']:<9} {r['n']:>4} tur   ostatnia {r.get('last_ts') or ''}")
+            out = "\n".join(linie)
+        elif cmd == "status":
+            wiersze = client.fleet_status()
+            linie = [f"{'agent':<14} {'rola':<12} {'stan':<8} {'model (pożądany/widziany)':<40} {'effort':<7} {'pauza':<6} {'wersja':<9} rozjazd"]
+            for r in wiersze:
+                d, ap = r.get("desired") or {}, r.get("applied") or {}
+                model = f"{d.get('model') or '-'} / {r.get('model_seen') or '-'}"
+                pauza = "TAK" if d and not int(d.get("enabled", 1)) else "-"
+                wersja = f"{d.get('version', 0)}/{ap.get('version', 0)}" if d else "-"
+                roz = ("MODEL!" if r.get("model_drift") else "") + (" desired≠applied" if r.get("drift") else "")
+                linie.append(f"{r['login']:<14} {r.get('role', ''):<12} {r.get('status', ''):<8} {model:<40} "
+                             f"{d.get('effort') or '-':<7} {pauza:<6} {wersja:<9} {roz.strip()}")
+            out = "\n".join(linie)
+        elif cmd in ("effort", "pause", "resume", "budget"):
+            if not args:
+                sys.stderr.write(f"użycie: btfleet {cmd} <login> …\n")
+                return 2
+            login = args[0]
+            if cmd == "effort":
+                if len(args) < 2:
+                    sys.stderr.write("użycie: btfleet effort <login> <low|medium|high|xhigh|max|->\n")
+                    return 2
+                d = client.fleet_desired_set(login, effort=("" if args[1] == "-" else args[1]))
+            elif cmd == "budget":
+                if len(args) < 2:
+                    sys.stderr.write("użycie: btfleet budget <login> <tokeny>\n")
+                    return 2
+                d = client.fleet_desired_set(login, max_turn_tokens=int(args[1]))
+            else:
+                d = client.fleet_desired_set(login, enabled=(cmd == "resume"))
+            out = (f"{login}: effort={d.get('effort') or '-'} enabled={d.get('enabled')} "
+                   f"max_turn_tokens={d.get('max_turn_tokens')} wersja={d.get('version')} (zastosuje zakładka w ≤ 30 s)")
+        elif cmd == "log":
+            n = 50
+            if "-n" in args:
+                i = args.index("-n")
+                n = int(args[i + 1]) if i + 1 < len(args) else 50
+            out = "\n".join(f"{r['ts']}  {r['login']:<14} {r['field']:<16} {r['old']!s:>8} → {r['new']!s:<8} ({r['set_by']})"
+                             for r in client.fleet_log(limit=n)) or "(pusty dziennik)"
+        elif cmd == "checkpoint":
+            out = cmd_checkpoint(client, args)
+        elif cmd == "schedule":
+            pod = args.pop(0) if args else "show"
+            if pod == "set":
+                if not args:
+                    sys.stderr.write("użycie: btfleet schedule set '<json>'\n")
+                    return 2
+                import json as _j
+                s_ = client.fleet_schedule_set(**_j.loads(args[0]))
+            else:
+                s_ = client.fleet_schedule()
+            out = _j2(s_)
+        elif cmd == "shift-start":
+            r = client.fleet_shift_start()
+            out = f"start zmiany: wznowiono {r.get('resumed')} z {r.get('agents')} agentów, ogłoszenie wysłane"
+        elif cmd == "checkpoints":
+            out = "\n".join(f"{c['login']:<14} {c.get('saved_at', '')} sesja {c.get('claude_session_id') or '-'} [{c.get('status')}]\n"
+                             + "\n".join("    " + l for l in (c.get("card") or "").splitlines()) for c in client.fleet_checkpoint()) or "brak kart"
+        elif cmd == "estimate":
+            e = client.fleet_estimate()
+            linie = [f"teraz {e.get('now', '')}  udział godzin roboczych {e.get('working_share')}"]
+            b = e.get("budget") or {}
+            if b:
+                linie.append(f"cel: {b.get('target_pct')}% do {b.get('target_at')} ({b.get('set_by')})")
+            for w, o in (e.get("windows") or {}).items():
+                r = o.get("rate"); a = o.get("allowed")
+                linie.append(f"  {w:<9} {o.get('util', 0):5.1f}%  tempo {('%.2f' % r) if r is not None else '  ? '} pkt/h"
+                             f"  dozwolone {('%.2f' % a) if a is not None else '  - '}  wyczerpanie {o.get('exhaust_at') or 'nie przed resetem'}")
+            oc = e.get("assessment") or {}
+            linie.append(f"ocena: {oc.get('level')}" + (f"  r/r*={oc['ratio']:.2f}" if oc.get("ratio") is not None else ""))
+            for i in oc.get("issues") or []:
+                linie.append("  ! " + i)
+            out = "\n".join(linie)
+        elif cmd == "plan-budget":
+            pod = args.pop(0) if args else "show"
+            if pod == "set":
+                if len(args) < 2:
+                    sys.stderr.write("użycie: btfleet plan-budget set <pct> <ISO-data>\n")
+                    return 2
+                b = client.fleet_budget_set(float(args[0]), args[1])
+            else:
+                b = client.fleet_budget()
+            out = f"cel budżetu: {b.get('target_pct')}% do {b.get('target_at')} (ustawił {b.get('set_by')})" if b else "brak celu budżetu"
+        elif cmd == "propose":
+            p = client.fleet_propose()
+            out = "\n".join(f"[{x['id']}] {x['login']:<14} {x['field']:<8} → {x['value']!s:<18} {x['why']}" for x in p) or "brak propozycji (ocena: utrzymaj)"
+        elif cmd == "proposals":
+            p = client.fleet_proposals(all_=("--all" in args))
+            out = "\n".join(f"[{x['id']}] {x['status']:<9} {x['login']:<14} {x['field']:<8} → {x['value']!s:<18} {x['why']}" for x in p) or "brak propozycji"
+        elif cmd in ("accept", "reject"):
+            if not args:
+                sys.stderr.write(f"użycie: btfleet {cmd} <id>\n")
+                return 2
+            r = client.fleet_proposal_decide(int(args[0]), cmd == "accept")
+            out = f"[{r['id']}] {r['status']} ({r['login']} {r['field']} → {r['value']})"
+        elif cmd == "overview":
+            import json as _j
+            out = _j.dumps(client.fleet_overview(), ensure_ascii=False, indent=1)
+        else:
+            sys.stderr.write(f"btfleet: nieznane polecenie '{cmd}'\n\n")
+            print_help()
+            return 2
+    except CommsClientError as exc:
+        sys.stderr.write(f"btfleet: {exc.text}\n")
+        return 1
+    sys.stdout.write(out if out.endswith("\n") else out + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -94,21 +94,35 @@ def test_each_slow_file_has_at_least_one_slow_decorator(filename):
 
 EXPECTED_E2E_TEST_FILES = {
     "test_cli_tools_smoke.py",
+    "test_concurrent_codex_claude_spawn.py",
     "test_dual_provider_workflow.py",
     "test_feed_capture_foundation.py",
+    "test_file_menu_generic_ai_session.py",
+    "test_installer_wizard_update_action.py",
     "test_intro_prompt_structure.py",
+    "test_memory_apply_affects_current_tab.py",
+    "test_options_dialog_pl_no_overflow.py",
+    "test_options_image_hint_pl_translation.py",
+    "test_options_scrollbar_when_expanded.py",
     "test_per_tab_plugin_gating.py",
+    "test_provider_switch_mid_session.py",
     "test_provider_switching.py",
+    "test_rest_per_provider.py",
     "test_sidebar_context_menu_rest.py",
+    "test_simultaneous_force_idle_race.py",
     "test_smoke_battery.py",
+    "test_sudo_dialog_rest.py",
+    "test_theme_toggle_light_to_dark.py",
     "test_tier1_acceptance.py",
     "test_tier2_acceptance.py",
     "test_tier3_acceptance.py",
+    "test_tools_menu_pl_translation.py",
+    "test_updater_restart_path.py",
 }
 
 
 def test_e2e_test_file_inventory_matches_expected():
-    """tests/e2e/ ships with 11 test_*.py files. Adding/removing one
+    """tests/e2e/ ships with 25 test_*.py files. Adding/removing one
     without updating both this list and the README's e2e table is a
     drift bug."""
     actual = {p.name for p in E2E.glob("test_*.py")}

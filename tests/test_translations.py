@@ -253,6 +253,16 @@ DIALOG_STRINGS = [
     ("General", "Ogólne"),
     # git panel
     ("Working tree clean", "Drzewo robocze czyste"),
+    # ai_session.py / options.py / claude_code.py
+    ("Edit AI Session", "Edytuj sesję AI"),
+    ("Add AI Session", "Dodaj sesję AI"),
+    ("BTerminal Options", "Opcje BTerminal"),
+    ("Remote control (LAN)", "Sterowanie zdalne (LAN)"),
+    ("Run in a Docker container", "Uruchom w kontenerze Docker"),
+    # ctx wizard + memory panel
+    ("New Project", "Nowy projekt"),
+    ("Step 1 of 3: Project registration", "Krok 1 z 3: Rejestracja projektu"),
+    ("Injection Config", "Konfiguracja wstrzykiwania"),
 ]
 
 

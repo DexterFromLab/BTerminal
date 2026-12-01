@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # tools/test_ai_spawn_vm.sh — AI session spawn E2E per provider (#161)
 #
-# For each of {claude, copilot, aider}:
+# For each of {claude, copilot, codex}:
 #   (a) Sidebar entry click (Connect) — REST POST /api/tabs/ai/<provider>
 #   (b) Screenshot tab with provider banner
 #   (c) Assert NO 'X not found' error message (tab title + bt log)
@@ -16,8 +16,8 @@
 #   - BTerminal installed + ~/.local/bin/bterminal
 #   - DISPLAY=:0 active
 #   - claude / copilot CLIs in PATH (~/.local/bin → ~/.npm-global/bin)
-#   - aider OR mock_ai_cli (we symlink mock_ai_cli → ~/.local/bin/aider
-#     when aider missing — pin task #77 reinstall would replace it)
+#   - codex OR mock_ai_cli (we symlink mock_ai_cli → ~/.local/bin/codex
+#     when codex missing — pin task #77 reinstall would replace it)
 
 set -uo pipefail
 
@@ -37,7 +37,7 @@ declare -A SESSION_IDS
 declare -A SESSION_NAMES
 SESSION_NAMES[claude]="E2E_Claude_$TS"
 SESSION_NAMES[copilot]="E2E_Copilot_$TS"
-SESSION_NAMES[aider]="E2E_Aider_$TS"
+SESSION_NAMES[codex]="E2E_Codex_$TS"
 
 # ── Helpers (cumulative from #157-#160) ────────────────────────────────────
 
@@ -106,7 +106,7 @@ echo "=== AI session spawn E2E (#161) on $VM_HOST ==="
 
 # Detect provider binaries
 declare -A PROVIDER_OK
-for prov in claude copilot aider; do
+for prov in claude copilot codex; do
     bin_path=$(_vm "test -x $VM_USER_HOME/.local/bin/$prov && echo OK || echo MISSING")
     if [[ "$bin_path" == "OK" ]]; then
         PROVIDER_OK[$prov]=1
@@ -117,15 +117,15 @@ for prov in claude copilot aider; do
     fi
 done
 
-# If aider is missing, symlink mock_ai_cli so spawn doesn't fail with
+# If codex is missing, symlink mock_ai_cli so spawn doesn't fail with
 # "binary not found". The test then verifies the SPAWN+CLOSE flow,
-# not aider's specific output.
-AIDER_SYMLINK_CREATED=0
-if [[ "${PROVIDER_OK[aider]:-0}" == "0" ]]; then
-    echo "  → aider missing — installing mock_ai_cli symlink for spawn smoke"
-    _vm "ln -sf $VM_REPO/tools/mock_ai_cli $VM_USER_HOME/.local/bin/aider"
-    AIDER_SYMLINK_CREATED=1
-    PROVIDER_OK[aider]=1
+# not codex's specific output.
+CODEX_SYMLINK_CREATED=0
+if [[ "${PROVIDER_OK[codex]:-0}" == "0" ]]; then
+    echo "  → codex missing — installing mock_ai_cli symlink for spawn smoke"
+    _vm "ln -sf $VM_REPO/tools/mock_ai_cli $VM_USER_HOME/.local/bin/codex"
+    CODEX_SYMLINK_CREATED=1
+    PROVIDER_OK[codex]=1
 fi
 
 # ── Spawn BT with --debug-rest ────────────────────────────────────────────
@@ -161,7 +161,7 @@ echo "[setup] BT running, REST healthy."
 _vm ": > /tmp/bt-e2e.log"
 
 # Pre-create saved sessions for each provider (REST add #160)
-for prov in claude copilot aider; do
+for prov in claude copilot codex; do
     name="${SESSION_NAMES[$prov]}"
     resp=$(_rest POST "/api/sessions/ai" \
         "{\"name\":\"$name\",\"provider\":\"$prov\",\"project_dir\":\"/tmp/e2e-$prov\"}")
@@ -181,13 +181,13 @@ echo "[monitor] $SESSION"
 trap '
     "$MONITOR" stop >/dev/null 2>&1 || true
     # Cleanup saved sessions
-    for prov in claude copilot aider; do
+    for prov in claude copilot codex; do
         sid="${SESSION_IDS[$prov]:-}"
         [[ -n "$sid" ]] && _rest POST "/api/sessions/$sid/delete" >/dev/null 2>&1 || true
     done
-    # Remove aider symlink if we created it
-    if [[ "$AIDER_SYMLINK_CREATED" == "1" ]]; then
-        _vm "rm -f $VM_USER_HOME/.local/bin/aider"
+    # Remove codex symlink if we created it
+    if [[ "$CODEX_SYMLINK_CREATED" == "1" ]]; then
+        _vm "rm -f $VM_USER_HOME/.local/bin/codex"
     fi
 ' EXIT
 sleep 2
@@ -275,7 +275,7 @@ _test_provider() {
 
 _test_provider claude
 _test_provider copilot
-_test_provider aider
+_test_provider codex
 
 # ── Final log assertion: no FATAL markers across whole run ────────────────
 
@@ -296,8 +296,8 @@ echo "============================================================"
 echo "AI spawn E2E (#161):  PASS=$PASS  FAIL=$FAIL"
 echo "Live monitor session: $SESSION"
 echo "============================================================"
-if [[ "$AIDER_SYMLINK_CREATED" == "1" ]]; then
-    echo "  Note: aider symlink → mock_ai_cli (real aider missing per task #77)"
+if [[ "$CODEX_SYMLINK_CREATED" == "1" ]]; then
+    echo "  Note: codex symlink → mock_ai_cli (real codex missing per task #77)"
 fi
 if (( FAIL > 0 )); then
     printf '  - %s\n' "${FAIL_LIST[@]}"

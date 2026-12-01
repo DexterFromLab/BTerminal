@@ -99,17 +99,18 @@ def test_run_as_treats_unknown_session_provider_as_present():
     sess = {"name": "x", "provider": "future-cli-2030"}
     items = build_run_as_menu_items(sess, reg)
     names = sorted(n for n, _l in items)
-    # All registered providers appear as alternatives.
-    assert names == ["claude", "copilot"]
+    # All registered providers appear as alternatives (claude, codex,
+    # copilot po zamianie aidera na Codexa).
+    assert names == sorted(reg.names()) == ["claude", "codex", "copilot"]
 
 
 def test_run_as_handles_session_without_provider_field():
     """Legacy / incomplete session config — defaults to 'claude'
-    via the .get() default, so Copilot is the alternative."""
+    via the .get() default, so every other provider is an alternative."""
     reg = ProviderRegistry(config=load_providers_config())
     sess = {"name": "legacy", "project_dir": "/tmp/x"}
-    names = [n for n, _l in build_run_as_menu_items(sess, reg)]
-    assert names == ["copilot"]
+    names = sorted(n for n, _l in build_run_as_menu_items(sess, reg))
+    assert names == ["codex", "copilot"]
 
 
 # ─── (b) (c) (d) open_ai_tab_one_off: clone + provider swap ─────────────────

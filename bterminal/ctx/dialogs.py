@@ -45,7 +45,7 @@ class CtxSetupWizard(Gtk.Dialog):
 
     def __init__(self, parent, project_dir):
         super().__init__(
-            title="Ctx — New Project Setup",
+            title=_("Ctx — New Project Setup"),
             transient_for=parent,
             modal=True,
             destroy_with_parent=True,
@@ -81,10 +81,10 @@ class CtxSetupWizard(Gtk.Dialog):
         self._build_page_confirm()
 
         # Navigation buttons
-        self.btn_cancel = self.add_button("Cancel", Gtk.ResponseType.CANCEL)
-        self.btn_back = self.add_button("\u2190 Back", _WIZARD_BACK)
-        self.btn_next = self.add_button("Next \u2192", _WIZARD_NEXT)
-        self.btn_finish = self.add_button("\u2713 Create", Gtk.ResponseType.OK)
+        self.btn_cancel = self.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
+        self.btn_back = self.add_button(_("\u2190 Back"), _WIZARD_BACK)
+        self.btn_next = self.add_button(_("Next \u2192"), _WIZARD_NEXT)
+        self.btn_finish = self.add_button(_("\u2713 Create"), Gtk.ResponseType.OK)
 
         self._show_page(0)
         self.show_all()
@@ -94,35 +94,35 @@ class CtxSetupWizard(Gtk.Dialog):
 
         info = Gtk.Label(wrap=True, xalign=0, max_width_chars=58)
         info.set_markup(
-            "Register the project in the ctx database.\n"
+            _("Register the project in the ctx database.\n"
             "The <b>project name</b> is used in all ctx commands "
             "(e.g. <tt>ctx get MyProject</tt>).\n"
-            "<b>Description</b> helps Claude understand the project purpose."
+            "<b>Description</b> helps Claude understand the project purpose.")
         )
         page.pack_start(info, False, False, 0)
 
         warn = Gtk.Label(wrap=True, xalign=0, max_width_chars=58)
         warn.set_markup(
-            '<small>\u26a0 Case matters! "<tt>MyProject</tt>" \u2260 '
-            '"<tt>myproject</tt>". The name must match exactly in all commands.</small>'
+            _('<small>\u26a0 Case matters! "<tt>MyProject</tt>" \u2260 '
+            '"<tt>myproject</tt>". The name must match exactly in all commands.</small>')
         )
         page.pack_start(warn, False, False, 4)
 
         grid = Gtk.Grid(column_spacing=12, row_spacing=8)
 
-        grid.attach(Gtk.Label(label="Directory:", halign=Gtk.Align.END), 0, 0, 1, 1)
+        grid.attach(Gtk.Label(label=_("Directory:"), halign=Gtk.Align.END), 0, 0, 1, 1)
         lbl_dir = Gtk.Label(
             label=self.project_dir, halign=Gtk.Align.START,
             selectable=True, ellipsize=Pango.EllipsizeMode.MIDDLE,
         )
         grid.attach(lbl_dir, 1, 0, 1, 1)
 
-        grid.attach(Gtk.Label(label="Project name:", halign=Gtk.Align.END), 0, 1, 1, 1)
+        grid.attach(Gtk.Label(label=_("Project name:"), halign=Gtk.Align.END), 0, 1, 1, 1)
         self.w_name = Gtk.Entry(hexpand=True)
         self.w_name.set_text(self.project_name)
         grid.attach(self.w_name, 1, 1, 1, 1)
 
-        grid.attach(Gtk.Label(label="Description:", halign=Gtk.Align.END), 0, 2, 1, 1)
+        grid.attach(Gtk.Label(label=_("Description:"), halign=Gtk.Align.END), 0, 2, 1, 1)
         self.w_desc = Gtk.Entry(hexpand=True)
         self.w_desc.set_text(_detect_project_description(self.project_dir))
         grid.attach(self.w_desc, 1, 2, 1, 1)
@@ -135,23 +135,23 @@ class CtxSetupWizard(Gtk.Dialog):
 
         info = Gtk.Label(wrap=True, xalign=0, max_width_chars=58)
         info.set_markup(
-            "Add the <b>first context entry</b>. Claude reads these at the start "
+            _("Add the <b>first context entry</b>. Claude reads these at the start "
             "of each session to understand the project.\n\n"
             "Examples:\n"
             '  Key: <tt>repo</tt>  Value: <tt>GitHub: .../MyRepo, branch: main</tt>\n'
-            '  Key: <tt>stack</tt>  Value: <tt>Python 3.12, Flask, PostgreSQL</tt>'
+            '  Key: <tt>stack</tt>  Value: <tt>Python 3.12, Flask, PostgreSQL</tt>')
         )
         page.pack_start(info, False, False, 0)
 
         grid = Gtk.Grid(column_spacing=12, row_spacing=8)
 
-        grid.attach(Gtk.Label(label="Key:", halign=Gtk.Align.END), 0, 0, 1, 1)
+        grid.attach(Gtk.Label(label=_("Key:"), halign=Gtk.Align.END), 0, 0, 1, 1)
         self.w_key = Gtk.Entry(hexpand=True)
         self.w_key.set_text("init")
         grid.attach(self.w_key, 1, 0, 1, 1)
 
         grid.attach(
-            Gtk.Label(label="Value:", halign=Gtk.Align.END, valign=Gtk.Align.START),
+            Gtk.Label(label=_("Value:"), halign=Gtk.Align.END, valign=Gtk.Align.START),
             0, 1, 1, 1,
         )
         scrolled = Gtk.ScrolledWindow()
@@ -175,7 +175,7 @@ class CtxSetupWizard(Gtk.Dialog):
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
 
         info = Gtk.Label(wrap=True, xalign=0, max_width_chars=58)
-        info.set_text("Review and confirm. The following actions will be performed:")
+        info.set_text(_("Review and confirm. The following actions will be performed:"))
         page.pack_start(info, False, False, 0)
 
         self.lbl_summary = Gtk.Label(wrap=True, xalign=0, max_width_chars=58)
@@ -191,9 +191,9 @@ class CtxSetupWizard(Gtk.Dialog):
         self.lbl_status.set_text("")
 
         headers = [
-            "Step 1 of 3: Project registration",
-            "Step 2 of 3: First context entry",
-            "Step 3 of 3: Confirm and create",
+            _("Step 1 of 3: Project registration"),
+            _("Step 2 of 3: First context entry"),
+            _("Step 3 of 3: Confirm and create"),
         ]
         self.lbl_header.set_markup(f"<b>{headers[idx]}</b>")
 
@@ -216,14 +216,17 @@ class CtxSetupWizard(Gtk.Dialog):
         val_preview = value[:150] + ("\u2026" if len(value) > 150 else "")
 
         self.lbl_summary.set_markup(
-            f"<tt>1.</tt> <tt>ctx init</tt> \u2014 register project "
-            f"<b>{GLib.markup_escape_text(name)}</b>\n"
-            f"     {GLib.markup_escape_text(desc)}\n\n"
-            f"<tt>2.</tt> <tt>ctx set</tt> \u2014 add entry "
-            f"<b>{GLib.markup_escape_text(key)}</b>\n"
-            f"     {GLib.markup_escape_text(val_preview)}\n\n"
-            f"<tt>3.</tt> Create <tt>CLAUDE.md</tt> in project directory\n"
-            f"     (will be skipped if file already exists)"
+            "<tt>1.</tt> <tt>ctx init</tt> — "
+            + _("register project <b>{name}</b>").format(
+                name=GLib.markup_escape_text(name))
+            + f"\n     {GLib.markup_escape_text(desc)}\n\n"
+            "<tt>2.</tt> <tt>ctx set</tt> — "
+            + _("add entry <b>{key}</b>").format(key=GLib.markup_escape_text(key))
+            + f"\n     {GLib.markup_escape_text(val_preview)}\n\n"
+            "<tt>3.</tt> "
+            + _("Create <tt>CLAUDE.md</tt> in project directory")
+            + "\n     "
+            + _("(will be skipped if file already exists)")
         )
 
     def _validate_page(self, idx):
@@ -232,13 +235,13 @@ class CtxSetupWizard(Gtk.Dialog):
             desc = self.w_desc.get_text().strip()
             if not name:
                 self.lbl_status.set_markup(
-                    '<span foreground="red">Project name is required.</span>'
+                    _('<span foreground="red">Project name is required.</span>')
                 )
                 self.w_name.grab_focus()
                 return False
             if not desc:
                 self.lbl_status.set_markup(
-                    '<span foreground="red">Description is required.</span>'
+                    _('<span foreground="red">Description is required.</span>')
                 )
                 self.w_desc.grab_focus()
                 return False
@@ -249,15 +252,15 @@ class CtxSetupWizard(Gtk.Dialog):
             value = buf.get_text(s, e, False).strip()
             if not key:
                 self.lbl_status.set_markup(
-                    '<span foreground="red">Key is required. '
-                    'E.g. "repo", "stack", "notes".</span>'
+                    _('<span foreground="red">Key is required. '
+                    'E.g. "repo", "stack", "notes".</span>')
                 )
                 self.w_key.grab_focus()
                 return False
             if not value:
                 self.lbl_status.set_markup(
-                    '<span foreground="red">Value is required. '
-                    "Describe something about the project.</span>"
+                    _('<span foreground="red">Value is required. '
+                    "Describe something about the project.</span>")
                 )
                 self.w_value.grab_focus()
                 return False
@@ -280,13 +283,15 @@ class CtxSetupWizard(Gtk.Dialog):
             )
             if r.returncode != 0:
                 self.lbl_status.set_markup(
-                    f'<span foreground="red">ctx init failed: '
-                    f"{GLib.markup_escape_text(r.stderr.strip())}</span>"
+                    '<span foreground="red">'
+                    + _("ctx init failed: {error}").format(
+                        error=GLib.markup_escape_text(r.stderr.strip()))
+                    + "</span>"
                 )
                 return False
         except FileNotFoundError:
             self.lbl_status.set_markup(
-                '<span foreground="red">ctx command not found.</span>'
+                _('<span foreground="red">ctx command not found.</span>')
             )
             return False
 
@@ -298,8 +303,10 @@ class CtxSetupWizard(Gtk.Dialog):
             )
             if r.returncode != 0:
                 self.lbl_status.set_markup(
-                    f'<span foreground="red">ctx set failed: '
-                    f"{GLib.markup_escape_text(r.stderr.strip())}</span>"
+                    '<span foreground="red">'
+                    + _("ctx set failed: {error}").format(
+                        error=GLib.markup_escape_text(r.stderr.strip()))
+                    + "</span>"
                 )
                 return False
         except FileNotFoundError:
@@ -320,7 +327,7 @@ class CtxSetupWizard(Gtk.Dialog):
                 return False
 
         # T2.9 + #92: mirror CLAUDE.md to every provider's context file
-        # (Copilot's AGENTS.md, Aider's AIDER.md, …). Driven by each
+        # (Copilot's and Codex's AGENTS.md, …). Driven by each
         # provider's capabilities.context_file — adding a new provider
         # auto-extends this without touching the wizard. Symlink first;
         # falls back to a copy on filesystems that don't support links.
@@ -365,8 +372,8 @@ class _CtxEntryDialog(Gtk.Dialog):
             destroy_with_parent=True,
         )
         self.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            Gtk.STOCK_OK, Gtk.ResponseType.OK,
+            _("Cancel"), Gtk.ResponseType.CANCEL,
+            _("OK"), Gtk.ResponseType.OK,
         )
         self.set_default_size(400, -1)
         self.set_default_response(Gtk.ResponseType.OK)
@@ -378,12 +385,12 @@ class _CtxEntryDialog(Gtk.Dialog):
         grid = Gtk.Grid(column_spacing=12, row_spacing=8)
         box.pack_start(grid, True, True, 0)
 
-        grid.attach(Gtk.Label(label="Key:", halign=Gtk.Align.END), 0, 0, 1, 1)
+        grid.attach(Gtk.Label(label=_("Key:"), halign=Gtk.Align.END), 0, 0, 1, 1)
         self.entry_key = Gtk.Entry(hexpand=True)
         self.entry_key.set_text(key)
         grid.attach(self.entry_key, 1, 0, 1, 1)
 
-        grid.attach(Gtk.Label(label="Value:", halign=Gtk.Align.END, valign=Gtk.Align.START), 0, 1, 1, 1)
+        grid.attach(Gtk.Label(label=_("Value:"), halign=Gtk.Align.END, valign=Gtk.Align.START), 0, 1, 1, 1)
         scrolled = Gtk.ScrolledWindow()
         scrolled.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         scrolled.set_min_content_height(100)
@@ -407,16 +414,16 @@ class _CtxEntryDialog(Gtk.Dialog):
 class _CtxProjectDialog(Gtk.Dialog):
     """Dialog for adding/editing a ctx project."""
 
-    def __init__(self, parent, title="New Project", name="", description="", work_dir=""):
+    def __init__(self, parent, title=None, name="", description="", work_dir=""):
         super().__init__(
-            title=title,
+            title=title or _("New Project"),
             transient_for=parent,
             modal=True,
             destroy_with_parent=True,
         )
         self.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            Gtk.STOCK_OK, Gtk.ResponseType.OK,
+            _("Cancel"), Gtk.ResponseType.CANCEL,
+            _("OK"), Gtk.ResponseType.OK,
         )
         self.set_default_size(450, -1)
         self.set_default_response(Gtk.ResponseType.OK)
@@ -428,23 +435,23 @@ class _CtxProjectDialog(Gtk.Dialog):
         grid = Gtk.Grid(column_spacing=12, row_spacing=8)
         box.pack_start(grid, True, True, 0)
 
-        grid.attach(Gtk.Label(label="Name:", halign=Gtk.Align.END), 0, 0, 1, 1)
+        grid.attach(Gtk.Label(label=_("Name:"), halign=Gtk.Align.END), 0, 0, 1, 1)
         self.entry_name = Gtk.Entry(hexpand=True)
         self.entry_name.set_text(name)
         grid.attach(self.entry_name, 1, 0, 1, 1)
 
-        grid.attach(Gtk.Label(label="Description:", halign=Gtk.Align.END), 0, 1, 1, 1)
+        grid.attach(Gtk.Label(label=_("Description:"), halign=Gtk.Align.END), 0, 1, 1, 1)
         self.entry_desc = Gtk.Entry(hexpand=True)
         self.entry_desc.set_text(description)
         grid.attach(self.entry_desc, 1, 1, 1, 1)
 
-        grid.attach(Gtk.Label(label="Directory:", halign=Gtk.Align.END), 0, 2, 1, 1)
+        grid.attach(Gtk.Label(label=_("Directory:"), halign=Gtk.Align.END), 0, 2, 1, 1)
         dir_box = Gtk.Box(spacing=4)
         self.entry_dir = Gtk.Entry(hexpand=True)
         self.entry_dir.set_text(work_dir)
-        self.entry_dir.set_placeholder_text("(optional) path to project directory")
+        self.entry_dir.set_placeholder_text(_("(optional) path to project directory"))
         dir_box.pack_start(self.entry_dir, True, True, 0)
-        btn_browse = Gtk.Button(label="Browse\u2026")
+        btn_browse = Gtk.Button(label=_("Browse\u2026"))
         btn_browse.connect("clicked", self._on_browse)
         dir_box.pack_start(btn_browse, False, False, 0)
         grid.attach(dir_box, 1, 2, 1, 1)
@@ -453,13 +460,13 @@ class _CtxProjectDialog(Gtk.Dialog):
 
     def _on_browse(self, button):
         dlg = Gtk.FileChooserDialog(
-            title="Select directory",
+            title=_("Select directory"),
             parent=self,
             action=Gtk.FileChooserAction.SELECT_FOLDER,
         )
         dlg.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            Gtk.STOCK_OPEN, Gtk.ResponseType.OK,
+            _("Cancel"), Gtk.ResponseType.CANCEL,
+            _("Open"), Gtk.ResponseType.OK,
         )
         if dlg.run() == Gtk.ResponseType.OK:
             path = dlg.get_filename()
@@ -486,7 +493,7 @@ class CtxEditDialog(Gtk.Dialog):
             modal=True,
             destroy_with_parent=True,
         )
-        self.add_buttons(Gtk.STOCK_CLOSE, Gtk.ResponseType.CLOSE)
+        self.add_buttons(_("Close"), Gtk.ResponseType.CLOSE)
         self.set_default_size(550, 400)
         self.ctx_project = ctx_project
         self.project_dir = project_dir
@@ -497,10 +504,10 @@ class CtxEditDialog(Gtk.Dialog):
 
         # Description
         desc_box = Gtk.Box(spacing=8)
-        desc_box.pack_start(Gtk.Label(label="Description:"), False, False, 0)
+        desc_box.pack_start(Gtk.Label(label=_("Description:")), False, False, 0)
         self.entry_desc = Gtk.Entry(hexpand=True)
         desc_box.pack_start(self.entry_desc, True, True, 0)
-        btn_save_desc = Gtk.Button(label="Save")
+        btn_save_desc = Gtk.Button(label=_("Save"))
         btn_save_desc.connect("clicked", self._on_save_desc)
         desc_box.pack_start(btn_save_desc, False, False, 0)
         box.pack_start(desc_box, False, False, 0)
@@ -513,13 +520,13 @@ class CtxEditDialog(Gtk.Dialog):
         self.tree.set_headers_visible(True)
 
         renderer_key = Gtk.CellRendererText()
-        col_key = Gtk.TreeViewColumn("Key", renderer_key, text=0)
+        col_key = Gtk.TreeViewColumn(_("Key"), renderer_key, text=0)
         col_key.set_min_width(120)
         self.tree.append_column(col_key)
 
         renderer_val = Gtk.CellRendererText()
         renderer_val.set_property("ellipsize", Pango.EllipsizeMode.END)
-        col_val = Gtk.TreeViewColumn("Value", renderer_val, text=1)
+        col_val = Gtk.TreeViewColumn(_("Value"), renderer_val, text=1)
         col_val.set_expand(True)
         self.tree.append_column(col_val)
 
@@ -530,7 +537,7 @@ class CtxEditDialog(Gtk.Dialog):
 
         # Buttons
         btn_box = Gtk.Box(spacing=4)
-        for label_text, cb in [("Add", self._on_add), ("Edit", self._on_edit), ("Delete", self._on_delete)]:
+        for label_text, cb in [(_("Add"), self._on_add), (_("Edit"), self._on_edit), (_("Delete"), self._on_delete)]:
             btn = Gtk.Button(label=label_text)
             btn.connect("clicked", cb)
             btn_box.pack_start(btn, True, True, 0)
@@ -567,7 +574,7 @@ class CtxEditDialog(Gtk.Dialog):
             )
 
     def _on_add(self, button):
-        dlg = _CtxEntryDialog(self, "Add entry")
+        dlg = _CtxEntryDialog(self, _("Add entry"))
         if dlg.run() == Gtk.ResponseType.OK:
             key, value = dlg.get_data()
             if key:
@@ -585,7 +592,7 @@ class CtxEditDialog(Gtk.Dialog):
             return
         old_key = model.get_value(it, 0)
         old_value = model.get_value(it, 1)
-        dlg = _CtxEntryDialog(self, "Edit entry", old_key, old_value)
+        dlg = _CtxEntryDialog(self, _("Edit entry"), old_key, old_value)
         if dlg.run() == Gtk.ResponseType.OK:
             key, value = dlg.get_data()
             if key:
@@ -612,7 +619,7 @@ class CtxEditDialog(Gtk.Dialog):
             modal=True,
             message_type=Gtk.MessageType.QUESTION,
             buttons=Gtk.ButtonsType.YES_NO,
-            text=f'Delete entry "{key}"?',
+            text=_('Delete entry "{key}"?').format(key=key),
         )
         if dlg.run() == Gtk.ResponseType.YES:
             subprocess.run(

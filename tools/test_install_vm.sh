@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
 # tools/test_install_vm.sh — installer end-to-end on VM (#85 / #13).
 #
-# Runs install.sh in 3 modes against a freshly-wiped VM and asserts
+# Runs install.sh in 2 modes against a freshly-wiped VM and asserts
 # canonical post-install state. Plus a rollback test that corrupts
 # one file mid-install and verifies the script restores from backup.
 #
 # Usage:
-#   ./tools/test_install_vm.sh                      — all 3 modes + rollback
+#   ./tools/test_install_vm.sh                      — both modes + rollback
 #   ./tools/test_install_vm.sh --modes a,b          — only modes a + b
 #   ./tools/test_install_vm.sh --skip-rollback      — skip the rollback test
 #
 # Modes:
 #   (a) bash --no-sudo                              — skip apt installs
 #   (b) bash --headless --selected meld --status-json
-#   (c) bash --headless --selected llama            — ollama via curl|sh
+#   (Former mode (c) — Ollama install via curl|sh — was removed
+#    together with the Aider provider.)
 #
 # Pre-reqs:
 #   - SSH alias `vm-test` reachable
-#   - VM has bash, python3, npm, sudo (for mode b/c apt installs)
+#   - VM has bash, python3, npm, sudo (for mode b apt installs)
 #   - Run from BTerminal repo root
 
 set -uo pipefail
@@ -26,7 +27,7 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VM_HOST="${VM_HOST:-vm-test}"
 VM_PATH="${VM_PATH:-/home/michal/BTerminal}"
 LOG_DIR="$REPO_ROOT/smoke-logs/install-vm"
-MODES="a,b,c"
+MODES="a,b"
 SKIP_ROLLBACK=false
 
 while [[ $# -gt 0 ]]; do
@@ -176,36 +177,6 @@ if [[ ",$MODES," == *",b,"* ]]; then
         step_pass "mode B: post-install layout"
     else
         step_fail "mode B: layout missing" "see $LOG_DIR/layout-b.stderr.log"
-    fi
-fi
-
-# ─── Mode C: --headless --selected llama ────────────────────────────────────
-
-if [[ ",$MODES," == *",c,"* ]]; then
-    echo ""
-    echo "[C] install.sh --headless --selected llama --status-json..."
-    # Don't wipe ~/.ollama (keeps qwen if pulled). Only BT files.
-    wipe_vm_state
-    LOG="$LOG_DIR/mode-c.log"
-    # Note: --selected llama needs sudo for ollama's systemd unit;
-    # skip --no-sudo here. If running on a VM without sudo, set
-    # SKIP_MODE_C=1 in env.
-    if [[ "${SKIP_MODE_C:-0}" == "1" ]]; then
-        step_pass "mode C: skipped (SKIP_MODE_C=1)"
-    elif vm_run "mode-c" "
-        cd $VM_PATH
-        bash install.sh --headless --selected llama --status-json
-    " > "$LOG" 2>&1; then
-        step_pass "mode C: install.sh --selected llama exit 0"
-        # ollama daemon should be installed afterwards
-        if vm_run "ollama-check" "command -v ollama" > /dev/null 2>&1; then
-            step_pass "mode C: ollama binary on \$PATH after install"
-        else
-            step_fail "mode C: ollama not installed" "see $LOG"
-        fi
-    else
-        rc=$?
-        step_fail "mode C exit=$rc" "see $LOG"
     fi
 fi
 

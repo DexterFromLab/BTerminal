@@ -9,9 +9,11 @@ Public surface:
     AbstractStatsReader  — provider-agnostic reader ABC (base.py)
     TokenStats / PlanUsage — dataclasses returned by readers
     ClaudeStatsReader    — Claude implementation (claude.py)
+    CopilotStatsReader   — Copilot implementation (copilot.py)
+    CodexStatsReader     — Codex implementation (codex.py)
 
-T3.2 will add CopilotStatsReader; T3.5 wires the registry to pick the
-right reader for each tab's provider.
+`create_stats_reader_for_ai_config` picks the right reader for each
+tab's provider.
 """
 from typing import Optional
 
@@ -20,18 +22,18 @@ from bterminal.ui.stats.base import (
     PlanUsage,
     TokenStats,
 )
-from bterminal.ui.stats.aider import AiderStatsReader
 from bterminal.ui.stats.claude import ClaudeStatsReader
+from bterminal.ui.stats.codex import CodexStatsReader
 from bterminal.ui.stats.copilot import CopilotStatsReader
 from bterminal.ui.stats.widget import SessionStatsBar
 
 
 # T3.5 + #94: per-provider reader factory used by terminal_tab.py to
 # decide whether to mount a SessionStatsBar at all + which reader to
-# wire in. Aider added at #94 (was the gap that #18 + #19 documented).
+# wire in.
 _READER_CLASSES: dict[str, type] = {
-    "aider": AiderStatsReader,
     "claude": ClaudeStatsReader,
+    "codex": CodexStatsReader,
     "copilot": CopilotStatsReader,
 }
 
@@ -94,8 +96,8 @@ def stats_widget_options_for_ai_config(
         "hide_plan_usage": bool(
             getattr(provider.capabilities, "stats_bar_no_plan_usage", False)
         ),
-        # #94: providers with cost_in_log=False (Aider — dispatching
-        # off-process to a local LLM) get 'n/a' instead of '$0.0000'.
+        # #94: providers with cost_in_log=False (Codex — its session
+        # log has tokens but no price) get 'n/a' instead of '$0.0000'.
         # Claude/Copilot leave this False so the existing cost
         # accumulation rendering keeps working.
         "cost_unavailable": not bool(
@@ -117,8 +119,8 @@ from bterminal.ui.stats.claude import (  # noqa: F401
 
 __all__ = [
     "AbstractStatsReader",
-    "AiderStatsReader",
     "ClaudeStatsReader",
+    "CodexStatsReader",
     "CopilotStatsReader",
     "PlanUsage",
     "SessionStatsBar",

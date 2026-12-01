@@ -1,0 +1,7 @@
+● Analizuję repozytorium…
+  Read(engine/app/market_store.py)
+  Bash(pytest -q tests/)
+
+  237 passed in 41.02s
+
+Gotowe. Co dalej?

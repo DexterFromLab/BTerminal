@@ -405,3 +405,41 @@ def test_dialog_schema_returns_claude_specific_fields(provider):
     keys = [entry[0] for entry in schema]
     assert keys == ["resume", "skip_permissions", "sudo"]
     assert all(entry[1] == "checkbox" for entry in schema)
+
+
+def test_build_argv_sesja_agenta_dostaje_hooki_fokusu(tmp_path, claude_config):
+    """Wieża Floty F3 (ZAD-063): tożsamość agenta → `--settings '<json>'` z hookami btfocus."""
+    fake = tmp_path / "claude"
+    _make_executable(fake)
+    cfg = json.loads(json.dumps(claude_config))
+    cfg["binary"]["search_paths"] = [str(fake)]
+    p = ClaudeProvider(cfg)
+    argv = p.build_argv({"agent_identity": {"login": "dev", "role": "programista", "token": "sekret"}}, "")
+    assert argv[1] == "--settings"
+    ustawienia = json.loads(argv[2])
+    assert set(ustawienia["hooks"]) == {"UserPromptSubmit", "Stop", "PreToolUse"}
+    assert "sekret" not in argv[2]
+    # bez tożsamości — bez hooków; jawne wyłączenie też działa
+    assert p.build_argv({}, "") == [str(fake)]
+    assert "--settings" not in p.build_argv(
+        {"agent_identity": {"login": "dev"}, "provider_options": {"no_focus_hooks": True}}, "")
+
+
+def test_build_argv_effort_z_hubu(tmp_path, claude_config):
+    fake = tmp_path / "claude"
+    _make_executable(fake)
+    cfg = json.loads(json.dumps(claude_config))
+    cfg["binary"]["search_paths"] = [str(fake)]
+    p = ClaudeProvider(cfg)
+    assert p.build_argv({"fleet_effort": "low"}, "")[1:3] == ["--effort", "low"]
+    assert "--effort" not in p.build_argv({"fleet_effort": "nie-ma"}, "")
+
+
+def test_build_argv_resume_id_z_karty_stanu(tmp_path, claude_config):
+    fake = tmp_path / "claude"
+    _make_executable(fake)
+    cfg = json.loads(json.dumps(claude_config))
+    cfg["binary"]["search_paths"] = [str(fake)]
+    p = ClaudeProvider(cfg)
+    assert p.build_argv({"provider_options": {"resume_id": "abc-1", "resume": True}}, "")[1:3] == ["--resume", "abc-1"]
+    assert p.build_argv({"fleet_resume_id": "zzz"}, "")[1:3] == ["--resume", "zzz"]

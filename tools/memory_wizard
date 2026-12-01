@@ -21,7 +21,7 @@ Flow:
   5. Configure: set inject_every / refresh_every
   6. Summary: what changed, rollback instructions
 
-Usage: memory_wizard <project> [--project-dir <dir>] [--provider claude|copilot]
+Usage: memory_wizard <project> [--project-dir <dir>] [--provider claude|copilot|codex]
 
 T3.8: --provider chooses which AI CLI runs the wizard's analyze step.
 Without the flag, memory_wizard reads ~/.config/bterminal/ai_sessions.json
@@ -61,7 +61,7 @@ CTX_DB = Path.home() / ".claude-context" / "context.db"
 CLAUDE_GLOBAL = Path.home() / ".claude" / "CLAUDE.md"
 AI_SESSIONS_FILE = Path.home() / ".config" / "bterminal" / "ai_sessions.json"
 
-_SUPPORTED_PROVIDERS = ("claude", "copilot")
+_SUPPORTED_PROVIDERS = ("claude", "copilot", "codex")
 
 # Module-level — set by main() after CLI arg parsing. Keeps the four
 # legacy `_claude_ask(...)` call sites unchanged; only the dispatch
@@ -139,7 +139,16 @@ def _build_ai_ask_argv(provider, prompt):
     Claude: prompt arrives via stdin (matches legacy `_claude_ask`).
     Copilot: prompt is `-p TEXT` arg (Copilot's spec), with TUI-safe
              flags so output is plain text rather than rich TUI.
+    Codex:   `codex exec -` — prompt ze stdin, bez zapisu sesji na dysk
+             (--ephemeral), sandbox tylko do odczytu (kreator jedynie
+             analizuje), także poza repozytorium git.
     """
+    if provider == "codex":
+        return (
+            ["codex", "exec", "--skip-git-repo-check", "--ephemeral",
+             "--sandbox", "read-only", "--color", "never", "-"],
+            prompt,
+        )
     if provider == "copilot":
         return (
             ["copilot", "-p", prompt, "--no-banner", "--no-color",
@@ -161,6 +170,14 @@ def _ai_ask(prompt, provider="claude"):
     inline rather than crashing.
     """
     argv, stdin = _build_ai_ask_argv(provider, prompt)
+    last_message = None
+    if provider == "codex":
+        # Ostatnia wiadomość agenta do pliku — stdout `codex exec` może
+        # zawierać też przebieg pracy.
+        import tempfile
+        fd, last_message = tempfile.mkstemp(prefix="memory_wizard-", suffix=".txt")
+        os.close(fd)
+        argv = argv[:-1] + ["--output-last-message", last_message] + argv[-1:]
     try:
         result = subprocess.run(
             argv,
@@ -168,6 +185,12 @@ def _ai_ask(prompt, provider="claude"):
             text=True, capture_output=True, timeout=120,
         )
         out = result.stdout.strip()
+        if last_message:
+            try:
+                final = Path(last_message).read_text(encoding="utf-8").strip()
+            except OSError:
+                final = ""
+            out = final or out
         if not out and result.stderr.strip():
             return f"[Error: {result.stderr.strip()[:300]}]"
         return out
@@ -176,6 +199,12 @@ def _ai_ask(prompt, provider="claude"):
         return f"[Error: {binary} not found]"
     except subprocess.TimeoutExpired:
         return f"[Error: {provider.title()} timed out]"
+    finally:
+        if last_message:
+            try:
+                os.unlink(last_message)
+            except OSError:
+                pass
 
 
 def _claude_ask(prompt):

@@ -20,12 +20,9 @@ between unit-tested layers.
 
 | Script | What it covers | Runtime |
 |---|---|---|
-| `tools/smoke_3rd_provider.sh` | Aider + Ollama 3rd-provider stack end-to-end (#84) | ~5–10 min |
-| `tools/test_install_vm.sh` | install.sh in 3 modes + rollback (#85) | ~3 min |
+| `tools/test_install_vm.sh` | install.sh in 2 modes + rollback (#85) | ~3 min |
 | `tools/test_update_vm.sh` | BT updater flow — license / errata / pull / rollback (#86) | ~5 min |
 | `tools/test_installer_wizard_vm.sh` | GTK wizard via xdotool key sequences (#87) | ~10 min |
-| `tools/test_aider_real_model.sh` | Real Ollama + Qwen-0.5B prompt/response (#89) | ~3 min |
-| `tests/e2e/test_aider_full_session.py` | Aider session in BT, full workflow (#90) — runs under default `pytest tests/e2e/` | ~10 s |
 
 ---
 
@@ -60,7 +57,7 @@ including the three slow ones below.
 Source-pinned by `tests/test_test_inventory.py` so a 4th @slow somewhere
 without updating this table fails CI on the host.
 
-### `tests/e2e/` inventory (11 test files + README + `__init__.py`)
+### `tests/e2e/` inventory (25 test files + README + `__init__.py`)
 
 All e2e files use the `bterminal_process` fixture from `tests/conftest.py`
 (spawns BT subprocess under `xvfb-run`, with debug-REST + mock CLI
@@ -70,16 +67,30 @@ binaries on PATH). They aren't `slow`-marked, but they are heavy
 | File | What it covers |
 |---|---|
 | `test_cli_tools_smoke.py` | ctx / tasks / consult / memory_wizard launchable in BT subshell |
-| `test_dual_provider_workflow.py` | claude + copilot (now + aider) tab parity flow |
+| `test_concurrent_codex_claude_spawn.py` | race: concurrent Codex + Claude tab spawns in one project |
+| `test_dual_provider_workflow.py` | claude + copilot tab parity flow |
 | `test_feed_capture_foundation.py` | feed_log debug surface — provider events captured |
-| `test_intro_prompt_structure.py` | per-provider intro prompt body shape (CLAUDE.md / AGENTS.md / AIDER.md) |
+| `test_file_menu_generic_ai_session.py` | BUG#13 — File menu item is provider-generic, not Claude-specific |
+| `test_installer_wizard_update_action.py` | BUG#16 — installer wizard offers the Update action for an existing install |
+| `test_intro_prompt_structure.py` | per-provider intro prompt body shape (CLAUDE.md / AGENTS.md) |
+| `test_memory_apply_affects_current_tab.py` | BUG#30 — Memory panel Apply propagates to the current tab |
+| `test_options_dialog_pl_no_overflow.py` | BUG#5 — Options dialog labels don't overflow in Polish |
+| `test_options_image_hint_pl_translation.py` | BUG#6 — 'Auto-add vision hint' option translated to Polish |
+| `test_options_scrollbar_when_expanded.py` | BUG#7 — Options dialog scrolls when sections are expanded |
 | `test_per_tab_plugin_gating.py` | manifests gating per provider tab |
+| `test_provider_switch_mid_session.py` | provider switching mid-session (cross-feature) |
 | `test_provider_switching.py` | switching providers mid-session via REST `/api/tabs/ai/{provider}` |
+| `test_rest_per_provider.py` | REST surface dispatch matrix per provider |
 | `test_sidebar_context_menu_rest.py` | sidebar right-click → action dispatch via REST |
+| `test_simultaneous_force_idle_race.py` | race: simultaneous force_idle on 2 tabs claiming tasks |
 | `test_smoke_battery.py` | combined smoke battery — all REST endpoints respond |
+| `test_sudo_dialog_rest.py` | BUG#31g — sudo password dialog driven over REST |
+| `test_theme_toggle_light_to_dark.py` | BUG#14 — theme toggle Light→Dark |
 | `test_tier1_acceptance.py` | tier 1 (must-pass) acceptance for new tab open + intro |
 | `test_tier2_acceptance.py` | tier 2 (parity) acceptance — provider switching, session log |
 | `test_tier3_acceptance.py` | tier 3 (stretch) — image paste + auto-trigger flow |
+| `test_tools_menu_pl_translation.py` | BUG#1 — Tools menu items translated with language=pl |
+| `test_updater_restart_path.py` | BUG#15 — updater restart spawns a working new process |
 
 ### CI matrix recommendation
 
@@ -111,93 +122,6 @@ e2e via `pytest -n` would race on debug-REST tokens.
 
 ---
 
-## `tools/smoke_3rd_provider.sh` — full runbook
-
-### Run
-
-```bash
-./tools/smoke_3rd_provider.sh
-# Skip the curl|sh ollama install:
-./tools/smoke_3rd_provider.sh --skip-llama
-# Keep VM state from a prior run (don't wipe ~/.local/share/bterminal):
-./tools/smoke_3rd_provider.sh --no-wipe
-```
-
-### Phases
-
-| # | Step | Pass criteria |
-|---|---|---|
-| 0 | Preflight | `ssh vm-test echo OK` succeeds + xvfb-run/python3/npm present |
-| 1 | Wipe BT state | `~/.local/share/bterminal` + `~/.config/bterminal` removed |
-| 2 | Sync source | `tools/vm_sync.sh` exits 0; rsync exit code captured in `smoke-logs/vm_sync.log` |
-| 3 | install.sh --headless | exit 0; stdout JSON stream contains terminal `{phase: done, progress: 100}` |
-| 4 | Layout verification | `bterminal/__init__.py` + `~/.local/bin/bterminal` symlink + `defaults/icons/aider.svg` exist |
-| 5 | Ollama bring-up | `ollama --version` ok; `:11434/api/tags` 200; `qwen2.5-coder:0.5b` in `ollama list` |
-| 6 | BT spawn + Aider tab | xvfb-run BT with `--debug-rest`; `/api/health` 200 (or 401 for auth wall); `POST /api/tabs/ai/aider` returns ok=true; `/api/tabs` shows entry with `provider=aider` |
-| 7 | Image paste template | `defaults.json:providers.aider.argv.image_paste_template` non-empty + contains `{path}` |
-
-### Output
-
-- Per-phase PASS/FAIL printed live with green ✓ / red ✗.
-- Full logs collected into `./smoke-logs/<phase>.log` (gitignored).
-- Final exit code: 0 only when ALL phases pass.
-
-### Common failure modes
-
-- **Phase 3 fail**: `install.sh` doesn't exit 0. Check `smoke-logs/install.log` — usually `--no-sudo` blocks an `auto`-tier dep that the VM lacks. Manually `sudo apt install <missing>` once, retry.
-- **Phase 5 fail (ollama-daemon)**: VM blocks systemctl --user (no D-Bus session). Workaround: SSH to VM and start manually `nohup ollama serve &` then re-run with `--no-wipe`.
-- **Phase 6 fail (bt-spawn)**: license seed mismatch — check `tests/_subprocess_helpers.py:seed_license` is current on VM (reflects post-#52 license schema).
-- **Phase 6 fail (open-aider-tab)**: aider binary not on $PATH. Either `--selected llama` triggered ollama install but skipped aider (not auto-installed yet); manually `pipx install aider-chat` on VM.
-
-### Customizing
-
-`VM_HOST` and `VM_PATH` env vars override the defaults:
-
-```bash
-VM_HOST=my-other-vm VM_PATH=/srv/bterminal ./tools/smoke_3rd_provider.sh
-```
-
----
-
-## `tools/test_update_vm.sh` — runbook
-
-### Run
-
-```bash
-./tools/test_update_vm.sh                  # all 5 phases
-./tools/test_update_vm.sh --skip-rollback  # phases 1, 2, 3, 5
-./tools/test_update_vm.sh --modes 1,3      # license + e2e pull only
-```
-
-### Phases
-
-| # | Step | Pass criteria |
-|---|---|---|
-| 1 | `_read_local_license` regression (#52) | local + remote license blobs return markdown TEXT, never the path string `defaults/license/LICENSE.en.md` |
-| 2 | `_load_local_errata` corruption tolerance | loader returns `[]` on garbage JSON, no exception |
-| 3 | End-to-end pull against fake upstream | bare upstream + downgraded clone (VERSION=1.2.0) + push 99.0.0 → `_git_pull_with_autostash` advances working tree |
-| 4 | Rollback on mid-install corruption | `false` injected after `[5/7] Installing BTerminal files...` → install exits non-zero, `BTERMINAL_ROLLBACK_OK` emitted, `bterminal/__init__.py` SHA256 matches pre-corruption hash |
-| 5 | `_remote_license_blob_path` deep regression (#52) | path resolves to `defaults/license/LICENSE.en.md` AND that path is a real markdown file (not a symlink target) |
-
-### Output
-
-- Per-phase OK / FAIL printed live.
-- Logs under `./smoke-logs/update-vm/` (gitignored).
-- Final exit 0 only when ALL phases pass.
-
-### Common failure modes
-
-- **Phase 1 fail (local-license-ok missing)**: typically means `_read_local_license` returned a path string — #52 has regressed. Check `bterminal/updater.py` for whether `git show` is still resolving symlinks.
-- **Phase 3 fail (pull-ok missing)**: usually a Python ImportError from `_git_pull_with_autostash` being renamed. The pytest source-level checks in `tests/test_update_vm.py` catch this on the host before the VM ever gets a chance — re-run them first.
-- **Phase 4 fail (hash drift)**: install.sh's `_on_error` trap didn't restore from `BACKUP_DIR` correctly. Check the prep run finished (`smoke-logs/update-vm/phase4-prep.log`) — without a populated install, there's nothing to back up.
-- **Phase 5 fail**: blob path is correct but file missing — usually means a translation slipped past the lint that ensures the English LICENSE.en.md is the source-of-truth.
-
-### Customizing
-
-`VM_HOST` and `VM_PATH` env vars override defaults, same as the other scripts.
-
----
-
 ## When to run
 
 - **Before each release** (after `chore(release): vX.Y.0` commit): full
@@ -205,9 +129,6 @@ VM_HOST=my-other-vm VM_PATH=/srv/bterminal ./tools/smoke_3rd_provider.sh
   regressions invisible to unit tests.
 - **After install.sh changes**: re-run with `--no-wipe` to verify
   upgrade path works on top of an existing install.
-- **After Aider provider changes**: phase 6/7 only — `pytest -k aider`
-  on host first, then `./tools/smoke_3rd_provider.sh --skip-llama` to
-  validate the integration shell + REST surface.
 - **After `bterminal/updater.py` changes**: `pytest tests/test_update_vm.py`
   on host catches helper rename / hash drift; then
   `./tools/test_update_vm.sh --skip-rollback` on the VM exercises
@@ -215,7 +136,7 @@ VM_HOST=my-other-vm VM_PATH=/srv/bterminal ./tools/smoke_3rd_provider.sh
 - **After `bterminal/ui/installer_wizard.py` changes**:
   `pytest tests/test_installer_wizard_vm.py` on host catches title /
   header / button-order drift; then
-  `./tools/test_installer_wizard_vm.sh --skip-llama` on the VM clicks
+  `./tools/test_installer_wizard_vm.sh` on the VM clicks
   through the GUI under xvfb-run + xdotool.
 
 ---
@@ -226,8 +147,7 @@ VM_HOST=my-other-vm VM_PATH=/srv/bterminal ./tools/smoke_3rd_provider.sh
 
 ```bash
 ./tools/test_installer_wizard_vm.sh                  # full E2E (~10 min)
-./tools/test_installer_wizard_vm.sh --skip-llama     # skip ollama opt-in
-./tools/test_installer_wizard_vm.sh --no-postflight  # skip aider/ollama checks
+./tools/test_installer_wizard_vm.sh --no-postflight  # skip layout / AI CLI checks
 ```
 
 ### Phases
@@ -238,17 +158,17 @@ VM_HOST=my-other-vm VM_PATH=/srv/bterminal ./tools/smoke_3rd_provider.sh
 | 2 | Wait for page 1 | Wizard log contains `Step 1 of 5: Welcome` OR `xdotool search` finds `BTerminal Installer` window |
 | 3 | Page 1 → 2 | Tab×2 + Space (license checkbox) + Tab×2 + Return → page 2 header observed |
 | 4 | Page 2 → 3 | Tab×3 + Return → `Step 3 of 5: Pick what to install` observed |
-| 5 | Page 3 → 4 | Tab + Space (meld) + Tab + Space (llama) + Tab×3 + Return → page 4 header observed |
+| 5 | Page 3 → 4 | Tab + Space (meld) + Tab×3 + Return → page 4 header observed |
 | 6 | Page 4 polling | install.sh emits `"phase": "done"` + `"progress": 100` in wizard log within 5 min |
 | 7 | Page 5 → close | Return on summary page → wizard PID exits |
-| 8 | Post-flight | `~/.local/share/bterminal/bterminal/__init__.py` + `~/.local/bin/bterminal` symlink exist; `aider` in PATH; (soft) `ollama --version` ok + `:11434/api/tags` reachable |
+| 8 | Post-flight | `~/.local/share/bterminal/bterminal/__init__.py` + `~/.local/bin/bterminal` symlink exist; `codex` in `~/.local/bin`, `~/.npm-global/bin` or PATH |
 
 ### Common failure modes
 
 - **Phase 2 never reaches page 1**: VM lacks `xvfb-run` / `xdotool` — install via `sudo apt install xvfb xdotool`. Or the wizard imports failed — check `/tmp/bt-installer-wizard.log`.
 - **Phase 3 doesn't advance**: button-order assumption broke (someone added a 5th action button); pytest's `test_wizard_action_buttons_layout_unchanged` catches that on the host.
-- **Phase 6 timeout**: install.sh hung — usually network (apt/pipx). Tail `/tmp/bt-installer-wizard.log` on the VM. If `--selected llama` chose ollama and `curl | sh` is blocked, retry with `--skip-llama`.
-- **Phase 8 ollama API fail**: VM has no D-Bus user session, can't auto-start `ollama serve`. Treated as soft-PASS — manually `nohup ollama serve &` on the VM if real Aider sessions need testing.
+- **Phase 6 timeout**: install.sh hung — usually network (apt/npm). Tail `/tmp/bt-installer-wizard.log` on the VM.
+- **Phase 8 codex missing**: the npm phase of install.sh failed (network / npm prefix). Check the `[2.6/7]` block in the wizard log; manual fix: `npm install -g @openai/codex`.
 
 ### Customizing
 

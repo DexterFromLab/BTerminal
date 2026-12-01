@@ -74,7 +74,7 @@ def test_doc_includes_hard_requirements_section():
     assert "rollback" in src.lower()
     assert "flock" in src.lower()
     # AI providers
-    assert "Claude" in src and "Copilot" in src and "Aider" in src
+    assert "Claude" in src and "Copilot" in src and "Codex" in src
     assert "context file" in src.lower() or "CLAUDE.md" in src
     # UI
     assert "menu" in src.lower()

@@ -7,7 +7,7 @@ set -euo pipefail
 #
 # ─── DOWNLOAD POLICY ──────────────────────────────────────────────────────
 # Every network download performed by the installer (or by any sub-script
-# we invoke, like ollama.com/install.sh) MUST show live progress to the
+# we invoke) MUST show live progress to the
 # user — % completed, transfer speed, ETA. Reasoning:
 #   - Wizard runs in a GUI dialog; without progress lines users assume
 #     the installer is hung and SIGTERM it mid-download (bug 2026-05-08).
@@ -21,10 +21,11 @@ set -euo pipefail
 #      progress updates in real time.
 #   2. wget: use `wget -nv --show-progress <url>`. Plain `wget` (no
 #      flags) is also fine — its default already shows progress.
-#   3. Sub-scripts that run their own curl (ollama install.sh): hook
-#      `curl` via a PATH-injected wrapper that strips `--progress-bar`
-#      so curl's default meter takes over. See `_install_curl_hook` and
-#      `OLLAMA_DO_INSTALL` block below.
+#   3. Sub-scripts that run their own curl (third-party `install.sh`
+#      piped to sh): hook `curl` via a PATH-injected wrapper that strips
+#      `--progress-bar` / `--silent` so curl's default meter takes over.
+#      (No such sub-script is invoked today — the Ollama installer that
+#      needed it was removed together with the Aider provider.)
 #   4. Long-running phases that don't have an obvious progress source
 #      (e.g. apt-get under a sudo prompt) MUST emit a heartbeat line at
 #      least every 30 s so the user sees the wizard isn't frozen.
@@ -49,12 +50,10 @@ ERRORS_FILE="$CONFIG_DIR/install_errors.json"
 #                               interactive checkpoints — currently
 #                               install.sh has none, so this is a no-op
 #                               beyond signalling intent in [SUMMARY])
-#   --selected meld,llama     — CSV whitelist; 'auto'-tier deps NOT in
+#   --selected meld,latex     — CSV whitelist; 'auto'-tier deps NOT in
 #                               the list are skipped even if missing.
 #                               Empty / unset = legacy behaviour (try
-#                               every 'auto' dep). Special tokens:
-#                               'llama' → install ollama via curl
-#                                         (audit § 5 Local LLM)
+#                               every 'auto' dep).
 #   --status-json             — emit one-JSON-per-line on stdout for
 #                               every phase boundary so the wizard can
 #                               parse progress without ANSI cruft. Each
@@ -85,7 +84,7 @@ Usage: install.sh [options]
 Actions (mutually exclusive):
   (default)            Install BTerminal + dependencies
   --uninstall          Remove BTerminal symlinks, files, desktop entry,
-                       and CLI bins (claude, copilot). User configs in
+                       and CLI bins (claude, copilot, codex). User configs in
                        ~/.config/bterminal and ~/.claude-context kept.
   --uninstall --purge  Same as --uninstall, plus delete configs +
                        sessions DB + ctx DB.
@@ -96,9 +95,8 @@ Actions (mutually exclusive):
 Options:
   --no-sudo            Skip apt installs (use existing system packages)
   --headless           Marker for non-interactive runs (GTK orchestrator)
-  --selected csv       Whitelist for 'auto'-tier deps (e.g. meld,llama,latex).
+  --selected csv       Whitelist for 'auto'-tier deps (e.g. meld,latex).
                        Tokens NOT in this list are skipped even if missing.
-                       Special token 'llama' triggers ollama install.
                        Use 'none' (literal) to skip ALL auto-tier deps.
   --status-json        Emit JSON status lines on stdout (one per phase).
 EOF
@@ -244,7 +242,7 @@ CTX_DIR="${CTX_DIR:-$HOME/.claude-context}"
 NPM_PREFIX="${NPM_PREFIX:-$HOME/.npm-global}"
 
 # Symlinks/launchers in BIN_DIR created by install.sh
-_BT_BIN_SYMLINKS=(bterminal ctx tasks consult memory_wizard claude_log claude copilot aider)
+_BT_BIN_SYMLINKS=(bterminal ctx tasks consult memory_wizard claude_log btmsg btctl btfleet btfocus btfleetd btsteward bthub claude copilot codex)
 
 # Forward declarations of binary lookup helpers — needed by do_fix
 # which runs before phase [2/7] (where the originals are defined).
@@ -296,6 +294,32 @@ find_copilot_bin_loose() {
     for p in "${candidates[@]}"; do [[ -e "$p" ]] && { echo "$p"; return 0; }; done
     for p in "$HOME"/.nvm/versions/node/*/bin/copilot; do [[ -e "$p" ]] && { echo "$p"; return 0; }; done
     [[ -e "$BIN_DIR/copilot" ]] && { echo "$BIN_DIR/copilot"; return 0; }
+    return 0
+}
+find_codex_bin() {
+    local candidates=(
+        "$HOME/.npm-global/bin/codex"
+        "$HOME/.local/bin/codex"
+        "/usr/local/bin/codex"
+        "/usr/bin/codex"
+        "/opt/homebrew/bin/codex"
+    )
+    for p in "${candidates[@]}"; do [[ -x "$p" ]] && { echo "$p"; return; }; done
+    for p in "$HOME"/.nvm/versions/node/*/bin/codex; do [[ -x "$p" ]] && { echo "$p"; return; }; done
+    [[ -x "$BIN_DIR/codex" ]] && { echo "$BIN_DIR/codex"; return; }
+    command -v codex 2>/dev/null || true
+}
+find_codex_bin_loose() {
+    local candidates=(
+        "$HOME/.npm-global/bin/codex"
+        "$HOME/.local/bin/codex"
+        "/usr/local/bin/codex"
+        "/usr/bin/codex"
+        "/opt/homebrew/bin/codex"
+    )
+    for p in "${candidates[@]}"; do [[ -e "$p" ]] && { echo "$p"; return 0; }; done
+    for p in "$HOME"/.nvm/versions/node/*/bin/codex; do [[ -e "$p" ]] && { echo "$p"; return 0; }; done
+    [[ -e "$BIN_DIR/codex" ]] && { echo "$BIN_DIR/codex"; return 0; }
     return 0
 }
 
@@ -409,8 +433,8 @@ do_uninstall() {
     done
     ok "Desktop integration removed"
 
-    # Optionally remove npm-installed CLI (claude, copilot)
-    status_json uninstall installing 65 "Removing AI CLIs (claude, copilot)"
+    # Optionally remove npm-installed CLI (claude, copilot, codex)
+    status_json uninstall installing 65 "Removing AI CLIs (claude, copilot, codex)"
     if [[ -d "$NPM_PREFIX/lib/node_modules/@anthropic-ai" ]]; then
         info "Removing npm-installed Claude Code..."
         rm -rf "$NPM_PREFIX/lib/node_modules/@anthropic-ai"
@@ -423,8 +447,16 @@ do_uninstall() {
         rm -f "$NPM_PREFIX/bin/copilot"
         ok "Copilot CLI (npm) removed"
     fi
+    # Only the codex package — other @openai/* packages belong to the user.
+    if [[ -d "$NPM_PREFIX/lib/node_modules/@openai/codex" ]]; then
+        info "Removing npm-installed Codex CLI..."
+        rm -rf "$NPM_PREFIX/lib/node_modules/@openai/codex"
+        rm -f "$NPM_PREFIX/bin/codex"
+        ok "Codex CLI (npm) removed"
+    fi
 
-    # Uninstall Aider (pipx venv or pip --user). Best-effort.
+    # Aider used to be a bundled provider — clean up installs made
+    # by older versions (pipx venv or pip --user). Best-effort.
     if command -v pipx >/dev/null 2>&1 \
             && pipx list 2>/dev/null | grep -q "aider-chat"; then
         info "Removing pipx-installed Aider..."
@@ -545,7 +577,7 @@ do_fix() {
     # Scenario (e): companion CLI symlinks (ctx/tasks/consult/...)
     # — relink if source file exists, otherwise schedule reinstall.
     status_json fix installing 50 "Checking companion CLI symlinks"
-    for tool in ctx tasks consult memory_wizard claude_log; do
+    for tool in ctx tasks consult memory_wizard claude_log btmsg btctl btfleet btfocus btfleetd btsteward bthub; do
         if [[ ! -L "$BIN_DIR/$tool" && ! -e "$BIN_DIR/$tool" ]]; then
             if [[ -f "$INSTALL_DIR/$tool" ]]; then
                 ln -sf "$INSTALL_DIR/$tool" "$BIN_DIR/$tool"
@@ -591,6 +623,21 @@ do_fix() {
             need_full_install=true
         else
             ok "Copilot CLI post-fix validation: OK"
+        fi
+    fi
+    EXISTING_CODEX="$(find_codex_bin)"
+    if [[ -z "$EXISTING_CODEX" ]]; then
+        EXISTING_CODEX="$(find_codex_bin_loose)"
+    fi
+    if [[ -n "$EXISTING_CODEX" ]]; then
+        validate_npm_cli "$EXISTING_CODEX" "Codex CLI" >/dev/null
+        local cx_rc=$?
+        if [[ $cx_rc -ne 0 ]]; then
+            fix_log "Codex CLI broken ($(validate_explain $cx_rc)) — full reinstall scheduled"
+            CODEX_NEEDS_INSTALL=true
+            need_full_install=true
+        else
+            ok "Codex CLI post-fix validation: OK"
         fi
     fi
 
@@ -806,7 +853,7 @@ validate_explain() {
 BACKUP_DIR=""
 # CLI tools (flat at INSTALL_DIR root); the bterminal/ Python package is
 # copied separately as a directory tree (see install loop below).
-BTERMINAL_FILES=(ctx consult tasks claude_log memory_wizard aider_setup_wizard)
+BTERMINAL_FILES=(ctx consult tasks claude_log memory_wizard btmsg btctl btfleet btfocus btfleetd btsteward bthub)
 
 _on_error() {
     local code=$?
@@ -950,6 +997,15 @@ print(val)
 }
 
 mkdir -p "$CONFIG_DIR" "$BIN_DIR" "$INSTALL_DIR"
+
+# Task #62 (2026-05-07): per-tool report — accumulated across the phases
+# and dumped at the end as the [SUMMARY] block. Each entry:
+#   "<status>|<cmd>|<tier>|<label>"
+# where status ∈ {ok, missing} and tier ∈ {required, auto, optional, ai}.
+# Zainicjowana tu, PRZED fazami Claude/Copilot/Codex: dawniej dopiero faza
+# narzędzi systemowych robiła `TOOL_REPORT=()` i kasowała ich wpisy z
+# podsumowania.
+TOOL_REPORT=()
 
 # ─── [1/7] Runtime: Python, Node, npm ─────────────────────────────────────
 
@@ -1256,279 +1312,112 @@ if [[ -n "${EXISTING_COPILOT:-}" && "$EXISTING_COPILOT" != "$BIN_DIR/copilot" ]]
     info "Linked $BIN_DIR/copilot -> $EXISTING_COPILOT"
 fi
 
-# Record Copilot status in the [SUMMARY] block (task #62) — alongside
-# claude/git/etc., so users see at a glance whether both AI CLIs are
-# installed.
-if [[ -n "${EXISTING_COPILOT:-}" ]]; then
-    TOOL_REPORT+=("ok|copilot|auto|GitHub Copilot CLI")
-else
-    TOOL_REPORT+=("missing|copilot|auto|GitHub Copilot CLI")
-fi
+# Record AI CLI status in the [SUMMARY] block (task #62) — own
+# "AI Providers" section, same layout as diagnostics.format_summary_text.
 if [[ -n "${EXISTING_CLAUDE:-}" ]]; then
-    TOOL_REPORT+=("ok|claude|auto|Claude Code CLI")
+    TOOL_REPORT+=("ok|claude|ai|Claude Code CLI")
 else
-    TOOL_REPORT+=("missing|claude|auto|Claude Code CLI")
+    TOOL_REPORT+=("missing|claude|ai|Claude Code CLI")
+fi
+if [[ -n "${EXISTING_COPILOT:-}" ]]; then
+    TOOL_REPORT+=("ok|copilot|ai|GitHub Copilot CLI")
+else
+    TOOL_REPORT+=("missing|copilot|ai|GitHub Copilot CLI")
 fi
 
-# ─── [2.7/7] Local LLM backend (Ollama, opt-in via --selected llama) ──────
+# ─── [2.6/7] OpenAI Codex CLI ──────────────────────────────────────────────
 #
-# Task #4 (#76 in audit doc): orchestrates ollama install for the
-# Aider provider's local-LLM backend (audit § 5). Only triggers when
-# --selected contains "llama" — keeps default install free of
-# external curl|sh side effects. Existing ollama install is detected
-# (any path) and reported but not re-installed.
+# Same policy as Copilot [2.5/7]: install the npm package unconditionally,
+# let the CLI handle auth on first launch (`codex login` — ChatGPT sign-in,
+# or an OPENAI_API_KEY in the environment). Powers the 'Codex' provider.
 
-status_json llama installing 40 "Checking local LLM backend (Ollama)"
-echo "[2.7/7] Checking local LLM backend (Ollama)..."
+status_json codex installing 40 "Checking OpenAI Codex CLI"
+echo "[2.6/7] Checking OpenAI Codex CLI..."
 
-EXISTING_OLLAMA="$(command -v ollama 2>/dev/null || true)"
-if [[ -n "$EXISTING_OLLAMA" ]]; then
-    OLLAMA_VER="$($EXISTING_OLLAMA --version 2>/dev/null | head -1 || echo 'unknown')"
-    ok "ollama $OLLAMA_VER ($EXISTING_OLLAMA)"
-    TOOL_REPORT+=("ok|ollama|auto|Ollama (local LLM backend)")
-elif selected_includes "llama" || selected_includes "ollama"; then
-    if [[ "$NO_SUDO" == true ]]; then
-        warn "Ollama install needs root for systemd unit — skipped (--no-sudo)"
-        TOOL_REPORT+=("missing|ollama|auto|Ollama (local LLM backend)")
-    else
-        info "Installing Ollama via ollama.com/install.sh (~1.5 GB download)..."
-        info "  Includes ROCm/CUDA libraries; 5-15 min on slow links."
-        info "  Ollama installer needs sudo (writes to /usr/local)."
+EXISTING_CODEX="$(find_codex_bin)"
+if [[ -z "$EXISTING_CODEX" ]]; then
+    LOOSE_CODEX="$(find_codex_bin_loose)"
+    if [[ -n "$LOOSE_CODEX" ]]; then
+        log_line "DETECT" "Codex binary exists but isn't +x: $LOOSE_CODEX — running validator"
+        EXISTING_CODEX="$LOOSE_CODEX"
+    fi
+fi
+CODEX_NEEDS_INSTALL=false
 
-        # Pre-cache sudo password so ollama install.sh's internal
-        # `sudo install`, `sudo tar` etc. don't hang waiting for a
-        # password (which they can't read in a non-interactive
-        # `--headless` shell — was causing the 2026-05-08 hang on
-        # `>>> Installing ollama to /usr/local`).
-        #
-        # In headless mode (GUI wizard) interactive `sudo -v` would
-        # print the prompt to a non-existent TTY and hang. Try in
-        # this order:
-        #   1. sudo -n true            (already cached?)
-        #   2. pkexec true             (GUI password prompt)
-        #   3. interactive sudo -v     (only when run from terminal)
-        OLLAMA_DO_INSTALL=true
-        if sudo -n true 2>/dev/null; then
-            : # already cached, no prompt needed
-        elif [[ "$HEADLESS" == true ]] && command -v pkexec >/dev/null; then
-            info "  Requesting graphical sudo prompt (pkexec)..."
-            if pkexec --disable-internal-agent /bin/true 2>/dev/null; then
-                # pkexec elevated once; refresh sudo cache so subsequent
-                # `sudo` calls in ollama install.sh use cached creds.
-                # Still need a real `sudo -v` for that — but with
-                # cached pkexec auth it should pass without prompt.
-                if ! sudo -n true 2>/dev/null; then
-                    # pkexec doesn't refresh sudo's cache (different
-                    # auth backend). Run install.sh's sudo bits via
-                    # pkexec wrapper instead.
-                    warn "Ollama install needs sudo cache refresh; skipping for now"
-                    warn "  To install manually later (with terminal sudo):"
-                    warn "    curl -fsSL https://ollama.com/install.sh | sh"
-                    OLLAMA_DO_INSTALL=false
-                fi
+if [[ -n "$EXISTING_CODEX" ]]; then
+    if CODEX_VER="$(validate_npm_cli "$EXISTING_CODEX" "Codex CLI")"; then
+        ok "codex $CODEX_VER ($EXISTING_CODEX)"
+        info "Updating to latest..."
+        npm config set prefix "$NPM_PREFIX" 2>/dev/null || true
+        export PATH="$NPM_PREFIX/bin:$PATH"
+        if npm install -g @openai/codex --quiet 2>/dev/null; then
+            EXISTING_CODEX="$(find_codex_bin)"
+            if CODEX_VER_NEW="$(validate_npm_cli "$EXISTING_CODEX" "Codex CLI")"; then
+                [[ "$CODEX_VER_NEW" != "$CODEX_VER" ]] \
+                    && info "Updated: $CODEX_VER → $CODEX_VER_NEW" \
+                    || info "Already up to date"
             else
-                warn "Ollama install needs root — pkexec dialog cancelled/unavailable"
-                warn "  To install manually later: curl -fsSL https://ollama.com/install.sh | sh"
-                OLLAMA_DO_INSTALL=false
-            fi
-        elif [[ -t 0 && -t 1 ]]; then
-            info "  Asking for sudo password (cached for next 15 min)..."
-            if ! sudo -v 2>/dev/null; then
-                warn "Ollama install needs sudo — couldn't acquire it; skipping"
-                warn "  To install manually later: curl -fsSL https://ollama.com/install.sh | sh"
-                OLLAMA_DO_INSTALL=false
+                rc=$?
+                warn "Codex CLI update validation failed — $(validate_explain $rc); kept previous $CODEX_VER"
             fi
         else
-            warn "Ollama install needs sudo but wizard has no TTY for password input."
-            warn "  Re-run from a terminal:  ./install.sh --selected llama"
-            warn "  Or install manually: curl -fsSL https://ollama.com/install.sh | sh"
-            OLLAMA_DO_INSTALL=false
-        fi
-        if [[ "$OLLAMA_DO_INSTALL" == false ]]; then
-            TOOL_REPORT+=("missing|ollama|auto|Ollama (local LLM backend)")
-            add_manual_install "Ollama" \
-                "curl -fsSL https://ollama.com/install.sh | sh"
-        fi
-
-        if [[ "$OLLAMA_DO_INSTALL" == true ]]; then
-            # Heartbeat: every 30 s emit `...still installing` so the
-            # GUI wizard sees progress even when ollama's `\r` progress
-            # updates are eaten by line-buffering.
-            (
-                sleep 30
-                while kill -0 "$$" 2>/dev/null; do
-                    printf '    ...ollama install still in progress (%s)\n' \
-                        "$(du -sh /usr/local/lib/ollama 2>/dev/null \
-                            | awk '{print $1}' || echo 'fetching')"
-                    sleep 30
-                done
-            ) &
-            HEARTBEAT_PID=$!
-
-            info "  Progress shown below as % / speed / ETA:"
-            # DOWNLOAD POLICY (see top of script): ollama install.sh
-            # internally calls `curl --progress-bar -o ollama-linux-…tar.zst`
-            # which only shows a `####` bar (no %, no speed, no ETA).
-            # We hook `curl` via a PATH-injected wrapper that strips
-            # `--progress-bar` so curl's default multi-column progress
-            # meter takes over for ALL downloads inside their script.
-            CURL_HOOK_DIR="$(mktemp -d -t bterm-curl-hook.XXXXXX)"
-            REAL_CURL="$(command -v curl)"
-            cat > "$CURL_HOOK_DIR/curl" <<HOOK_EOF
-#!/bin/bash
-# Wrapper auto-generated by install.sh to satisfy DOWNLOAD POLICY:
-# every download must show progress (% / speed / ETA). Drops the
-# terse \`--progress-bar\` flag so curl's default meter prints.
-# Bash (not sh) because we use an array — dash lacks printf %q and
-# the previous eval-based variant blew up on Mint/Ubuntu (#bterm-curl-hook).
-filtered=()
-for a in "\$@"; do
-    case "\$a" in
-        --progress-bar|-#) ;;          # drop terse progress flags
-        --silent|-s)        ;;          # drop silent flags
-        *) filtered+=("\$a") ;;
-    esac
-done
-exec "$REAL_CURL" "\${filtered[@]}"
-HOOK_EOF
-            chmod +x "$CURL_HOOK_DIR/curl"
-
-            # `stdbuf -oL` line-buffers so GUI wizard sees real-time updates.
-            # `timeout` cap prevents indefinite hang on stuck network.
-            OLLAMA_TIMEOUT="${OLLAMA_INSTALL_TIMEOUT:-1800}"
-            if PATH="$CURL_HOOK_DIR:$PATH" timeout "$OLLAMA_TIMEOUT" bash -c \
-                'stdbuf -oL curl -fL https://ollama.com/install.sh | stdbuf -oL sh'; then
-                kill "$HEARTBEAT_PID" 2>/dev/null
-                wait "$HEARTBEAT_PID" 2>/dev/null
-                rm -rf "$CURL_HOOK_DIR" 2>/dev/null
-                EXISTING_OLLAMA="$(command -v ollama 2>/dev/null || echo '/usr/local/bin/ollama')"
-                ok "ollama (installed → $EXISTING_OLLAMA)"
-                info "First Aider session will spawn 'ollama serve' if not running"
-                info "Pull a starter model: ollama pull qwen2.5-coder:0.5b"
-                TOOL_REPORT+=("ok|ollama|auto|Ollama (local LLM backend)")
-            else
-                kill "$HEARTBEAT_PID" 2>/dev/null
-                wait "$HEARTBEAT_PID" 2>/dev/null
-                rm -rf "$CURL_HOOK_DIR" 2>/dev/null
-                warn "Ollama install failed — see manual install below"
-                add_manual_install "Ollama" \
-                    "curl -fsSL https://ollama.com/install.sh | sh"
-                TOOL_REPORT+=("missing|ollama|auto|Ollama (local LLM backend)")
-            fi
-        fi
-    fi
-else
-    info "Ollama not detected (optional — needed for Aider provider with local LLM)."
-    info "  To install:  ./install.sh --selected llama"
-    info "  Or:          curl -fsSL https://ollama.com/install.sh | sh"
-    TOOL_REPORT+=("missing|ollama|auto|Ollama (local LLM backend)")
-fi
-
-# ─── [2.8/7] Aider AI coding assistant (Python, via pipx) ──────────────────
-#
-# Aider is the 3rd bundled AI provider (audit § 9). Unlike Claude/Copilot
-# (npm), Aider is a Python package — install via pipx for venv isolation.
-# Pipx handles its own PATH-shim so binary lands in ~/.local/bin/aider.
-# Falls back to `pip install --user aider-chat` if pipx is missing
-# (binary still ends up in ~/.local/bin/ via Python user-base).
-
-status_json aider installing 45 "Checking Aider AI coding assistant"
-echo "[2.8/7] Checking Aider..."
-
-find_aider_bin() {
-    local candidates=(
-        "$HOME/.local/bin/aider"
-        "$HOME/.local/pipx/venvs/aider-chat/bin/aider"
-        "/usr/local/bin/aider"
-        "/usr/bin/aider"
-        "/opt/homebrew/bin/aider"
-    )
-    for p in "${candidates[@]}"; do [[ -x "$p" ]] && { echo "$p"; return; }; done
-    command -v aider 2>/dev/null || true
-}
-
-EXISTING_AIDER="$(find_aider_bin)"
-AIDER_NEEDS_INSTALL=false
-
-if [[ -n "$EXISTING_AIDER" ]]; then
-    AIDER_VER="$("$EXISTING_AIDER" --version 2>/dev/null | head -1 || echo 'unknown')"
-    ok "aider $AIDER_VER ($EXISTING_AIDER)"
-elif [[ "$NO_SUDO" == true && ! -x "$(command -v pipx 2>/dev/null)" \
-        && ! -x "$(command -v pip 2>/dev/null)" ]]; then
-    warn "Aider not found and no pipx/pip available without sudo — skipping"
-    add_manual_install "Aider" \
-        "pipx install aider-chat   # or: pip install --user aider-chat"
-    TOOL_REPORT+=("missing|aider|auto|Aider AI coding assistant")
-else
-    AIDER_NEEDS_INSTALL=true
-fi
-
-if [[ "$AIDER_NEEDS_INSTALL" == true ]]; then
-    info "Installing Aider via pipx..."
-    info "  Open-source AI coding agent with local-LLM support."
-    info "  Powers the 'Aider' provider in BTerminal — pairs with"
-    info "  Ollama / OpenAI-compatible endpoints. Python package via"
-    info "  pipx (venv-isolated, no system-Python interference)."
-
-    # Strategy:
-    #   1. Try pipx install — preferred (isolated venv).
-    #   2. If pipx missing → apt install pipx (with SUDO_ASKPASS),
-    #      then retry pipx install.
-    #   3. Fallback: pip install --user aider-chat.
-    AIDER_INSTALLED=false
-    if command -v pipx >/dev/null 2>&1; then
-        if pipx install aider-chat --force 2>&1 | tail -5; then
-            AIDER_INSTALLED=true
-        fi
-    fi
-
-    if [[ "$AIDER_INSTALLED" == false && "$NO_SUDO" == false ]]; then
-        # Try to install pipx via apt, then retry
-        info "  pipx not found — installing via apt..."
-        if apt_install pipx; then
-            # pipx installs to ~/.local/bin; ensure it's on PATH for this run
-            export PATH="$HOME/.local/bin:$PATH"
-            pipx ensurepath 2>/dev/null || true
-            if pipx install aider-chat --force 2>&1 | tail -5; then
-                AIDER_INSTALLED=true
-            fi
-        fi
-    fi
-
-    if [[ "$AIDER_INSTALLED" == false ]]; then
-        info "  Falling back to pip install --user aider-chat..."
-        if pip install --user --break-system-packages aider-chat 2>&1 | tail -5 \
-                || pip install --user aider-chat 2>&1 | tail -5; then
-            AIDER_INSTALLED=true
-        fi
-    fi
-
-    if [[ "$AIDER_INSTALLED" == true ]]; then
-        # Re-discover binary (may be in pipx venv or ~/.local/bin)
-        EXISTING_AIDER="$(find_aider_bin)"
-        if [[ -n "$EXISTING_AIDER" ]]; then
-            AIDER_VER="$("$EXISTING_AIDER" --version 2>/dev/null | head -1 || echo 'unknown')"
-            ok "aider $AIDER_VER (installed)"
-            log_line "VALIDATE" "Aider: OK ($AIDER_VER)"
-            TOOL_REPORT+=("ok|aider|auto|Aider AI coding assistant")
-        else
-            warn "Aider install reported success but binary not found"
-            add_manual_install "Aider" \
-                "pipx install aider-chat   # or: pip install --user aider-chat"
-            TOOL_REPORT+=("missing|aider|auto|Aider AI coding assistant")
+            warn "Codex CLI update failed — continuing with $CODEX_VER"
         fi
     else
-        warn "Aider install failed — see manual install below"
-        add_manual_install "Aider" \
-            "pipx install aider-chat   # or: pip install --user aider-chat"
-        TOOL_REPORT+=("missing|aider|auto|Aider AI coding assistant")
+        rc=$?
+        warn "Existing Codex binary at $EXISTING_CODEX is broken — $(validate_explain $rc); will reinstall"
+        CODEX_NEEDS_INSTALL=true
+    fi
+else
+    # npm install -g works without sudo (uses ~/.npm-global).
+    # See parallel comment in [2/7] Claude block.
+    CODEX_NEEDS_INSTALL=true
+fi
+
+if [[ "$CODEX_NEEDS_INSTALL" == true ]]; then
+    info "Installing Codex CLI via npm..."
+    info "  OpenAI's coding agent (terminal version). Powers the"
+    info "  'Codex' provider. Requires a ChatGPT plan or an OpenAI API key."
+    npm config set prefix "$NPM_PREFIX"
+    export PATH="$NPM_PREFIX/bin:$PATH"
+    if [[ -e "$NPM_PREFIX/bin/codex" ]]; then
+        rm -f "$NPM_PREFIX/bin/codex" 2>/dev/null || true
+    fi
+    if [[ -d "$NPM_PREFIX/lib/node_modules/@openai/codex" ]]; then
+        rm -rf "$NPM_PREFIX/lib/node_modules/@openai/codex" 2>/dev/null || true
+    fi
+    if npm install -g @openai/codex --quiet \
+        || npm install -g @openai/codex \
+            --include=optional --foreground-scripts; then
+        EXISTING_CODEX="$(find_codex_bin)"
+        if CODEX_VER="$(validate_npm_cli "$EXISTING_CODEX" "Codex CLI")"; then
+            ok "codex $CODEX_VER (installed)"
+            info "First Codex session will ask you to sign in (codex login —"
+            info "  ChatGPT account) unless OPENAI_API_KEY is set"
+        else
+            rc=$?
+            warn "Codex CLI install validation failed — $(validate_explain $rc)"
+            add_manual_install "Codex CLI" \
+                "npm install -g @openai/codex"
+            EXISTING_CODEX=""
+        fi
+    else
+        warn "Codex CLI install failed — see manual install below"
+        add_manual_install "Codex CLI" \
+            "npm install -g @openai/codex"
     fi
 fi
 
 # Stable symlink for GUI launches (desktop entry bypasses ~/.bashrc PATH)
-if [[ -n "${EXISTING_AIDER:-}" && "$EXISTING_AIDER" != "$BIN_DIR/aider" ]]; then
-    ln -sf "$EXISTING_AIDER" "$BIN_DIR/aider"
-    info "Linked $BIN_DIR/aider -> $EXISTING_AIDER"
+if [[ -n "${EXISTING_CODEX:-}" && "$EXISTING_CODEX" != "$BIN_DIR/codex" ]]; then
+    ln -sf "$EXISTING_CODEX" "$BIN_DIR/codex"
+    info "Linked $BIN_DIR/codex -> $EXISTING_CODEX"
+fi
+
+if [[ -n "${EXISTING_CODEX:-}" ]]; then
+    TOOL_REPORT+=("ok|codex|ai|OpenAI Codex CLI")
+else
+    TOOL_REPORT+=("missing|codex|ai|OpenAI Codex CLI")
 fi
 
 # ─── [3/7] System tools ────────────────────────────────────────────────────
@@ -1536,11 +1425,7 @@ fi
 status_json system_tools installing 50 "Checking system tools"
 echo "[3/7] Checking system tools..."
 
-# Task #62 (2026-05-07): per-tool report — accumulated across check_tool
-# calls and dumped at the end as the [SUMMARY] block. Each entry:
-#   "<status>|<cmd>|<tier>|<label>"
-# where status ∈ {ok, missing} and tier mirrors the third arg below.
-TOOL_REPORT=()
+# check_tool dopisuje do TOOL_REPORT (zainicjowanej przed fazą [1/7]).
 
 check_tool() {  # check_tool <cmd> <apt_pkg> <required: true|auto|false> <label>
     local cmd="$1" pkg="$2" required="$3" label="$4"
@@ -1608,11 +1493,12 @@ emit_tool_summary() {
     echo ""
     echo "[SUMMARY]"
     local tier title status entry cmd label
-    for tier in required auto optional; do
+    for tier in required auto optional ai; do
         case "$tier" in
             required) title="Required" ;;
             auto)     title="Auto-install (apt)" ;;
             optional) title="Optional (manual)" ;;
+            ai)       title="AI Providers" ;;
         esac
         local printed_header=0
         for entry in "${TOOL_REPORT[@]}"; do
@@ -1673,6 +1559,21 @@ check_gtk "python3-gi"   "python3-gi"        "import gi"
 check_gtk "GTK 3.0"      "gir1.2-gtk-3.0"   "import gi; gi.require_version('Gtk','3.0'); from gi.repository import Gtk"
 check_gtk "VTE 2.91"     "gir1.2-vte-2.91"  "import gi; gi.require_version('Vte','2.91'); from gi.repository import Vte"
 
+# Loga providerów (defaults/icons/*.svg) wymagają loadera SVG dla GdkPixbuf
+# (librsvg2-common). Bez niego BT pokazuje emoji zamiast logo — dlatego
+# brak to ostrzeżenie, nie błąd instalacji.
+_SVG_CHECK="import gi; gi.require_version('GdkPixbuf','2.0'); from gi.repository import GdkPixbuf; import sys; sys.exit(0 if any(f.get_name() == 'svg' for f in GdkPixbuf.Pixbuf.get_formats()) else 1)"
+if python3 -c "$_SVG_CHECK" 2>/dev/null; then
+    ok "SVG icons (librsvg)"
+else
+    info "SVG icon loader not found — installing librsvg2-common..."
+    if apt_install librsvg2-common && python3 -c "$_SVG_CHECK" 2>/dev/null; then
+        ok "SVG icons (librsvg, installed)"
+    else
+        warn "SVG icon loader missing — provider logos fall back to emoji (sudo apt install librsvg2-common)"
+    fi
+fi
+
 # ─── [5/7] Install BTerminal files ─────────────────────────────────────────
 
 status_json files installing 75 "Installing BTerminal files"
@@ -1724,7 +1625,34 @@ cp "$SCRIPT_DIR/bterminal.svg" "$ICON_DIR/bterminal.svg"
 gtk-update-icon-cache -f -t "$HOME/.local/share/icons/hicolor/" 2>/dev/null || true
 chmod +x "$INSTALL_DIR/ctx" "$INSTALL_DIR/consult" \
          "$INSTALL_DIR/tasks" "$INSTALL_DIR/claude_log" "$INSTALL_DIR/memory_wizard" \
-         "$INSTALL_DIR/aider_setup_wizard"
+         "$INSTALL_DIR/btmsg" "$INSTALL_DIR/btctl" "$INSTALL_DIR/btfleet" "$INSTALL_DIR/btfocus" "$INSTALL_DIR/btfleetd" "$INSTALL_DIR/btsteward" "$INSTALL_DIR/bthub"
+
+# R64 (ZAD-037): hub dosiewa kanały nazwane. Instalacja na maszynie, która
+# hostuje huba, zakłada brakujące kanały z defaults/comms_channels.json
+# (albo z ~/.config/bterminal/comms_channels.json); istniejące zostają
+# nietknięte, więc powtórna instalacja niczego nie psuje.
+SCRIPT_DIR="$SCRIPT_DIR" python3 - <<'PYSEED' 2>/dev/null || true
+import json, os, sys
+sys.path.insert(0, os.environ.get("SCRIPT_DIR", "."))
+try:
+    from bterminal.comms.db import CommsDB
+    from bterminal.comms.server import default_channels
+except Exception:
+    sys.exit(0)
+opts_path = os.path.expanduser("~/.config/bterminal/options.json")
+try:
+    with open(opts_path, encoding="utf-8") as fh:
+        mode = ((json.load(fh).get("comms") or {}).get("mode") or "")
+except (OSError, ValueError):
+    mode = ""
+if mode != "server":
+    sys.exit(0)                      # ta maszyna nie hostuje hubu
+db = CommsDB()
+db.ensure_schema()
+created = db.seed_channels(default_channels())
+if created:
+    print("  \033[32m✓\033[0m Comms: dosiane kanały: " + ", ".join("#" + c for c in created))
+PYSEED
 
 # Live symlinks from repo (git pull → immediate effect, no reinstall needed).
 # License files live under defaults/license/ (LICENSE.en.md, LICENSE.pl.md...);
@@ -1799,7 +1727,7 @@ if [[ -n "$LATEX_REPO" ]] && command -v git &>/dev/null; then
         CURRENT="$(git -C "$LATEX_EXT_DIR" rev-parse --short HEAD 2>/dev/null || echo '')"
         if [[ "$CURRENT" != "$LATEX_PIN" ]]; then
             info "latex-document-skill: switching $CURRENT → $LATEX_PIN"
-            git -C "$LATEX_EXT_DIR" fetch --quiet origin 2>/dev/null
+            git -C "$LATEX_EXT_DIR" fetch --quiet origin 2>/dev/null || warn "latex-document-skill: fetch failed (offline?)"
             if git -C "$LATEX_EXT_DIR" checkout --quiet "$LATEX_PIN" 2>/dev/null; then
                 ok "latex-document-skill @ $LATEX_PIN"
             else
@@ -1824,7 +1752,7 @@ fi
 status_json symlinks installing 90 "Creating symlinks"
 echo "[6/7] Creating symlinks..."
 
-for tool in bterminal ctx consult tasks claude_log memory_wizard; do
+for tool in bterminal ctx consult tasks claude_log memory_wizard btmsg btfleet btfocus btfleetd btsteward bthub; do
     src="$INSTALL_DIR/$tool"
     [[ "$tool" == "bterminal" ]] && src="$INSTALL_DIR/bterminal-launcher"
     ln -sf "$src" "$BIN_DIR/$tool"
@@ -1979,7 +1907,7 @@ elif [[ ! -x "$BIN_DIR/bterminal" ]]; then
 fi
 
 # (3) Companion CLI symlinks
-for tool in ctx tasks consult memory_wizard claude_log; do
+for tool in ctx tasks consult memory_wizard claude_log btmsg btctl btfleet btfocus btfleetd btsteward bthub; do
     if [[ ! -e "$BIN_DIR/$tool" ]]; then
         VERIFY_ERRORS+=("CLI tool missing: $BIN_DIR/$tool")
     fi
@@ -1987,7 +1915,7 @@ done
 
 # (4) Re-validate AI CLIs that we claimed to install. Only checks
 # binaries we actually attempted to install (EXISTING_CLAUDE/
-# EXISTING_COPILOT non-empty after the install branches).
+# EXISTING_COPILOT/EXISTING_CODEX non-empty after the install branches).
 if [[ -n "${EXISTING_CLAUDE:-}" ]]; then
     if ! validate_npm_cli "$EXISTING_CLAUDE" "Claude Code (post-install)" \
             >/dev/null; then
@@ -2000,6 +1928,12 @@ if [[ -n "${EXISTING_COPILOT:-}" ]]; then
             >/dev/null; then
         rc=$?
         VERIFY_ERRORS+=("Copilot CLI post-install check failed: $(validate_explain $rc)")
+    fi
+fi
+if [[ -n "${EXISTING_CODEX:-}" ]]; then
+    validate_npm_cli "$EXISTING_CODEX" "Codex CLI (post-install)" >/dev/null         && rc=0 || rc=$?
+    if [[ $rc -ne 0 ]]; then
+        VERIFY_ERRORS+=("Codex CLI post-install check failed: $(validate_explain $rc)")
     fi
 fi
 

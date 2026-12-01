@@ -5,13 +5,12 @@ target `bterminal/ui/dialogs/options.py` in a later migration etap.
 """
 
 import os
-import re
 
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 
-from bterminal.config import _OPTIONS, _save_options
+from bterminal.config import _OPTIONS, save_options
 from bterminal.i18n import (
     _,
     SUPPORTED_LANGUAGES,
@@ -19,37 +18,29 @@ from bterminal.i18n import (
     init_locale,
     refresh_translatables,
 )
+from bterminal.ui.wheel_guard import guard_scroll
 
-# BUG#4: parse param count from common ollama tag suffixes.
-# Examples: "qwen2.5-coder:7b" → 7.0, "qwen2.5-coder:0.5b" → 0.5,
-# "model:500m" → 0.5, "custom:latest" → None.
-_TAG_SIZE_RE = re.compile(r":(\d+(?:\.\d+)?)([bm])$", re.IGNORECASE)
+def _parse_font(description: str) -> dict:
+    """Opis czcionki z `Gtk.FontButton` → {family, size}.
 
-
-def _model_param_count_b(tag: str) -> float | None:
-    """Return parameter count in billions, or None if tag has no
-    recognisable size suffix. The b/m suffix maps to billions/millions
-    (m → /1000)."""
-    if not isinstance(tag, str):
-        return None
-    m = _TAG_SIZE_RE.search(tag.strip().lower())
-    if not m:
-        return None
-    n = float(m.group(1))
-    if m.group(2) == "m":
-        n /= 1000.0
-    return n
-
-
-# Threshold below which models are flagged as too small for Aider.
-_SMALL_MODEL_THRESHOLD_B = 3.0
+    „Sans 10” znaczy „systemowa bezszeryfowa, 10 pt”, więc rodzinę `Sans`
+    zapisujemy jako pustą — inaczej wymuszalibyśmy konkretny krój.
+    """
+    parts = (description or "").strip().rsplit(" ", 1)
+    size = 10
+    family = (description or "").strip()
+    if len(parts) == 2 and parts[1].isdigit():
+        family, size = parts[0], int(parts[1])
+    if family.lower() in ("sans", "sans-serif", ""):
+        family = ""
+    return {"family": family, "size": max(6, min(size, 24))}
 
 
 class OptionsDialog(Gtk.Dialog):
     """File → Options dialog."""
 
     def __init__(self, parent):
-        super().__init__(title="Opcje BTerminal", transient_for=parent, modal=True)
+        super().__init__(title=_("BTerminal Options"), transient_for=parent, modal=True)
         # Cap dialog height to 80% of monitor so expanded sections
         # don't push it off-screen (#152). Use Gdk.Display so it
         # respects multi-monitor + HiDPI.
@@ -249,8 +240,26 @@ class OptionsDialog(Gtk.Dialog):
         )
         grid.attach(self._image_hint_check, 1, row, 1, 1)
         row += 1
+        # Długie etykiety zawijamy: inaczej po pojawieniu się pionowego
+        # paska (rozwinięta sekcja) treść jest szersza niż okno i cała
+        # zawartość dostaje poziome przewijanie.
+        for chk in (self._tell_ai_check, self._image_hint_check):
+            label = chk.get_child()
+            label.set_line_wrap(True)
+            label.set_max_width_chars(48)
 
         content.pack_start(grid, True, True, 0)
+
+        # ── Comms (inter-agent messenger, 2026-09) ────────────────────────
+        # Own grid inside a collapsed Expander so the base dialog keeps its
+        # compact height (tests/e2e/test_options_scrollbar_when_expanded.py).
+        self._comms_expander = Gtk.Expander(label=_("Comms (agent messenger)"))
+        self._comms_expander.set_resize_toplevel(False)
+        self._comms_built = False
+        self._comms_expander.connect(
+            "notify::expanded",
+            lambda exp, _ps: self._lazy_build_comms(),
+        )
 
         # Task #11 (#83): AI Providers — enable/disable bundled
         # providers. Hidden providers vanish from the Add AI Session
@@ -269,21 +278,29 @@ class OptionsDialog(Gtk.Dialog):
         )
         content.pack_start(self._providers_expander, False, False, 0)
 
-        # Task #7 (#79): Local Models (Ollama) section. Wrapped in an
-        # expander so the dialog stays compact for users who never
-        # touch local models. Lazy-built when first expanded.
-        self._local_models_expander = Gtk.Expander(
-            label=_("Local Models (Ollama)"))
-        self._local_models_expander.set_use_markup(False)
-        # #153: pin resize_toplevel=False so collapse never shrinks
-        # the dialog; the ScrolledWindow handles fit instead.
-        self._local_models_expander.set_resize_toplevel(False)
-        self._local_models_built = False
-        self._local_models_expander.connect(
-            "notify::expanded",
-            lambda exp, _ps: self._lazy_build_local_models(),
+        # Comms expander after AI Providers (expander order is pinned by
+        # tests/e2e/test_options_scrollbar_when_expanded.py).
+        content.pack_start(self._comms_expander, False, False, 0)
+
+        # ── Sterowanie zdalne (R65 / ZAD-041) ─────────────────────────────
+        # Osobny ekspander na samym końcu, żeby nie przesunąć indeksów,
+        # na których opierają się testy e2e opcji.
+        self._remote_expander = Gtk.Expander(label=_("Remote control (LAN)"))
+        self._remote_expander.set_resize_toplevel(False)
+        self._remote_built = False
+        self._remote_expander.connect(
+            "notify::expanded", lambda exp, _ps: self._lazy_build_remote(),
         )
-        content.pack_start(self._local_models_expander, False, False, 0)
+        content.pack_start(self._remote_expander, False, False, 0)
+
+        # ── Ceny modeli (C2): cennik wbudowany + ręczne zmiany ────────────
+        self._pricing_expander = Gtk.Expander(label=_("Model prices"))
+        self._pricing_expander.set_resize_toplevel(False)
+        self._pricing_editor = None
+        self._pricing_expander.connect(
+            "notify::expanded", lambda exp, _ps: self._lazy_build_pricing(),
+        )
+        content.pack_start(self._pricing_expander, False, False, 0)
 
         content.show_all()
         # Bug fix #115: ScrolledWindow itself wasn't getting show_all
@@ -294,6 +311,9 @@ class OptionsDialog(Gtk.Dialog):
         # widget tree visible.
         scrolled.show_all()
         outer_content.show_all()
+        # Kółko nad listą (np. językiem) przewija okno zamiast zmieniać
+        # wartość; sekcje budowane leniwie zakładają to samo po zbudowaniu.
+        guard_scroll(content)
 
         self.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
         btn_ok = self.add_button(_("Save"), Gtk.ResponseType.OK)
@@ -329,9 +349,9 @@ class OptionsDialog(Gtk.Dialog):
 
         info = Gtk.Label(xalign=0, wrap=True, max_width_chars=64)
         info.set_markup(
-            "<small>Untick a provider to hide it from the "
+            _("<small>Untick a provider to hide it from the "
             "<b>Add AI Session</b> dropdown. Existing sessions keep "
-            "working — only new-session UI filters.</small>"
+            "working — only new-session UI filters.</small>")
         )
         outer.pack_start(info, False, False, 0)
 
@@ -355,8 +375,8 @@ class OptionsDialog(Gtk.Dialog):
                     f'✓ {binary}</span></small>')
             else:
                 status.set_markup(
-                    '<small><span foreground="orange">'
-                    '⚠ binary not found on $PATH</span></small>')
+                    _('<small><span foreground="orange">'
+                    '⚠ binary not found on $PATH</span></small>'))
             row.pack_end(status, False, False, 0)
 
             outer.pack_start(row, False, False, 0)
@@ -365,8 +385,8 @@ class OptionsDialog(Gtk.Dialog):
         # Warning when user disables every provider
         warn = Gtk.Label(xalign=0)
         warn.set_markup(
-            '<small><i>Disabling every provider leaves the dropdown '
-            'empty — at least one must stay ticked.</i></small>')
+            _('<small><i>Disabling every provider leaves the dropdown '
+            'empty — at least one must stay ticked.</i></small>'))
         warn.set_no_show_all(True)
         warn.hide()
         outer.pack_start(warn, False, False, 4)
@@ -380,6 +400,7 @@ class OptionsDialog(Gtk.Dialog):
 
         self._providers_expander.add(outer)
         outer.show_all()
+        guard_scroll(outer)
 
     def _update_providers_warning(self):
         if not self._provider_checks:
@@ -391,450 +412,161 @@ class OptionsDialog(Gtk.Dialog):
         else:
             self._providers_warn_label.show()
 
-    # ─── Task #7 (#79): Local Models section ───────────────────────────────
+    # ─── Comms section ─────────────────────────────────────────────────────
 
-    def _lazy_build_local_models(self):
-        """Build the Local Models section the first time the expander
-        opens — saves a few hundred ms of subprocess spawn for users
-        who don't touch this feature."""
-        if self._local_models_built:
+    def _lazy_build_comms(self):
+        """Build the Comms grid on first expand (mirrors _lazy_build_providers:
+        collapsed expanders must not hold unrealized labels — see
+        tests/e2e/test_options_dialog_pl_no_overflow.py)."""
+        if self._comms_built:
             return
-        if not self._local_models_expander.get_expanded():
+        self._comms_built = True
+        cgrid = Gtk.Grid(column_spacing=16, row_spacing=10)
+        cgrid.set_border_width(12)
+        crow = 0
+
+        from bterminal.comms.identity import comms_options as _comms_options
+        _c = _comms_options()
+        cgrid.attach(Gtk.Label(label=_("Mode:"), halign=Gtk.Align.END), 0, crow, 1, 1)
+        self._comms_mode_combo = Gtk.ComboBoxText()
+        self._comms_mode_combo.append("off", _("Off"))
+        self._comms_mode_combo.append("server", _("Server (this BTerminal is the hub)"))
+        self._comms_mode_combo.append("client", _("Client (connect to a hub)"))
+        self._comms_mode_combo.set_active_id(_c["mode"] if _c["mode"] in ("off", "server", "client") else "off")
+        self._comms_mode_combo.set_halign(Gtk.Align.START)
+        cgrid.attach(self._comms_mode_combo, 1, crow, 1, 1)
+        crow += 1
+
+        cgrid.attach(Gtk.Label(label=_("Server bind address:"), halign=Gtk.Align.END), 0, crow, 1, 1)
+        self._comms_bind_entry = Gtk.Entry(hexpand=True)
+        self._comms_bind_entry.set_text(str(_c["bind"]))
+        self._comms_bind_entry.set_placeholder_text("0.0.0.0")
+        cgrid.attach(self._comms_bind_entry, 1, crow, 1, 1)
+        crow += 1
+
+        cgrid.attach(Gtk.Label(label=_("Server port:"), halign=Gtk.Align.END), 0, crow, 1, 1)
+        self._comms_port_spin = Gtk.SpinButton.new_with_range(1024, 65535, 1)
+        self._comms_port_spin.set_value(int(_c["port"]))
+        self._comms_port_spin.set_halign(Gtk.Align.START)
+        cgrid.attach(self._comms_port_spin, 1, crow, 1, 1)
+        crow += 1
+
+        cgrid.attach(Gtk.Label(label=_("Hub URL (client mode):"), halign=Gtk.Align.END), 0, crow, 1, 1)
+        self._comms_url_entry = Gtk.Entry(hexpand=True)
+        self._comms_url_entry.set_text(str(_c["url"]))
+        self._comms_url_entry.set_placeholder_text("http://192.168.0.41:7781")
+        cgrid.attach(self._comms_url_entry, 1, crow, 1, 1)
+        crow += 1
+
+        cgrid.attach(Gtk.Label(label=_("Join token (client mode):"), halign=Gtk.Align.END), 0, crow, 1, 1)
+        self._comms_join_entry = Gtk.Entry(hexpand=True)
+        self._comms_join_entry.set_text(str(_c["join_token"]))
+        self._comms_join_entry.set_visibility(False)
+        cgrid.attach(self._comms_join_entry, 1, crow, 1, 1)
+        crow += 1
+
+        # R66 (ZAD-038): czcionka okna rozmowy — mała bezszeryfowa jak w GG.
+        cgrid.attach(Gtk.Label(label=_("Messenger font:"), halign=Gtk.Align.END),
+                     0, crow, 1, 1)
+        font = _c.get("font") or {"family": "", "size": 10}
+        self._comms_font_btn = Gtk.FontButton()
+        self._comms_font_btn.set_font(
+            f"{font.get('family') or 'Sans'} {int(font.get('size') or 10)}")
+        self._comms_font_btn.set_halign(Gtk.Align.START)
+        self._comms_font_btn.set_tooltip_text(
+            _("Font family and size of the conversation window; “Sans” = the system sans-serif font"))
+        cgrid.attach(self._comms_font_btn, 1, crow, 1, 1)
+        crow += 1
+
+        comms_hint = Gtk.Label(
+            label=_("Changing the mode takes effect after restarting BTerminal. "
+                    "In server mode the join token is shown in the Comms panel."),
+            halign=Gtk.Align.START, xalign=0, wrap=True, max_width_chars=70,
+        )
+        comms_hint.get_style_context().add_class("dim-label")
+        cgrid.attach(comms_hint, 0, crow, 2, 1)
+        self._comms_expander.add(cgrid)
+        cgrid.show_all()
+        guard_scroll(cgrid)
+
+    def _lazy_build_remote(self):
+        """Sekcja „Sterowanie zdalne” budowana przy pierwszym rozwinięciu.
+
+        Świadomie osobno od Comms: hub to kanał wiadomości między agentami,
+        a to jest sterowanie procesem BTerminala na tej maszynie.
+        """
+        if self._remote_built:
             return
-        self._local_models_built = True
+        self._remote_built = True
+        from bterminal import remote_control
 
-        from bterminal import ollama_client, system_probe
+        opts = remote_control.options()
+        grid = Gtk.Grid(column_spacing=16, row_spacing=10)
+        grid.set_border_width(12)
+        row = 0
 
-        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        outer.set_border_width(8)
+        self._remote_check = Gtk.CheckButton(
+            label=_("Allow controlling tabs from the local network"))
+        self._remote_check.set_active(bool(opts["enabled"]))
+        grid.attach(self._remote_check, 0, row, 2, 1)
+        row += 1
 
-        # ─── Daemon status row with Start/Stop controls (#151) ────
-        # Replaces the old "open a terminal and run `ollama serve &`"
-        # text instruction with in-UI buttons. is_daemon_running()
-        # uses a 1s HTTP probe to :11434/api/tags so the status is
-        # always live (not cached).
-        cli_installed = ollama_client.is_cli_installed()
-        if not cli_installed:
-            banner = Gtk.Label(xalign=0)
-            banner.set_markup(
-                '<span foreground="orange">'
-                '⚠ Ollama not installed. Run <tt>./install.sh '
-                '--selected llama</tt> or pick "Install dependencies…" '
-                'from the Tools menu.</span>'
-            )
-            banner.set_line_wrap(True)
-            banner.set_max_width_chars(70)
-            outer.pack_start(banner, False, False, 0)
-        else:
-            self._daemon_row = Gtk.Box(
-                orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            self._daemon_status_label = Gtk.Label(xalign=0)
-            self._daemon_btn_start = Gtk.Button(label=_("Start daemon"))
-            self._daemon_btn_stop = Gtk.Button(label=_("Stop daemon"))
-            self._daemon_btn_refresh = Gtk.Button(label=_("Refresh"))
-            self._daemon_btn_start.connect(
-                "clicked", self._on_ollama_start_clicked)
-            self._daemon_btn_stop.connect(
-                "clicked", self._on_ollama_stop_clicked)
-            self._daemon_btn_refresh.connect(
-                "clicked", lambda _w: self._refresh_daemon_status())
-            self._daemon_row.pack_start(
-                self._daemon_status_label, True, True, 0)
-            self._daemon_row.pack_start(
-                self._daemon_btn_start, False, False, 0)
-            self._daemon_row.pack_start(
-                self._daemon_btn_stop, False, False, 0)
-            self._daemon_row.pack_start(
-                self._daemon_btn_refresh, False, False, 0)
-            outer.pack_start(self._daemon_row, False, False, 0)
-            self._refresh_daemon_status()
+        grid.attach(Gtk.Label(label=_("Listen address:"), halign=Gtk.Align.END), 0, row, 1, 1)
+        self._remote_bind_entry = Gtk.Entry(hexpand=True)
+        self._remote_bind_entry.set_text(str(opts["bind"]))
+        self._remote_bind_entry.set_placeholder_text("0.0.0.0")
+        grid.attach(self._remote_bind_entry, 1, row, 1, 1)
+        row += 1
 
-        # Recommendations panel — system_probe → recommend_models text
-        rec_label = Gtk.Label(xalign=0)
-        rec_label.set_markup("<b>" + _("Recommendations for this machine:")
-                              + "</b>")
-        outer.pack_start(rec_label, False, False, 0)
+        grid.attach(Gtk.Label(label=_("Port:"), halign=Gtk.Align.END), 0, row, 1, 1)
+        self._remote_port_spin = Gtk.SpinButton.new_with_range(1024, 65535, 1)
+        self._remote_port_spin.set_value(int(opts["port"]))
+        self._remote_port_spin.set_halign(Gtk.Align.START)
+        grid.attach(self._remote_port_spin, 1, row, 1, 1)
+        row += 1
 
-        probe = system_probe.probe_system()
-        recs = system_probe.recommend_models(probe)
-        rec_text = (f"RAM: {probe['ram_gb']} GB  · "
-                    f"CPU cores: {probe['cpu_cores']}  · "
-                    f"Disk free: {probe['disk_free_gb']} GB\n")
-        if probe["gpu_nvidia"] or probe["gpu_amd"]:
-            gpus = probe["gpu_nvidia"] + probe["gpu_amd"]
-            rec_text += "GPU: " + ", ".join(
-                f"{g['name']} ({g['vram_gb']}GB)" for g in gpus
-            ) + "\n"
-        else:
-            rec_text += "GPU: none detected (CPU-only inference)\n"
-        rec_text += "\nFits this machine:\n"
-        for r in recs:
-            mark = "🚀" if r["fits_in_vram"] and r["vram_gb_helpful"] > 0 \
-                   else "💻"
-            rec_text += f"  {mark} {r['ollama_tag']:<24s}  {r['friendly_name']}\n"
-        rec_view = Gtk.TextView(editable=False, cursor_visible=False)
-        rec_view.set_monospace(True)
-        rec_view.get_buffer().set_text(rec_text)
-        rec_scroll = Gtk.ScrolledWindow()
-        rec_scroll.set_policy(
-            Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        rec_scroll.set_min_content_height(120)
-        rec_scroll.add(rec_view)
-        outer.pack_start(rec_scroll, False, False, 0)
+        grid.attach(Gtk.Label(label=_("Password:"), halign=Gtk.Align.END), 0, row, 1, 1)
+        token_box = Gtk.Box(spacing=6)
+        self._remote_token_entry = Gtk.Entry(hexpand=True)
+        self._remote_token_entry.set_visibility(False)
+        self._remote_token_entry.set_editable(False)
+        self._remote_token_entry.set_text(remote_control.load_or_create_token(
+            remote_control.token_path(opts)))
+        token_box.pack_start(self._remote_token_entry, True, True, 0)
+        btn_show = Gtk.ToggleButton(label=_("Show"))
+        btn_show.connect("toggled",
+                         lambda b: self._remote_token_entry.set_visibility(b.get_active()))
+        token_box.pack_start(btn_show, False, False, 0)
+        btn_new = Gtk.Button(label=_("Generate"))
+        btn_new.set_tooltip_text(_("New password; the old one stops working on all clients"))
+        btn_new.connect("clicked", lambda _b: self._remote_token_entry.set_text(
+            remote_control.regenerate_token(remote_control.token_path(remote_control.options()))))
+        token_box.pack_start(btn_new, False, False, 0)
+        grid.attach(token_box, 1, row, 1, 1)
+        row += 1
 
-        # Installed models list
-        installed_lbl = Gtk.Label(xalign=0)
-        installed_lbl.set_markup("<b>" + _("Installed models:") + "</b>")
-        outer.pack_start(installed_lbl, False, False, 0)
-
-        # ListStore: name, size_gb, modified
-        self._models_store = Gtk.ListStore(str, str, str)
-        self._populate_models_store(ollama_client)
-        models_tree = Gtk.TreeView(model=self._models_store)
-        for i, title in enumerate(("Name", "Size", "Modified")):
-            col = Gtk.TreeViewColumn(
-                title, Gtk.CellRendererText(), text=i)
-            col.set_resizable(True)
-            models_tree.append_column(col)
-        self._models_tree = models_tree
-        models_scroll = Gtk.ScrolledWindow()
-        models_scroll.set_policy(
-            Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
-        models_scroll.set_min_content_height(140)
-        models_scroll.add(models_tree)
-        outer.pack_start(models_scroll, True, True, 0)
-
-        # Buttons row
-        btns = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        btn_pull = Gtk.Button(label=_("Pull…"))
-        btn_pull.connect("clicked", lambda _b: self._on_pull_model())
-        btns.pack_start(btn_pull, False, False, 0)
-
-        btn_delete = Gtk.Button(label=_("Delete"))
-        btn_delete.connect("clicked", lambda _b: self._on_delete_model())
-        btns.pack_start(btn_delete, False, False, 0)
-
-        btn_set_default = Gtk.Button(label=_("Set as default for…"))
-        btn_set_default.connect(
-            "clicked", lambda _b: self._on_set_default_model())
-        btns.pack_start(btn_set_default, False, False, 0)
-
-        btn_refresh = Gtk.Button(label=_("Refresh"))
-        btn_refresh.connect(
-            "clicked",
-            lambda _b: self._populate_models_store(ollama_client))
-        btns.pack_end(btn_refresh, False, False, 0)
-        outer.pack_start(btns, False, False, 0)
-
-        # Disable the buttons that need an installed model when none
-        for b in (btn_delete, btn_set_default):
-            b.set_sensitive(len(self._models_store) > 0)
-
-        self._local_models_expander.add(outer)
-        outer.show_all()
-
-    def _populate_models_store(self, ollama_client) -> None:
-        """Refresh the TreeView model from `ollama_client.list_models()`."""
-        self._models_store.clear()
-        for m in ollama_client.list_models():
-            self._models_store.append([
-                m.name,
-                f"{m.size_gb} GB" if m.size_gb else "?",
-                m.modified or "",
-            ])
-
-    def _selected_model_name(self) -> str | None:
-        sel = self._models_tree.get_selection()
-        model, it = sel.get_selected()
-        if it is None:
-            return None
-        return model.get_value(it, 0)
-
-    # ─── Ollama daemon status handlers (task #151) ─────────────────────────
-
-    def _refresh_daemon_status(self):
-        """Update status label + button sensitivity to match
-        current daemon state. Called after Start/Stop and on
-        Refresh button click."""
-        from bterminal import ollama_client
-        running = ollama_client.is_daemon_running()
-        if running:
-            self._daemon_status_label.set_markup(
-                '<span foreground="lightgreen">'
-                '✓ Ollama daemon running on :11434</span>'
-            )
-            self._daemon_btn_start.set_sensitive(False)
-            self._daemon_btn_stop.set_sensitive(True)
-        else:
-            self._daemon_status_label.set_markup(
-                '<span foreground="orange">'
-                '⚠ Ollama daemon not running</span>'
-            )
-            self._daemon_btn_start.set_sensitive(True)
-            self._daemon_btn_stop.set_sensitive(False)
-
-    def _on_ollama_start_clicked(self, _button):
-        from bterminal import ollama_client
-        # Disable button immediately so user can't double-click
-        # (Popen already in flight).
-        self._daemon_btn_start.set_sensitive(False)
-        self._daemon_status_label.set_markup(
-            "<i>Starting Ollama daemon…</i>")
-        # Process events so the label change paints before we
-        # block on the 5s polling loop in start_daemon.
-        while Gtk.events_pending():
-            Gtk.main_iteration()
-        ok, msg = ollama_client.start_daemon()
-        self._refresh_daemon_status()
-        if not ok:
-            self._show_status_dialog(
-                "Failed to start Ollama daemon", msg, error=True)
-
-    def _on_ollama_stop_clicked(self, _button):
-        from bterminal import ollama_client
-        self._daemon_btn_stop.set_sensitive(False)
-        self._daemon_status_label.set_markup(
-            "<i>Stopping Ollama daemon…</i>")
-        while Gtk.events_pending():
-            Gtk.main_iteration()
-        ok, msg = ollama_client.stop_daemon()
-        self._refresh_daemon_status()
-        if not ok:
-            self._show_status_dialog(
-                "Failed to stop Ollama daemon", msg, error=True)
-
-    def _show_status_dialog(self, primary, secondary, error=False):
-        msg_type = (Gtk.MessageType.ERROR if error
-                    else Gtk.MessageType.INFO)
-        dlg = Gtk.MessageDialog(
-            transient_for=self, modal=True,
-            message_type=msg_type, buttons=Gtk.ButtonsType.OK,
-            text=primary,
+        hint = Gtk.Label(
+            label=_("The connection uses unencrypted HTTP, so only addresses from the local "
+                    "network are let in. Never expose this port to the internet — the "
+                    "password gives full control over the tabs. The change takes effect "
+                    "after restarting BTerminal. Client: tools/btctl."),
+            halign=Gtk.Align.START, xalign=0, wrap=True, max_width_chars=70,
         )
-        if secondary:
-            dlg.format_secondary_text(secondary)
-        dlg.run()
-        dlg.destroy()
+        hint.get_style_context().add_class("dim-label")
+        grid.attach(hint, 0, row, 2, 1)
+        self._remote_expander.add(grid)
+        grid.show_all()
+        guard_scroll(grid)
 
-    def _on_pull_model(self):
-        """Modal entry asking for a model name; fires `ollama pull`
-        in a Gio.Subprocess so the UI stays responsive."""
-        from bterminal import ollama_client, system_probe
-
-        dlg = Gtk.Dialog(
-            title=_("Pull Ollama model"),
-            transient_for=self, modal=True,
-        )
-        dlg.set_default_size(440, -1)
-        dlg.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
-        dlg.add_button(_("Pull"), Gtk.ResponseType.OK)
-        box = dlg.get_content_area()
-        box.set_border_width(12)
-        box.set_spacing(8)
-
-        lbl = Gtk.Label(xalign=0, wrap=True, max_width_chars=50)
-        recs = system_probe.recommend_models(system_probe.probe_system())
-        rec_hint = (recs[0]["ollama_tag"] if recs
-                    else "qwen2.5-coder:7b")
-        # BUG#4 fix: hint that models below 3B params don't work with
-        # aider's edit format. Helps the user pick before they hit Pull.
-        lbl.set_markup(
-            _("Pick a model from the list below or type a custom tag.")
-            + "\n<small>"
-            + _("Note: models below 3B parameters often fail with "
-                "Aider's edit format.")
-            + "</small>")
-        box.pack_start(lbl, False, False, 0)
-
-        # BUG#8 fix: ComboBoxText.new_with_entry() — dropdown with
-        # 7 curated tags + free-form Entry for new releases. User picks
-        # from list OR types custom tag.
-        _CURATED_OLLAMA_MODELS = [
-            "qwen2.5-coder:7b",       # primary aider recommendation
-            "qwen2.5-coder:3b",       # smallest still-usable for aider
-            "deepseek-coder-v2:16b",  # heavyweight, RAM-permitting
-            "codellama:7b",           # fallback general coder
-            "llama3.1:8b",            # general-purpose, multi-task
-            "qwen2.5:14b",            # general-purpose, larger
-            "llava:13b",              # vision-capable
-        ]
-        combo = Gtk.ComboBoxText.new_with_entry()
-        for tag in _CURATED_OLLAMA_MODELS:
-            combo.append_text(tag)
-        combo.set_active(0)  # default to first curated
-        # The internal Entry inherits placeholder/activates_default;
-        # set both so Enter triggers OK button.
-        entry = combo.get_child()
-        entry.set_placeholder_text(rec_hint)
-        entry.set_activates_default(True)
-        box.pack_start(combo, False, False, 0)
-
-        # BUG#8 fix: link to ollama.com/library for power users who
-        # want to browse the full catalog without leaving the dialog.
-        link_btn = Gtk.LinkButton.new_with_label(
-            "https://ollama.com/library",
-            _("Browse all models on ollama.com →"),
-        )
-        link_btn.set_halign(Gtk.Align.START)
-        box.pack_start(link_btn, False, False, 0)
-
-        dlg.set_default_response(Gtk.ResponseType.OK)
-        dlg.show_all()
-
-        if dlg.run() == Gtk.ResponseType.OK:
-            name = combo.get_active_text() or ""
-            name = name.strip() or rec_hint
-            dlg.destroy()
-            # BUG#4: warn-and-confirm for sub-3B models. If user
-            # picks YES → fall through to pull. NO → bail out.
-            size = _model_param_count_b(name)
-            if size is not None and size < _SMALL_MODEL_THRESHOLD_B:
-                confirm = Gtk.MessageDialog(
-                    transient_for=self, modal=True,
-                    message_type=Gtk.MessageType.WARNING,
-                    buttons=Gtk.ButtonsType.YES_NO,
-                    text=_("{name} has only {size}B parameters").format(
-                        name=name, size=size),
-                    secondary_text=_(
-                        "Models below 3B parameters often fail to "
-                        "follow Aider's edit format and produce empty "
-                        "or repeated responses. Are you sure you want "
-                        "to pull this model?"),
-                )
-                response = confirm.run()
-                confirm.destroy()
-                if response != Gtk.ResponseType.YES:
-                    return
-            self._pull_model_blocking(name, ollama_client)
-        else:
-            dlg.destroy()
-
-    def _pull_model_blocking(self, name: str, ollama_client):
-        """Run pull synchronously with a 'please wait' dialog. We
-        keep it simple — pulls are minutes-long but rare; users tolerate
-        a modal spinner. Future: Gio.Subprocess + log streaming."""
-        info_dlg = Gtk.MessageDialog(
-            transient_for=self, modal=True,
-            message_type=Gtk.MessageType.INFO,
-            buttons=Gtk.ButtonsType.NONE,
-            text=f"Pulling {name}…",
-            secondary_text="This may take several minutes for larger "
-                           "models. Watch a terminal: ollama pull "
-                           f"{name} for live progress.",
-        )
-        info_dlg.show_all()
-        # Pump the GTK main loop so the dialog actually paints before
-        # we block on subprocess.
-        from gi.repository import GLib
-        while GLib.MainContext.default().pending():
-            GLib.MainContext.default().iteration(False)
-
-        ok, msg = ollama_client.pull_model(name)
-        info_dlg.destroy()
-
-        result = Gtk.MessageDialog(
-            transient_for=self, modal=True,
-            message_type=(Gtk.MessageType.INFO if ok
-                           else Gtk.MessageType.ERROR),
-            buttons=Gtk.ButtonsType.OK,
-            text=(_("Model pulled") if ok else _("Pull failed")),
-            secondary_text=msg,
-        )
-        result.run()
-        result.destroy()
-        self._populate_models_store(ollama_client)
-
-    def _on_delete_model(self):
-        from bterminal import ollama_client
-        name = self._selected_model_name()
-        if not name:
+    def _lazy_build_pricing(self):
+        """Tabela cen budowana przy pierwszym rozwinięciu sekcji."""
+        if self._pricing_editor is not None:
             return
-        confirm = Gtk.MessageDialog(
-            transient_for=self, modal=True,
-            message_type=Gtk.MessageType.QUESTION,
-            buttons=Gtk.ButtonsType.YES_NO,
-            text=f"Delete model {name}?",
-            secondary_text="Frees disk space; you can re-pull later.",
-        )
-        resp = confirm.run()
-        confirm.destroy()
-        if resp != Gtk.ResponseType.YES:
-            return
-        ok, msg = ollama_client.delete_model(name)
-        if ok:
-            self._populate_models_store(ollama_client)
-        else:
-            err = Gtk.MessageDialog(
-                transient_for=self, modal=True,
-                message_type=Gtk.MessageType.ERROR,
-                buttons=Gtk.ButtonsType.OK,
-                text="Delete failed",
-                secondary_text=msg,
-            )
-            err.run()
-            err.destroy()
+        from bterminal.ui.dialogs.pricing_editor import PricingEditor
 
-    def _on_set_default_model(self):
-        """Map the selected model to a provider — writes
-        _OPTIONS['default_local_model_for_provider'][provider] = name."""
-        name = self._selected_model_name()
-        if not name:
-            return
-
-        from bterminal.providers import get_registry
-        try:
-            providers_with_local = [
-                p for p in get_registry().all()
-                if p.capabilities.local_endpoint_url
-            ]
-        except Exception:
-            providers_with_local = []
-        if not providers_with_local:
-            err = Gtk.MessageDialog(
-                transient_for=self, modal=True,
-                message_type=Gtk.MessageType.WARNING,
-                buttons=Gtk.ButtonsType.OK,
-                text="No local-LLM providers registered.",
-                secondary_text="The Aider provider should appear here "
-                               "after install. Restart BTerminal.",
-            )
-            err.run()
-            err.destroy()
-            return
-
-        dlg = Gtk.Dialog(
-            title=f"Set {name} as default for…",
-            transient_for=self, modal=True,
-        )
-        dlg.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
-        dlg.add_button(_("Apply"), Gtk.ResponseType.OK)
-        box = dlg.get_content_area()
-        box.set_border_width(12)
-        box.set_spacing(8)
-        lbl = Gtk.Label(label="Pick a provider whose new sessions will "
-                              "default to this model:",
-                        wrap=True, xalign=0, max_width_chars=46)
-        box.pack_start(lbl, False, False, 0)
-        combo = Gtk.ComboBoxText()
-        for p in providers_with_local:
-            combo.append(p.name,
-                          f"{p.display.icon} {p.display.long_label}")
-        combo.set_active(0)
-        box.pack_start(combo, False, False, 0)
-        dlg.set_default_response(Gtk.ResponseType.OK)
-        dlg.show_all()
-        resp = dlg.run()
-        provider_name = combo.get_active_id()
-        dlg.destroy()
-        if resp != Gtk.ResponseType.OK or not provider_name:
-            return
-
-        # Persist into _OPTIONS — fully written to options.json on
-        # Save (same flow as theme/font/etc).
-        mapping = dict(
-            _OPTIONS.get("default_local_model_for_provider") or {})
-        mapping[provider_name] = name
-        _OPTIONS["default_local_model_for_provider"] = mapping
+        self._pricing_editor = PricingEditor()
+        self._pricing_expander.add(self._pricing_editor)
+        self._pricing_editor.show_all()
 
     def run_and_apply(self):
         if self.run() != Gtk.ResponseType.OK:
@@ -850,15 +582,41 @@ class OptionsDialog(Gtk.Dialog):
         new_tell_ai = self._tell_ai_check.get_active()
         new_image_hint = self._image_hint_check.get_active()
 
-        _OPTIONS["theme"] = new_theme
-        _OPTIONS["font"] = new_font
-        _OPTIONS["shell"] = new_shell
-        _OPTIONS["check_updates_on_start"] = new_updates
-        _OPTIONS["language"] = new_language
-        _OPTIONS["tell_ai_language"] = new_tell_ai
-        _OPTIONS["image_paste_hint_enabled"] = new_image_hint
-        # Task #7: default_local_model_for_provider already mutated
-        # in-place by _on_set_default_model; persist with the rest.
+        # PRB-010: zbieramy WYŁĄCZNIE pola, którymi steruje ten dialog, i
+        # tylko je zapisujemy. Sekcje zwinięte (Comms, sterowanie zdalne)
+        # nie trafiają do zapisu, więc nie mogą wrócić do defaultów.
+        changes = {}
+        _OPTIONS["theme"] = changes["theme"] = new_theme
+        _OPTIONS["font"] = changes["font"] = new_font
+        _OPTIONS["shell"] = changes["shell"] = new_shell
+        _OPTIONS["check_updates_on_start"] = changes["check_updates_on_start"] = new_updates
+        _OPTIONS["language"] = changes["language"] = new_language
+        _OPTIONS["tell_ai_language"] = changes["tell_ai_language"] = new_tell_ai
+        _OPTIONS["image_paste_hint_enabled"] = changes["image_paste_hint_enabled"] = new_image_hint
+        # Comms (2026-09): instance-level messenger settings.
+        if self._comms_built:
+          _OPTIONS["comms"] = changes["comms"] = {
+            "mode": self._comms_mode_combo.get_active_id() or "off",
+            "bind": self._comms_bind_entry.get_text().strip() or "0.0.0.0",
+            "port": int(self._comms_port_spin.get_value()),
+            "url": self._comms_url_entry.get_text().strip().rstrip("/"),
+            "join_token": self._comms_join_entry.get_text().strip(),
+            "admin_token": str((_OPTIONS.get("comms") or {}).get("admin_token") or ""),
+            "font": _parse_font(self._comms_font_btn.get_font()),
+          }
+        # R65 (ZAD-041): sterowanie zdalne — zapisujemy tylko, gdy użytkownik
+        # rozwinął sekcję, żeby nie nadpisywać ustawień z pliku.
+        if getattr(self, "_remote_built", False):
+            from bterminal import remote_control
+
+            previous = remote_control.options()
+            _OPTIONS["remote_control"] = changes["remote_control"] = {
+                "enabled": self._remote_check.get_active(),
+                "bind": self._remote_bind_entry.get_text().strip() or "0.0.0.0",
+                "port": int(self._remote_port_spin.get_value()),
+                "token_file": previous.get("token_file", ""),
+                "allow_cidrs": previous.get("allow_cidrs", list(remote_control.DEFAULT_CIDRS)),
+            }
         # Task #11 (#83): collect provider enable/disable state from
         # the AI Providers expander (only if user opened it — _provider_
         # checks empty otherwise). Refuses to write a list that hides
@@ -874,9 +632,17 @@ class OptionsDialog(Gtk.Dialog):
             from bterminal.providers import get_registry
             all_names = {p.name for p in get_registry().all()}
             if set(disabled_now) < all_names:
-                _OPTIONS["disabled_providers"] = disabled_now
+                _OPTIONS["disabled_providers"] = changes["disabled_providers"] = disabled_now
             # else: silently keep existing _OPTIONS value
-        _save_options(_OPTIONS)
+        save_options(changes)
+        # Ceny modeli: osobny plik pricing.json (tylko różnice od wbudowanych).
+        if self._pricing_editor is not None:
+            try:
+                self._pricing_editor.save()
+            except OSError as exc:
+                from bterminal.config import show_error_dialog
+                show_error_dialog(self, _("Could not save model prices: {error}")
+                                  .format(error=exc))
 
         global FONT
         FONT = new_font

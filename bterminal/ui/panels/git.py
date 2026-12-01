@@ -19,6 +19,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango
 
+from bterminal.i18n import _
 from bterminal.config import (
     CATPPUCCIN,
     CONFIG_DIR,
@@ -57,7 +58,7 @@ class GitPanel(Gtk.Box):
 
         self._btn_toggle = Gtk.Button(label="▶")
         self._btn_toggle.get_style_context().add_class("sidebar-btn")
-        self._btn_toggle.set_tooltip_text("Hide Git panel (Ctrl+G)")
+        self._btn_toggle.set_tooltip_text(_("Hide Git panel (Ctrl+G)"))
         self._btn_toggle.connect("clicked", lambda _: self.app.toggle_git_panel())
         header.pack_start(self._btn_toggle, False, False, 0)
 
@@ -67,7 +68,7 @@ class GitPanel(Gtk.Box):
 
         self._btn_refresh = Gtk.Button(label="⟳")
         self._btn_refresh.get_style_context().add_class("sidebar-btn")
-        self._btn_refresh.set_tooltip_text("Refresh (F5)")
+        self._btn_refresh.set_tooltip_text(_("Refresh (F5)"))
         self._btn_refresh.connect("clicked", lambda _: self.refresh())
         header.pack_end(self._btn_refresh, False, False, 0)
 
@@ -105,7 +106,7 @@ class GitPanel(Gtk.Box):
         self._branch_label.set_xalign(0)
         self._branch_label.set_line_wrap(True)
         self._branch_label.set_selectable(True)
-        self._add_section("Branch", self._branch_label)
+        self._add_section(_("Branch"), self._branch_label)
 
         # Changes
         changes_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
@@ -139,14 +140,14 @@ class GitPanel(Gtk.Box):
         ch_scroll.set_propagate_natural_height(True)
         ch_scroll.add(self._changes_tree)
         changes_box.pack_start(ch_scroll, True, True, 0)
-        self._sec_changes = self._add_section("Changes", changes_box)
+        self._sec_changes = self._add_section(_("Changes"), changes_box)
 
         # Stash
         self._stash_label = Gtk.Label()
         self._stash_label.set_xalign(0)
         self._stash_label.set_line_wrap(True)
         self._stash_label.set_selectable(True)
-        self._sec_stash = self._add_section("Stash", self._stash_label)
+        self._sec_stash = self._add_section(_("Stash"), self._stash_label)
 
         # LFS / Binary
         lfs_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
@@ -155,20 +156,20 @@ class GitPanel(Gtk.Box):
         self._lfs_label.set_line_wrap(True)
         self._lfs_label.set_selectable(True)
         lfs_box.pack_start(self._lfs_label, False, False, 0)
-        self._btn_setup_lfs = Gtk.Button(label="  Setup Git LFS  ")
+        self._btn_setup_lfs = Gtk.Button(label="  " + _("Set up Git LFS") + "  ")
         self._btn_setup_lfs.get_style_context().add_class("sidebar-btn")
         self._btn_setup_lfs.set_halign(Gtk.Align.START)
         self._btn_setup_lfs.connect("clicked", self._on_setup_lfs)
         self._btn_setup_lfs.set_no_show_all(True)
         lfs_box.pack_start(self._btn_setup_lfs, False, False, 0)
-        self._sec_lfs = self._add_section("LFS / Binary", lfs_box)
+        self._sec_lfs = self._add_section(_("LFS / Binary"), lfs_box)
 
         # Activity
         self._activity_label = Gtk.Label()
         self._activity_label.set_xalign(0)
         self._activity_label.set_line_wrap(True)
         self._activity_label.set_selectable(True)
-        self._add_section("Activity", self._activity_label)
+        self._add_section(_("Activity"), self._activity_label)
 
         # Log (last — fills remaining space)
         self._log_view = Gtk.TextView()
@@ -183,7 +184,7 @@ class GitPanel(Gtk.Box):
         log_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         log_scroll.set_min_content_height(100)
         log_scroll.add(self._log_view)
-        self._add_section("Log", log_scroll, expand=True)
+        self._add_section(_("Log"), log_scroll, expand=True)
 
     def _add_section(self, title, content_widget, expand=False):
         """Add a collapsible section with styled title bar. Returns the outer box."""
@@ -255,11 +256,11 @@ class GitPanel(Gtk.Box):
             self._sections_box.hide()
             self._no_git_box.show_all()
             if self._git_dir:
-                self._no_git_lbl.set_text(f"Not a git repo:\n{self._git_dir}")
+                self._no_git_lbl.set_text(_("Not a git repo:\n{path}").format(path=self._git_dir))
             else:
                 self._no_git_lbl.set_text(
-                    "No project selected.\n"
-                    "Open a Claude Code session\nwith project dir.")
+                    _("No project selected.\n"
+                    "Open a Claude Code session\nwith project dir."))
             return
 
         self._no_git_box.hide()
@@ -298,7 +299,7 @@ class GitPanel(Gtk.Box):
             if parts:
                 lines.append(f"{' '.join(parts)}  vs  {upstream}")
             else:
-                lines.append(f"✓ up to date with {upstream}")
+                lines.append("✓ " + _("up to date with {upstream}").format(upstream=upstream))
 
         # Remotes
         remotes = (self._git("remote", "-v") or "").strip()
@@ -398,7 +399,7 @@ class GitPanel(Gtk.Box):
         log = self._git(
             "log", "--oneline", "--decorate", "--graph", "--color=always", "-40",
             timeout=10,
-        ) or "(no commits)"
+        ) or _("(no commits)")
         # Fresh buffer to get clean tags for current theme
         buf = Gtk.TextBuffer()
         ansi = self._ansi_colors()
@@ -452,7 +453,7 @@ class GitPanel(Gtk.Box):
                         l.split()[0] for l in content.splitlines()
                         if "filter=lfs" in l
                     ]
-                    lines.append(f"LFS tracking: {', '.join(tracked)}")
+                    lines.append(_("LFS tracking: {patterns}").format(patterns=', '.join(tracked)))
             except OSError:
                 pass
 
@@ -479,27 +480,27 @@ class GitPanel(Gtk.Box):
 
         if big_files:
             lines.append("")
-            lines.append(f"Binary files tracked ({len(big_files)}):")
+            lines.append(_("Binary files tracked: {n}").format(n=len(big_files)))
             for fname, sz in big_files[:10]:
                 h = f"{sz / 1024:.0f}KB" if sz < 1_000_000 else f"{sz / 1_000_000:.1f}MB"
                 lines.append(f"  {fname} ({h})")
             if len(big_files) > 10:
-                lines.append(f"  ... +{len(big_files) - 10} more")
+                lines.append("  ... " + _("+{n} more").format(n=len(big_files) - 10))
 
         if not lfs_installed:
-            lines.insert(0, "Git LFS: not installed")
+            lines.insert(0, _("Git LFS: not installed"))
             self._btn_setup_lfs.hide()
         elif not lfs_active and big_files:
-            lines.insert(0, "Git LFS: not configured (recommended)")
+            lines.insert(0, _("Git LFS: not configured (recommended)"))
             self._btn_setup_lfs.show()
         elif lfs_active:
-            lines.insert(0, "Git LFS: active")
+            lines.insert(0, _("Git LFS: active"))
             self._btn_setup_lfs.hide()
         else:
-            lines.insert(0, "Git LFS: not needed")
+            lines.insert(0, _("Git LFS: not needed"))
             self._btn_setup_lfs.hide()
 
-        self._lfs_label.set_text("\n".join(lines) if lines else "No binary issues")
+        self._lfs_label.set_text("\n".join(lines) if lines else _("No binary issues"))
 
     def _refresh_activity(self):
         lines = []
@@ -509,17 +510,17 @@ class GitPanel(Gtk.Box):
         total = self._git("rev-list", "--count", "HEAD")
 
         if week is not None:
-            lines.append(f"Last 7 days: {week.strip()} commits")
+            lines.append(_("Commits in the last 7 days: {n}").format(n=week.strip()))
         if month is not None:
-            lines.append(f"Last 30 days: {month.strip()} commits")
+            lines.append(_("Commits in the last 30 days: {n}").format(n=month.strip()))
         if total is not None:
-            lines.append(f"Total: {total.strip()} commits")
+            lines.append(_("Commits in total: {n}").format(n=total.strip()))
 
         # Top authors last 30 days
         shortlog = self._git("shortlog", "-sn", "--since=30 days ago", "HEAD")
         if shortlog and shortlog.strip():
             lines.append("")
-            lines.append("Authors (30d):")
+            lines.append(_("Authors (30 days):"))
             for line in shortlog.strip().splitlines()[:5]:
                 lines.append(f"  {line.strip()}")
 
@@ -528,11 +529,11 @@ class GitPanel(Gtk.Box):
         if tags and tags.strip():
             tag_list = tags.strip().splitlines()[:5]
             lines.append("")
-            lines.append(f"Tags ({len(tags.strip().splitlines())} total):")
+            lines.append(_("Tags (total: {n}):").format(n=len(tags.strip().splitlines())))
             for t in tag_list:
                 lines.append(f"  {t.strip()}")
 
-        self._activity_label.set_text("\n".join(lines) if lines else "No activity data")
+        self._activity_label.set_text("\n".join(lines) if lines else _("No activity data"))
 
     # ── File monitoring ──
 
@@ -599,9 +600,9 @@ class GitPanel(Gtk.Box):
             transient_for=self.app, modal=True,
             message_type=Gtk.MessageType.QUESTION,
             buttons=Gtk.ButtonsType.YES_NO,
-            text="Initialize git repository?",
+            text=_("Initialize git repository?"),
         )
-        dlg.format_secondary_text(f"This will run 'git init' in:\n{self._git_dir}")
+        dlg.format_secondary_text(_("This will run 'git init' in:\n{path}").format(path=self._git_dir))
         resp = dlg.run()
         dlg.destroy()
         if resp != Gtk.ResponseType.YES:

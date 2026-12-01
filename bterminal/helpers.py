@@ -176,6 +176,21 @@ def _compute_intro_prompt_for_tab(app, tab) -> str:
     else:
         prompt = custom_prompt
 
+    # Comms (2026-09): onboarding computed by identity.register_tab() at
+    # spawn time; this builder stays pure and only renders what's stashed.
+    try:
+        from bterminal.comms.intro import build_comms_section
+        from bterminal.comms.identity import get_identity
+        section = build_comms_section(
+            getattr(tab, "_comms_onboarding", None),
+            error=getattr(tab, "_comms_error", None),
+            identity=get_identity(config),
+        )
+        if section:
+            prompt = (prompt + "\n\n" + section) if prompt else section
+    except Exception:
+        pass
+
     enabled = getattr(tab, "enabled_plugins", None)
 
     # GTK plugins

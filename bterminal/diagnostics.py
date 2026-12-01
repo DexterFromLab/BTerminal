@@ -67,10 +67,8 @@ DEPENDENCIES: tuple[DepSpec, ...] = (
     DepSpec("pandoc",   "pandoc",             "pandoc",                         "auto",
             "markdown ⇄ docx/odt conversion disabled"),
 )
-# Task #1 (#73): psutil intentionally NOT in DEPENDENCIES — DepSpec is
-# for CLI tools resolved via shutil.which. psutil is a Python library
-# with a soft-import fallback to /proc/meminfo in system_probe.py, so
-# it doesn't fit the registry abstraction. Document elsewhere if needed.
+# Task #1 (#73): Python libraries (e.g. psutil) are intentionally NOT in
+# DEPENDENCIES — DepSpec is for CLI tools resolved via shutil.which.
 
 
 @dataclass
@@ -124,9 +122,9 @@ def audit(deps: tuple[DepSpec, ...] = DEPENDENCIES) -> list[DepStatus]:
 
 @dataclass(frozen=True)
 class AIProviderStatus:
-    """Audit result for one AI CLI provider (claude/copilot/aider).
+    """Audit result for one AI CLI provider (claude/copilot/codex).
 
-    name:    canonical provider name ('claude' | 'copilot' | 'aider')
+    name:    canonical provider name ('claude' | 'copilot' | 'codex')
     label:   human-readable display name
     present: True iff binary resolves on PATH or known fallback locations
     path:    absolute path to binary, or "" when missing
@@ -140,7 +138,7 @@ class AIProviderStatus:
 
 
 # Canonical fallback locations for each provider — mirrors install.sh's
-# find_claude_bin / find_copilot_bin lookup chain so users get the same
+# find_claude_bin / find_copilot_bin / find_codex_bin lookup chain so users get the same
 # detection result whether they probe via install.sh, BT runtime, or
 # this Diagnostics audit.
 _AI_PROVIDER_LOCATIONS: dict[str, list[str]] = {
@@ -156,17 +154,18 @@ _AI_PROVIDER_LOCATIONS: dict[str, list[str]] = {
         "/usr/local/bin/copilot",
         "/usr/bin/copilot",
     ],
-    "aider": [
-        "~/.local/bin/aider",
-        "/usr/local/bin/aider",
-        "/usr/bin/aider",
+    "codex": [
+        "~/.local/bin/codex",
+        "~/.npm-global/bin/codex",
+        "/usr/local/bin/codex",
+        "/usr/bin/codex",
     ],
 }
 
 _AI_PROVIDER_LABELS: dict[str, str] = {
     "claude": "Claude Code",
     "copilot": "GitHub Copilot CLI",
-    "aider": "Aider (local LLM)",
+    "codex": "OpenAI Codex CLI",
 }
 
 
@@ -209,7 +208,7 @@ def _detect_ai_provider(name: str) -> AIProviderStatus:
 
 
 def audit_ai_providers(
-    names: tuple[str, ...] = ("claude", "copilot", "aider"),
+    names: tuple[str, ...] = ("claude", "copilot", "codex"),
 ) -> list[AIProviderStatus]:
     """Probe every AI provider in `names`, return list of statuses.
 
@@ -241,7 +240,7 @@ def format_summary_text(
         AI Providers:                              (#109 — opt-in)
           ✓ claude        (~/.local/bin/claude, 2.1.136 …)
           ✓ copilot       (~/.local/bin/copilot, GitHub Copilot CLI 1.0.44)
-          ✗ aider         — not installed (pipx install aider-chat)
+          ✗ codex         — not installed (npm install -g @openai/codex)
 
     Sorted by tier (required → auto → optional → AI providers).
     `ai_statuses=None` skips the AI Providers section (legacy behavior);
@@ -279,7 +278,7 @@ def format_summary_text(
         install_hints = {
             "claude":  "npm install -g @anthropic-ai/claude-code",
             "copilot": "npm install -g @github/copilot",
-            "aider":   "pipx install aider-chat",
+            "codex":   "npm install -g @openai/codex",
         }
         for ai in ai_statuses:
             mark = "✓" if ai.present else "✗"

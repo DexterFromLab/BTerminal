@@ -45,8 +45,12 @@ def test_spawn_script_uses_shared_when_cache_set():
     assert "read -rsp" not in script.split("Sudo cache expired")[0], (
         "Read-loop must NOT appear before the cache-expired fallback branch"
     )
-    assert "sudo -A true" in script  # pre-check exists
-    assert "Sudo cache expired" in script  # graceful fallback hint
+    # v1.3.4 (356eb14): the `sudo -A true` pre-check + "Sudo cache expired"
+    # fallback were removed — the prologue is only the SUDO_ASKPASS export
+    # (ensure() already validated the password; `sudo -A true` hung on
+    # Pop!_OS). Assert the lean prologue instead.
+    assert "sudo -A true" not in script
+    assert "Sudo cache expired" not in script
     assert "claude" in script  # CLI argv survived
 
 

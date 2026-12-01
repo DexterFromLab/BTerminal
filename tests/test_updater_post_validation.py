@@ -64,35 +64,39 @@ def test_updater_handles_install_sh_nonzero_exit():
 # ─── install.sh --no-sudo path validates existing binaries ────────
 
 
+def _claude_phase_code() -> str:
+    """Kod fazy [2/7] (Claude Code) bez linii komentarzy."""
+    src = INSTALL_SH.read_text()
+    start = src.index('echo "[2/7] Checking Claude Code..."')
+    end = src.index("# ─── [2.5/7]", start)
+    return "\n".join(line for line in src[start:end].splitlines()
+                     if not line.lstrip().startswith("#"))
+
+
 def test_install_sh_no_sudo_still_runs_validate_for_existing():
     """Pin: even with --no-sudo, when an EXISTING_CLAUDE binary
     is found (loose or strict), validate_npm_cli runs. This is
-    the path the updater hits."""
-    src = INSTALL_SH.read_text()
-    # Pre-validation block runs before --no-sudo gate
-    no_sudo_idx = src.find('elif [[ "$NO_SUDO" == true ]]')
-    validate_idx = src.find('validate_npm_cli "$EXISTING_CLAUDE"')
-    assert validate_idx > 0
-    assert validate_idx < no_sudo_idx, (
-        "validate_npm_cli must run BEFORE the --no-sudo gate, "
-        "otherwise the updater's --no-sudo invocation skips it."
+    the path the updater hits.
+
+    Dawny bramkowy `elif [[ "$NO_SUDO" == true ]]` zniknął z fazy Claude
+    (npm instaluje do ~/.npm-global, sudo niepotrzebne) — walidacja nie
+    może więc zależeć od NO_SUDO w ogóle."""
+    phase = _claude_phase_code()
+    assert 'validate_npm_cli "$EXISTING_CLAUDE"' in phase
+    assert "NO_SUDO" not in phase, (
+        "Claude phase must not branch on --no-sudo — the updater's "
+        "--no-sudo run would skip validation/installation again."
     )
 
 
-def test_install_sh_no_sudo_gate_only_blocks_FRESH_install():
-    """Pin: the --no-sudo gate ONLY skips when NO existing binary
-    exists. If existing is present (from previous install), the
-    update path runs (npm install -g doesn't need sudo)."""
-    src = INSTALL_SH.read_text()
-    # The gate appears inside the elif of an if [[ -n "$EXISTING_CLAUDE" ]]
-    # — meaning when EXISTING is present, the if-branch runs first.
-    fragment = (
-        'if [[ -n "$EXISTING_CLAUDE" ]]; then\n'
-    )
-    assert fragment in src
-    # Ensure --no-sudo is the *elif*, not the *if*
-    assert ('elif [[ "$NO_SUDO" == true ]]; then\n'
-            '    warn "Claude Code not found') in src
+def test_install_sh_no_sudo_never_blocks_npm_cli_install():
+    """Pin: a missing Claude binary is installed via npm (user prefix)
+    regardless of --no-sudo — `--no-sudo` only means "no apt"."""
+    phase = _claude_phase_code()
+    assert 'if [[ -n "$EXISTING_CLAUDE" ]]; then' in phase
+    assert 'if [[ "$CLAUDE_NEEDS_INSTALL" == true ]]; then' in phase
+    install_block = phase[phase.index('if [[ "$CLAUDE_NEEDS_INSTALL" == true ]]'):]
+    assert "npm install -g @anthropic-ai/claude-code" in install_block
 
 
 # ─── tools/test_update_vm.sh phase 6 ───────────────────────────────

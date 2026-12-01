@@ -23,6 +23,7 @@ import time
 from datetime import datetime
 from typing import Any, Callable, Optional
 
+from bterminal.i18n import N_
 from bterminal.providers.base import (
     AIProvider,
     ProviderCapabilities,
@@ -261,7 +262,8 @@ class CopilotProvider(AIProvider):
     def __init__(self, config: dict):
         self._config = config
         self.display = ProviderDisplay(**config["display"])
-        self.capabilities = ProviderCapabilities(**config["capabilities"])
+        self.capabilities = ProviderCapabilities.from_config(
+            config["capabilities"], provider="copilot")
         self.pricing = config.get("pricing", {})
         self._argv_spec = config.get("argv", {})
         self._binary_spec = config.get("binary", {})
@@ -434,18 +436,18 @@ class CopilotProvider(AIProvider):
         """
         schema: list[tuple] = [
             ("skip_permissions", "checkbox",
-             "Yolo mode (--yolo / --allow-all)"),
+             N_("Yolo mode (--yolo / --allow-all)")),
         ]
         if self.capabilities.plan_mode:
             schema.append((
                 "plan_mode", "checkbox",
-                "Start in plan mode (--plan, read-only planning)",
+                N_("Start in plan mode (--plan, read-only planning)"),
             ))
         if self.capabilities.granular_permissions:
             # 4-tuple: (key, type, label, placeholder/helptext).
             schema.append((
                 "allowed_tools", "textarea",
-                "Allowed tools (one rule per line):",
+                N_("Allowed tools (one rule per line):"),
                 "shell(rm)\nshell(curl)\nMy-MCP-Server\n# rules per line",
             ))
         # Task #71 (2026-05-07): per-session override for the image
@@ -457,7 +459,7 @@ class CopilotProvider(AIProvider):
             "image_paste_template") or ""
         schema.append((
             "image_paste_template", "text",
-            "Image paste template (optional):",
+            N_("Image paste template (optional):"),
             default_template,
         ))
         return schema

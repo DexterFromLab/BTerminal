@@ -2,14 +2,14 @@
 (#41 / #113, audit § 6.3 #14).
 
 User types in the terminal while auto_trigger is firing. The
-[AUTO-TRIGGER] message and user input must both reach aider with
+[AUTO-TRIGGER] message and user input must both reach codex with
 no garbled bytes — neither truncates the other, and order is
 deterministic at the GTK main loop layer.
 
 Three decision branches:
   (a) User types mid-AUTO-TRIGGER feed — feed_child is invoked
       with the message bytes; user typing arrives via VTE's own
-      stdin → kernel pipe → aider stdin. PTY pipe is sequential
+      stdin → kernel pipe → codex stdin. PTY pipe is sequential
       so bytes never interleave mid-character.
   (b) User types AFTER trigger but before the \\r flush —
       _on_task_idle_timeout schedules the carriage return via
@@ -255,7 +255,7 @@ def test_auto_trigger_path_does_not_touch_rest_feed_state():
         )
 
 
-# ─── E2E fixture: aider + 1 task, fire force_idle + concurrent feed ─────
+# ─── E2E fixture: codex + 1 task, fire force_idle + concurrent feed ─────
 
 
 def _wait_for_health(base, deadline) -> bool:
@@ -385,8 +385,8 @@ def _seed_full_ctx_db(home, project_name, project_dir,
 
 
 @pytest.fixture
-def bterminal_with_aider_one_task():
-    """BT subprocess with mock aider binary + 1 AI session + 1
+def bterminal_with_codex_one_task():
+    """BT subprocess with mock codex binary + 1 AI session + 1
     open task + autorun=1."""
     from tests._subprocess_helpers import seed_license
 
@@ -395,21 +395,21 @@ def bterminal_with_aider_one_task():
 
     fake_bin = Path(home) / "fake-bin"
     fake_bin.mkdir(parents=True, exist_ok=True)
-    target = fake_bin / "aider"
+    target = fake_bin / "codex"
     shutil.copy(str(MOCK_SRC), str(target))
     target.chmod(target.stat().st_mode
                   | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
-    project_dir = Path(home) / "myaiderproj"
+    project_dir = Path(home) / "mycodexproj"
     project_dir.mkdir(parents=True, exist_ok=True)
-    project_name = "myaiderproj"
+    project_name = "mycodexproj"
 
     cfg_dir = Path(home) / ".config" / "bterminal"
     cfg_dir.mkdir(parents=True, exist_ok=True)
     (cfg_dir / "ai_sessions.json").write_text(json.dumps([
         {
-            "id": "aider-1", "name": "AiderSession",
-            "provider": "aider", "project_dir": str(project_dir),
+            "id": "codex-1", "name": "CodexSession",
+            "provider": "codex", "project_dir": str(project_dir),
             "color": "#fab387", "provider_options": {},
         },
     ]))
@@ -501,15 +501,15 @@ def _enable_autorun(home, project_name):
 
 
 def test_concurrent_force_idle_and_feed_both_recorded(
-        bterminal_with_aider_one_task):
+        bterminal_with_codex_one_task):
     """Fire force_idle + POST /feed within 50 ms → debug-REST
     feed_log captures BOTH events. Order may vary but both bytes
     arrive intact (no truncation, no garble)."""
-    state = bterminal_with_aider_one_task
+    state = bterminal_with_codex_one_task
     base, token = state["base"], state["token"]
 
-    status, body = _http(base, token, "POST", "/api/tabs/ai/aider",
-                          {"config_name": "AiderSession"})
+    status, body = _http(base, token, "POST", "/api/tabs/ai/codex",
+                          {"config_name": "CodexSession"})
     assert status == 200, body
     idx = body["idx"]
     time.sleep(0.5)
@@ -561,15 +561,15 @@ def test_concurrent_force_idle_and_feed_both_recorded(
 
 
 def test_user_feed_during_trigger_does_not_truncate_message(
-        bterminal_with_aider_one_task):
+        bterminal_with_codex_one_task):
     """User typing during trigger shouldn't truncate the auto-
     trigger message body. Pin via feed_log: trigger payload
     contains the full multi-line message, not partial."""
-    state = bterminal_with_aider_one_task
+    state = bterminal_with_codex_one_task
     base, token = state["base"], state["token"]
 
-    status, body = _http(base, token, "POST", "/api/tabs/ai/aider",
-                          {"config_name": "AiderSession"})
+    status, body = _http(base, token, "POST", "/api/tabs/ai/codex",
+                          {"config_name": "CodexSession"})
     idx = body["idx"]
     time.sleep(0.5)
     _enable_autorun(state["home"], state["project_name"])
@@ -602,7 +602,7 @@ def test_user_feed_during_trigger_does_not_truncate_message(
 
 
 def test_user_feed_within_carriage_return_window_lands_after_message(
-        bterminal_with_aider_one_task):
+        bterminal_with_codex_one_task):
     """Auto-trigger feeds the message bytes immediately, then
     schedules `\\r` via GLib.timeout_add(100, ...). User feed
     arriving in that 100 ms gap interleaves AT THE GLIB MAIN LOOP
@@ -611,11 +611,11 @@ def test_user_feed_within_carriage_return_window_lands_after_message(
 
     Pin via feed_log: trigger event has its full message; user
     feed event also captured."""
-    state = bterminal_with_aider_one_task
+    state = bterminal_with_codex_one_task
     base, token = state["base"], state["token"]
 
-    status, body = _http(base, token, "POST", "/api/tabs/ai/aider",
-                          {"config_name": "AiderSession"})
+    status, body = _http(base, token, "POST", "/api/tabs/ai/codex",
+                          {"config_name": "CodexSession"})
     idx = body["idx"]
     time.sleep(0.5)
     _enable_autorun(state["home"], state["project_name"])
@@ -650,18 +650,18 @@ def test_user_feed_within_carriage_return_window_lands_after_message(
 
 
 def test_large_paste_during_trigger_completes_via_rest(
-        bterminal_with_aider_one_task):
+        bterminal_with_codex_one_task):
     """User pastes a 4 KB block (typical code snippet) via REST
     while auto-trigger is firing. Both round-trips return 200,
     no timeout, no truncation in the auto-trigger feed log entry.
 
     Stays under DEBUG_FEED_MAX_BYTES so the 413 path doesn't
     fire — we test the LARGE-but-allowed path."""
-    state = bterminal_with_aider_one_task
+    state = bterminal_with_codex_one_task
     base, token = state["base"], state["token"]
 
-    status, body = _http(base, token, "POST", "/api/tabs/ai/aider",
-                          {"config_name": "AiderSession"})
+    status, body = _http(base, token, "POST", "/api/tabs/ai/codex",
+                          {"config_name": "CodexSession"})
     idx = body["idx"]
     time.sleep(0.5)
     _enable_autorun(state["home"], state["project_name"])
@@ -714,16 +714,16 @@ def test_large_paste_during_trigger_completes_via_rest(
 
 
 def test_oversized_paste_returns_413_does_not_block_trigger(
-        bterminal_with_aider_one_task):
+        bterminal_with_codex_one_task):
     """Paste exceeds DEBUG_FEED_MAX_BYTES → REST returns 413.
     The trigger fires anyway (independent code path). Pin: 413
     is fast (no GLib hop) so it doesn't block the GTK main loop
     even briefly."""
-    state = bterminal_with_aider_one_task
+    state = bterminal_with_codex_one_task
     base, token = state["base"], state["token"]
 
-    status, body = _http(base, token, "POST", "/api/tabs/ai/aider",
-                          {"config_name": "AiderSession"})
+    status, body = _http(base, token, "POST", "/api/tabs/ai/codex",
+                          {"config_name": "CodexSession"})
     idx = body["idx"]
     time.sleep(0.5)
     _enable_autorun(state["home"], state["project_name"])
@@ -757,15 +757,15 @@ def test_oversized_paste_returns_413_does_not_block_trigger(
 
 
 def test_concurrent_force_idle_and_feed_no_stderr_errors(
-        bterminal_with_aider_one_task):
+        bterminal_with_codex_one_task):
     """No AssertionError / Traceback in BT stderr after
     force_idle + concurrent /feed POSTs. Catches the case where
     a thread-unsafe access leaked across the feed paths."""
-    state = bterminal_with_aider_one_task
+    state = bterminal_with_codex_one_task
     base, token = state["base"], state["token"]
 
-    _http(base, token, "POST", "/api/tabs/ai/aider",
-           {"config_name": "AiderSession"})
+    _http(base, token, "POST", "/api/tabs/ai/codex",
+           {"config_name": "CodexSession"})
     time.sleep(0.5)
     _enable_autorun(state["home"], state["project_name"])
 

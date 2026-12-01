@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""bthub — hub Comms bez GTK (Wieża Floty F6, ZAD-065).
+
+  bthub                 uruchom hub na bind:port z options.json (comms.bind/port; domyślnie 0.0.0.0:7781) i czekaj
+  bthub --status        czy hub odpowiada (GET /api/health) i jaki join token wydał (tylko lokalnie)
+
+Baza: ~/.claude-context/context.db (ta sama co w BTerminalu GTK — migracje idempotentne). Token admina:
+~/.config/bterminal/comms_admin_token. Jednostka systemd użytkownika jak btfleetd (docs/fleetd.md).
+"""
+import sys
+from pathlib import Path
+
+_HERE = Path(__file__).resolve().parent
+for _cand in (_HERE.parent, _HERE):
+    if (_cand / "bterminal" / "comms" / "server.py").is_file():
+        sys.path.insert(0, str(_cand))
+        break
+
+
+def main(argv):
+    if argv and argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    from bterminal.comms.identity import comms_options
+    opts = comms_options()
+    bind, port = opts.get("bind") or "0.0.0.0", int(opts.get("port") or 7781)
+    if argv and argv[0] == "--status":
+        import urllib.request
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=3) as r:
+                print(f"hub odpowiada na :{port}: {r.read().decode()[:120].strip()}")
+                return 0
+        except Exception as exc:                        # noqa: BLE001
+            print(f"hub nie odpowiada na :{port} ({exc})")
+            return 1
+    # Ten sam kod co w BTerminalu GTK (bterminal.comms.server.main): bind/port z options.json.
+    from bterminal.comms.server import main as hub_main
+    return hub_main(["--bind", bind, "--port", str(port)] + list(argv))
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -99,22 +99,27 @@ def test_inject_every_default_is_100():
     assumes 100 prompts trigger one rules inject. The CTX
     rules_config table can override per-project, but the default
     must remain 100."""
+    from bterminal.providers.ctx_defaults import DEFAULT_INJECT_EVERY
     src = TERMINAL_TAB.read_text()
     fn_start = src.find("def _maybe_inject_rules")
     fn_end = src.find("\n    def ", fn_start + 1)
     body = src[fn_start:fn_end]
-    assert "inject_every = 100" in body
+    # Domyślna wartość żyje w ctx_defaults (wspólna z memory_wizard).
+    assert "inject_every = DEFAULT_INJECT_EVERY" in body
+    assert DEFAULT_INJECT_EVERY == 100
 
 
 def test_refresh_every_default_is_200():
     """Same for refresh_every — pinned at 200 (every 2nd inject
     is a context refresh). Catches a tweak that would change
     the refresh:inject ratio."""
+    from bterminal.providers.ctx_defaults import DEFAULT_REFRESH_EVERY
     src = TERMINAL_TAB.read_text()
     fn_start = src.find("def _maybe_inject_rules")
     fn_end = src.find("\n    def ", fn_start + 1)
     body = src[fn_start:fn_end]
-    assert "refresh_every = 200" in body
+    assert "refresh_every = DEFAULT_REFRESH_EVERY" in body
+    assert DEFAULT_REFRESH_EVERY == 200
 
 
 def test_inject_pending_carries_count_for_refresh_boundary():
@@ -220,7 +225,7 @@ def test_rules_inject_block_capped_at_50mb():
         _RULES_INJECT_MAX_BYTES,
     )
     huge = "a" * (100 * 1024 * 1024)  # 100 MB
-    out = extract_rules_inject_bytes("aider", "p", huge)
+    out = extract_rules_inject_bytes("codex", "p", huge)
     assert out == b""
     # Cap value pinned
     assert _RULES_INJECT_MAX_BYTES == 50 * 1024 * 1024
@@ -243,7 +248,7 @@ def test_typical_rules_block_well_under_cap():
         "- Polish UTF-8 round-trip: ąęćśźżłóń.\n"
     ) * 50  # ~10 KB
     out = extract_rules_inject_bytes(
-        "aider", "myproj", realistic)
+        "codex", "myproj", realistic)
     assert 0 < len(out) < _RULES_INJECT_MAX_BYTES
 
 
@@ -376,8 +381,8 @@ def _seed_full_ctx_db(home, project_name, project_dir,
 
 
 @pytest.fixture
-def bterminal_with_aider_for_burst():
-    """BT subprocess + 1 aider session + rules_config with
+def bterminal_with_codex_for_burst():
+    """BT subprocess + 1 codex session + rules_config with
     `inject_every=10` (smaller threshold so burst tests can fire
     in seconds rather than 100 round-trips)."""
     from tests._subprocess_helpers import seed_license
@@ -387,10 +392,14 @@ def bterminal_with_aider_for_burst():
 
     fake_bin = Path(home) / "fake-bin"
     fake_bin.mkdir(parents=True, exist_ok=True)
-    target = fake_bin / "aider"
+    target = fake_bin / "codex"
     shutil.copy(str(MOCK_SRC), str(target))
     target.chmod(target.stat().st_mode
                   | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    # `ctx rules inject` z repo, a nie z instalacji BT na koncie testowym:
+    # w ssh bez powłoki logowania ~/.local/bin nie ma w PATH i BT po cichu
+    # nie wstrzykiwał reguł (0 zdarzeń rules_inject).
+    (fake_bin / "ctx").symlink_to(REPO_ROOT / "tools" / "ctx")
 
     project_dir = Path(home) / "burstproj"
     project_dir.mkdir(parents=True, exist_ok=True)
@@ -400,8 +409,8 @@ def bterminal_with_aider_for_burst():
     cfg_dir.mkdir(parents=True, exist_ok=True)
     (cfg_dir / "ai_sessions.json").write_text(json.dumps([
         {
-            "id": "aider-1", "name": "AiderSession",
-            "provider": "aider", "project_dir": str(project_dir),
+            "id": "codex-1", "name": "CodexSession",
+            "provider": "codex", "project_dir": str(project_dir),
             "color": "#fab387", "provider_options": {},
         },
     ]))
@@ -480,19 +489,19 @@ def bterminal_with_aider_for_burst():
 
 
 def test_10_prompt_burst_then_force_idle_emits_exactly_one_inject(
-        bterminal_with_aider_for_burst):
-    """Spawn aider tab → 10 simulate_prompt POSTs in quick
+        bterminal_with_codex_for_burst):
+    """Spawn codex tab → 10 simulate_prompt POSTs in quick
     succession (crosses inject_every=10 boundary) → 1 force_idle
     flushes → feed_log shows EXACTLY 1 rules_inject event.
 
     Note: fixture uses inject_every=10 (vs production default
     100) so tests cross the boundary in seconds. The math is
     identical."""
-    state = bterminal_with_aider_for_burst
+    state = bterminal_with_codex_for_burst
     base, token = state["base"], state["token"]
 
-    status, body = _http(base, token, "POST", "/api/tabs/ai/aider",
-                          {"config_name": "AiderSession"})
+    status, body = _http(base, token, "POST", "/api/tabs/ai/codex",
+                          {"config_name": "CodexSession"})
     assert status == 200, body
     idx = body["idx"]
     time.sleep(0.5)
@@ -530,7 +539,7 @@ def test_10_prompt_burst_then_force_idle_emits_exactly_one_inject(
 
 
 def test_prompts_past_boundary_do_not_re_arm_pending(
-        bterminal_with_aider_for_burst):
+        bterminal_with_codex_for_burst):
     """User crosses 10 (boundary set) → BT _inject_pending=set.
     User keeps typing past 10 (11, 12, ..., 20) WITHOUT idle.
     At 20 (next boundary), the no-overwrite guard fires → pending
@@ -538,11 +547,11 @@ def test_prompts_past_boundary_do_not_re_arm_pending(
 
     Pin: rapid typing past boundary doesn't re-arm pending,
     avoiding double-fire on the 'next idle'."""
-    state = bterminal_with_aider_for_burst
+    state = bterminal_with_codex_for_burst
     base, token = state["base"], state["token"]
 
-    status, body = _http(base, token, "POST", "/api/tabs/ai/aider",
-                          {"config_name": "AiderSession"})
+    status, body = _http(base, token, "POST", "/api/tabs/ai/codex",
+                          {"config_name": "CodexSession"})
     idx = body["idx"]
     time.sleep(0.5)
     pivot_ts = time.time()
@@ -579,15 +588,15 @@ def test_prompts_past_boundary_do_not_re_arm_pending(
 
 
 def test_burst_then_idle_does_not_double_fire(
-        bterminal_with_aider_for_burst):
+        bterminal_with_codex_for_burst):
     """10 prompts → force_idle (fires inject) → idle 1s → second
     force_idle. Pin: only the FIRST force_idle fires the inject.
     Second force_idle has no pending → no fire."""
-    state = bterminal_with_aider_for_burst
+    state = bterminal_with_codex_for_burst
     base, token = state["base"], state["token"]
 
-    status, body = _http(base, token, "POST", "/api/tabs/ai/aider",
-                          {"config_name": "AiderSession"})
+    status, body = _http(base, token, "POST", "/api/tabs/ai/codex",
+                          {"config_name": "CodexSession"})
     idx = body["idx"]
     time.sleep(0.5)
     pivot_ts = time.time()
@@ -625,16 +634,16 @@ def test_burst_then_idle_does_not_double_fire(
 
 
 def test_burst_does_not_fire_extra_auto_trigger_events(
-        bterminal_with_aider_for_burst):
+        bterminal_with_codex_for_burst):
     """A rapid prompt burst is unrelated to auto_trigger flow —
     they share no state. Pin: 10 simulate_prompt calls don't
     accidentally fire auto_trigger (which would happen only if
     a task is claimed)."""
-    state = bterminal_with_aider_for_burst
+    state = bterminal_with_codex_for_burst
     base, token = state["base"], state["token"]
 
-    status, body = _http(base, token, "POST", "/api/tabs/ai/aider",
-                          {"config_name": "AiderSession"})
+    status, body = _http(base, token, "POST", "/api/tabs/ai/codex",
+                          {"config_name": "CodexSession"})
     idx = body["idx"]
     time.sleep(0.5)
     pivot_ts = time.time()
@@ -665,15 +674,15 @@ def test_burst_does_not_fire_extra_auto_trigger_events(
 
 
 def test_burst_does_not_corrupt_bt_stderr(
-        bterminal_with_aider_for_burst):
+        bterminal_with_codex_for_burst):
     """No AssertionError / Traceback after a 10-prompt burst.
     Catches the case where rapid simulate_prompt calls trigger
     a thread-unsafe access in the GTK main loop."""
-    state = bterminal_with_aider_for_burst
+    state = bterminal_with_codex_for_burst
     base, token = state["base"], state["token"]
 
-    status, body = _http(base, token, "POST", "/api/tabs/ai/aider",
-                          {"config_name": "AiderSession"})
+    status, body = _http(base, token, "POST", "/api/tabs/ai/codex",
+                          {"config_name": "CodexSession"})
     idx = body["idx"]
     time.sleep(0.5)
 
@@ -695,16 +704,16 @@ def test_burst_does_not_corrupt_bt_stderr(
 
 
 def test_simulate_prompt_under_50ms_per_call(
-        bterminal_with_aider_for_burst):
+        bterminal_with_codex_for_burst):
     """Pin: each simulate_prompt POST returns in <50ms. At
     100/60s = 1.6/s, that's plenty of headroom for the GLib main
     loop. Catches a regression where the per-call cost balloons
     and a 100-prompt burst takes minutes."""
-    state = bterminal_with_aider_for_burst
+    state = bterminal_with_codex_for_burst
     base, token = state["base"], state["token"]
 
-    status, body = _http(base, token, "POST", "/api/tabs/ai/aider",
-                          {"config_name": "AiderSession"})
+    status, body = _http(base, token, "POST", "/api/tabs/ai/codex",
+                          {"config_name": "CodexSession"})
     idx = body["idx"]
     time.sleep(0.5)
 
@@ -736,7 +745,7 @@ def test_simulate_prompt_under_50ms_per_call(
            "BTERMINAL_FULL_BURST_TEST=1",
 )
 def test_100_prompt_burst_with_production_default_inject_every(
-        bterminal_with_aider_for_burst):
+        bterminal_with_codex_for_burst):
     """Headline auto-trigger contract: 100 prompts crossing
     inject_every=100 → exactly 1 rules_inject event after flush.
     Same logic as 10-prompt test, with full production-default
@@ -745,7 +754,7 @@ def test_100_prompt_burst_with_production_default_inject_every(
     # The fixture used inject_every=10, but we override here to
     # 100 to mirror production. Update the existing rules_config
     # row before opening the tab.
-    state = bterminal_with_aider_for_burst
+    state = bterminal_with_codex_for_burst
     db_path = (Path(state["home"]) / ".claude-context"
                 / "context.db")
     conn = sqlite3.connect(str(db_path))
@@ -758,8 +767,8 @@ def test_100_prompt_burst_with_production_default_inject_every(
     conn.close()
 
     base, token = state["base"], state["token"]
-    status, body = _http(base, token, "POST", "/api/tabs/ai/aider",
-                          {"config_name": "AiderSession"})
+    status, body = _http(base, token, "POST", "/api/tabs/ai/codex",
+                          {"config_name": "CodexSession"})
     idx = body["idx"]
     time.sleep(0.5)
     pivot_ts = time.time()

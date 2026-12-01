@@ -3,7 +3,7 @@ ensure_context_files_for_all_providers helper (#20 / #92).
 
 Builds on the existing AGENTS.md tests in test_ctx_init.py:
   - generalize the symlink mechanism for any filename
-  - Aider's AIDER.md follows the same flow
+  - any other filename (OTHER_CLI.md here) follows the same flow
   - the registry-driven dispatcher walks every provider's
     capabilities.context_file
   - Claude's own CLAUDE.md is the SOURCE, never a mirror target
@@ -27,94 +27,94 @@ def _seed_claude_md(project_dir, content="# project\n\ncontext"):
     (project_dir / "CLAUDE.md").write_text(content)
 
 
-# ─── ensure_context_file_alongside_claude — Aider's AIDER.md ──────────────
+# ─── ensure_context_file_alongside_claude — any filename (OTHER_CLI.md) ───
 
 
-def test_aider_md_symlink_created_when_missing(tmp_path):
-    """Spawn-time path: project has CLAUDE.md, no AIDER.md → BT
-    creates AIDER.md → CLAUDE.md as a relative symlink."""
+def test_other_cli_md_symlink_created_when_missing(tmp_path):
+    """Spawn-time path: project has CLAUDE.md, no OTHER_CLI.md → BT
+    creates OTHER_CLI.md → CLAUDE.md as a relative symlink."""
     _seed_claude_md(tmp_path)
-    result = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result = ensure_context_file_alongside_claude(tmp_path, "OTHER_CLI.md")
     assert result == "symlink"
-    aider_md = tmp_path / "AIDER.md"
-    assert aider_md.is_symlink()
-    assert os.readlink(str(aider_md)) == "CLAUDE.md"
+    mirror_md = tmp_path / "OTHER_CLI.md"
+    assert mirror_md.is_symlink()
+    assert os.readlink(str(mirror_md)) == "CLAUDE.md"
 
 
-def test_aider_md_resolves_to_claude_md_content(tmp_path):
+def test_other_cli_md_resolves_to_claude_md_content(tmp_path):
     """The symlink resolves to the same content as CLAUDE.md."""
-    _seed_claude_md(tmp_path, content="# myproj\n\nAIDER SEES THIS TOO")
-    ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
-    assert "AIDER SEES THIS TOO" in (tmp_path / "AIDER.md").read_text()
+    _seed_claude_md(tmp_path, content="# myproj\n\nMIRROR SEES THIS TOO")
+    ensure_context_file_alongside_claude(tmp_path, "OTHER_CLI.md")
+    assert "MIRROR SEES THIS TOO" in (tmp_path / "OTHER_CLI.md").read_text()
 
 
-def test_aider_md_left_alone_when_user_customized(tmp_path):
-    """If the user wrote their own AIDER.md (regular file, not symlink)
+def test_other_cli_md_left_alone_when_user_customized(tmp_path):
+    """If the user wrote their own OTHER_CLI.md (regular file, not symlink)
     BT leaves it alone — same idempotency contract as AGENTS.md."""
     _seed_claude_md(tmp_path)
-    custom = tmp_path / "AIDER.md"
-    custom.write_text("# Aider-specific instructions\n\nfoo bar baz")
-    result = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    custom = tmp_path / "OTHER_CLI.md"
+    custom.write_text("# CLI-specific instructions\n\nfoo bar baz")
+    result = ensure_context_file_alongside_claude(tmp_path, "OTHER_CLI.md")
     assert result == "exists"
-    assert custom.read_text() == "# Aider-specific instructions\n\nfoo bar baz"
+    assert custom.read_text() == "# CLI-specific instructions\n\nfoo bar baz"
     assert not custom.is_symlink()
 
 
-def test_aider_md_existing_working_symlink_left_alone(tmp_path):
+def test_other_cli_md_existing_working_symlink_left_alone(tmp_path):
     """Idempotent run on a project where the symlink already exists +
     points to a real CLAUDE.md — second invocation is a no-op."""
     _seed_claude_md(tmp_path)
-    ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    ensure_context_file_alongside_claude(tmp_path, "OTHER_CLI.md")
     # Second run
-    result = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result = ensure_context_file_alongside_claude(tmp_path, "OTHER_CLI.md")
     assert result == "exists"
-    assert (tmp_path / "AIDER.md").is_symlink()
+    assert (tmp_path / "OTHER_CLI.md").is_symlink()
 
 
-def test_aider_md_no_source_when_claude_md_missing(tmp_path):
+def test_other_cli_md_no_source_when_claude_md_missing(tmp_path):
     """Without a CLAUDE.md to mirror, the function reports no_source."""
-    result = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result = ensure_context_file_alongside_claude(tmp_path, "OTHER_CLI.md")
     assert result == "no_source"
-    assert not (tmp_path / "AIDER.md").exists()
+    assert not (tmp_path / "OTHER_CLI.md").exists()
 
 
 # ─── Broken-symlink repair (#92 plan: "broken symlink fixed") ─────────────
 
 
-def test_aider_md_broken_symlink_pointing_elsewhere_gets_repaired(tmp_path):
-    """If AIDER.md is a stale symlink pointing at something OTHER than
+def test_other_cli_md_broken_symlink_pointing_elsewhere_gets_repaired(tmp_path):
+    """If OTHER_CLI.md is a stale symlink pointing at something OTHER than
     CLAUDE.md (e.g. a renamed legacy file) and CLAUDE.md exists, BT
     repoints it. This is the #92 'broken symlink fixed' contract."""
     _seed_claude_md(tmp_path)
-    aider_md = tmp_path / "AIDER.md"
-    aider_md.symlink_to("OLD_CONTEXT_FILE.md")  # broken — file doesn't exist
-    assert aider_md.is_symlink()
-    assert not aider_md.exists()  # symlink resolves nowhere
+    mirror_md = tmp_path / "OTHER_CLI.md"
+    mirror_md.symlink_to("OLD_CONTEXT_FILE.md")  # broken — file doesn't exist
+    assert mirror_md.is_symlink()
+    assert not mirror_md.exists()  # symlink resolves nowhere
 
-    result = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result = ensure_context_file_alongside_claude(tmp_path, "OTHER_CLI.md")
     assert result == "fixed"
-    assert aider_md.is_symlink()
-    assert os.readlink(str(aider_md)) == "CLAUDE.md"
+    assert mirror_md.is_symlink()
+    assert os.readlink(str(mirror_md)) == "CLAUDE.md"
     # And it actually resolves now
-    assert aider_md.exists()
-    assert "context" in aider_md.read_text()
+    assert mirror_md.exists()
+    assert "context" in mirror_md.read_text()
 
 
-def test_aider_md_broken_link_to_claude_md_left_when_no_source(tmp_path):
-    """Edge case: AIDER.md → CLAUDE.md but CLAUDE.md doesn't exist yet
+def test_other_cli_md_broken_link_to_claude_md_left_when_no_source(tmp_path):
+    """Edge case: OTHER_CLI.md → CLAUDE.md but CLAUDE.md doesn't exist yet
     (e.g. user created the link first, CLAUDE.md generation pending).
     The link is intentional even if currently broken — leave it.
     Caller will retry once the source is generated."""
-    aider_md = tmp_path / "AIDER.md"
-    aider_md.symlink_to("CLAUDE.md")
+    mirror_md = tmp_path / "OTHER_CLI.md"
+    mirror_md.symlink_to("CLAUDE.md")
     # No CLAUDE.md yet
-    assert os.path.lexists(aider_md)
+    assert os.path.lexists(mirror_md)
     assert not (tmp_path / "CLAUDE.md").exists()
 
-    result = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result = ensure_context_file_alongside_claude(tmp_path, "OTHER_CLI.md")
     # Path 3: leave the intentional-but-currently-broken link alone
     assert result == "exists"
-    assert os.readlink(str(aider_md)) == "CLAUDE.md"
+    assert os.readlink(str(mirror_md)) == "CLAUDE.md"
 
 
 # ─── Provider's own filename = source case (Claude) ──────────────────────
@@ -146,22 +146,22 @@ def test_empty_filename_returns_self_no_op(tmp_path):
 # ─── Filesystem fallback parity with AGENTS.md ────────────────────────────
 
 
-def test_aider_md_falls_back_to_copy_when_symlink_unsupported(
+def test_other_cli_md_falls_back_to_copy_when_symlink_unsupported(
         tmp_path, monkeypatch):
     """Cross-FS / FAT-style — symlink raises → copy fallback. Same
     parity as the existing AGENTS.md test in test_ctx_init.py."""
-    _seed_claude_md(tmp_path, content="copy-fallback aider content")
+    _seed_claude_md(tmp_path, content="copy-fallback mirror content")
 
     def _fake_symlink(target, dest, *args, **kwargs):
         raise OSError("symlinks not supported here")
 
     monkeypatch.setattr(os, "symlink", _fake_symlink)
-    result = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result = ensure_context_file_alongside_claude(tmp_path, "OTHER_CLI.md")
     assert result == "copy"
-    aider_md = tmp_path / "AIDER.md"
-    assert aider_md.is_file()
-    assert not aider_md.is_symlink()
-    assert "copy-fallback aider content" in aider_md.read_text()
+    mirror_md = tmp_path / "OTHER_CLI.md"
+    assert mirror_md.is_file()
+    assert not mirror_md.is_symlink()
+    assert "copy-fallback mirror content" in mirror_md.read_text()
 
 
 def test_broken_symlink_repair_path_handles_unlink_failure(
@@ -170,17 +170,17 @@ def test_broken_symlink_repair_path_handles_unlink_failure(
     permission-locked file), the helper returns 'failed' rather than
     blowing up the whole ctx wizard."""
     _seed_claude_md(tmp_path)
-    aider_md = tmp_path / "AIDER.md"
-    aider_md.symlink_to("STALE.md")
+    mirror_md = tmp_path / "OTHER_CLI.md"
+    mirror_md.symlink_to("STALE.md")
 
     def _explode(*a, **kw):
         raise OSError("locked")
 
     monkeypatch.setattr(os, "unlink", _explode)
-    result = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result = ensure_context_file_alongside_claude(tmp_path, "OTHER_CLI.md")
     assert result == "failed"
     # Stale link still in place (we couldn't clear it)
-    assert os.readlink(str(aider_md)) == "STALE.md"
+    assert os.readlink(str(mirror_md)) == "STALE.md"
 
 
 # ─── Registry-driven dispatcher: ensure_context_files_for_all_providers ──
@@ -190,22 +190,21 @@ def test_dispatcher_creates_one_link_per_provider_with_context_file(tmp_path):
     """Walk the provider registry — every provider that declares
     capabilities.context_file gets its mirror created. With the
     bundled defaults Claude=CLAUDE.md (self), Copilot=AGENTS.md,
-    Aider=AIDER.md → expect AGENTS.md + AIDER.md materialize."""
+    Codex=AGENTS.md → one shared AGENTS.md materializes, reported once
+    with the first write's result ('symlink', not a second 'exists')."""
     _seed_claude_md(tmp_path, content="# all-providers context")
 
     results = ensure_context_files_for_all_providers(tmp_path)
 
+    assert set(results) == {"CLAUDE.md", "AGENTS.md"}, results
     # Claude's CLAUDE.md → 'self' (no mirror created)
     assert results.get("CLAUDE.md") == "self"
-    # Copilot's AGENTS.md → fresh symlink
+    # Copilot's + Codex's AGENTS.md → fresh symlink
     assert results.get("AGENTS.md") == "symlink"
     assert (tmp_path / "AGENTS.md").is_symlink()
-    # Aider's AIDER.md → fresh symlink
-    assert results.get("AIDER.md") == "symlink"
-    assert (tmp_path / "AIDER.md").is_symlink()
-    # Both mirrors resolve to the same source
     assert "all-providers context" in (tmp_path / "AGENTS.md").read_text()
-    assert "all-providers context" in (tmp_path / "AIDER.md").read_text()
+    # Wycofany aider nie zostawia już AIDER.md
+    assert not os.path.lexists(tmp_path / "AIDER.md")
 
 
 def test_dispatcher_idempotent_on_second_run(tmp_path):
@@ -230,11 +229,9 @@ def test_dispatcher_no_source_when_claude_md_missing(tmp_path):
     knows nothing was mirrored."""
     results = ensure_context_files_for_all_providers(tmp_path)
     assert results.get("AGENTS.md") == "no_source"
-    assert results.get("AIDER.md") == "no_source"
     assert results.get("CLAUDE.md") == "self"
     # No files created
     assert not (tmp_path / "AGENTS.md").exists()
-    assert not (tmp_path / "AIDER.md").exists()
 
 
 def test_dispatcher_skips_providers_without_context_file(tmp_path):

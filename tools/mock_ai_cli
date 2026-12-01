@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mock AI CLI — provider-agnostic scripted state machine for E2E tests.
 
-Replaces a real AI CLI binary (claude/copilot/aider) during testing.
+Replaces a real AI CLI binary (claude/copilot/codex) during testing.
 Reads scenario JSON from MOCK_AI_CLI_SCENARIO env var or first CLI arg.
 Loops on stdin: matches each line against scenario rules and writes
 scripted response to stdout. Logs every event to MOCK_AI_CLI_LOG.

@@ -29,9 +29,11 @@ Three decision branches:
   (b) Cancel during pipx — install.sh isn't running pipx today
       (pipx not in install.sh per #106 finding), so this branch
       is N/A. Pinned in test for documentation.
-  (c) Cancel during ollama curl — `curl … | sh` is wrapped in
-      `if`, so SIGTERM kills curl, the `if` fails, install.sh
-      `warn`s and continues (doesn't trigger ERR rollback).
+  (c) Cancel during an optional AI CLI npm install (Codex) — the
+      `npm install` is wrapped in `if`, so SIGTERM kills npm, the
+      `if` fails, install.sh `warn`s and continues (doesn't trigger
+      ERR rollback). (Formerly the Ollama curl|sh path — removed
+      together with the Aider provider.)
 
 Manual VM smoke (trigger wizard, on progress page send SIGTERM
 via xdotool) is documented in tests/manual/README.md.
@@ -161,21 +163,27 @@ def test_progress_to_summary_transition_fires_on_cancel_too():
     transition fires unconditionally (so cancelled users see the
     summary)."""
     src = WIZARD.read_text()
+    # Summary index follows the PAGES tuple (it moved from 4 to 5 when
+    # the uninstall_confirm page was inserted) — read it from source.
+    pages_m = re.search(r"PAGES = \(([^)]*)\)", src)
+    assert pages_m, "PAGES tuple not found in installer_wizard.py"
+    pages = re.findall(r'"(\w+)"', pages_m.group(1))
+    show_summary = f"_show_page({pages.index('summary')})"
     on_done_idx = src.find("def _on_install_done")
     next_def = src.find("\n    def ", on_done_idx + 1)
     body = src[on_done_idx:next_def]
-    # Should reach _show_page(4) regardless of _cancelled
-    assert "_show_page(4)" in body
+    # Should reach the summary page regardless of _cancelled
+    assert show_summary in body
     # And the wrapping `if not self._cancelled:` should be gone
     # (or at least the show_page must NOT be inside it)
-    show_idx = body.find("_show_page(4)")
+    show_idx = body.find(show_summary)
     preceding = body[:show_idx]
-    # Last 'if' keyword before show_page(4) should NOT gate on _cancelled
+    # Last 'if' keyword before the summary call should NOT gate on _cancelled
     last_if = preceding.rfind("if ")
     if last_if > 0:
         if_to_show = preceding[last_if:]
         assert "not self._cancelled" not in if_to_show, (
-            f"_show_page(4) still gated by `if not self._cancelled`: "
+            f"{show_summary} still gated by `if not self._cancelled`: "
             f"{if_to_show[:200]!r}"
         )
 
@@ -271,37 +279,29 @@ def test_install_sh_does_not_invoke_pipx_anywhere():
     )
 
 
-# ─── (c) Cancel during ollama curl: graceful warn, no rollback ──────────
+# ─── (c) Cancel during Codex npm install: graceful warn, no rollback ─────
 
 
-def test_ollama_curl_pipe_sh_handled_in_if_block():
-    """`curl ollama.com/install.sh | sh` is inside `if`. SIGTERM
-    kills curl, the `if` fails (curl exits non-zero), install.sh
-    `warn`s and continues. NO ERR rollback fires for ollama.
+def test_codex_npm_install_handled_in_if_block():
+    """`npm install -g @openai/codex` is the condition of an `if`.
+    SIGTERM kills npm, the `if` fails, install.sh `warn`s and
+    continues. NO ERR rollback fires for the optional AI CLI.
 
-    Pin: cancel during ollama curl leaves the rest of the install
-    in 'partial' state (BT files installed, but ollama missing)."""
+    Pin: cancel during the Codex install leaves the rest of the
+    install in 'partial' state (BT files installed, codex missing)."""
     src = INSTALL_SH.read_text()
-    curl_idx = src.find("curl -fsSL https://ollama.com/install.sh")
-    assert curl_idx > 0
-    # Walk backwards to find `if` keyword
-    preceding = src[max(0, curl_idx - 300):curl_idx]
-    assert "if " in preceding, (
-        "ollama curl not in `if` block — SIGTERM during ollama "
-        "would now fatally fail the install"
-    )
+    idx = src.find("if npm install -g @openai/codex --quiet \\")
+    assert idx > 0, "codex npm install is no longer an `if` condition"
 
 
-def test_ollama_install_failure_warns_only():
-    """Verify ollama failure path uses `warn` (yellow ⚠), not
-    `fail` (red ✗) — same contract pinned by #106 disk_full
-    tests. Cancel during ollama is logically equivalent to ENOSPC
-    during ollama: install.sh continues."""
+def test_codex_install_failure_warns_only():
+    """Codex failure path uses `warn` (yellow ⚠), not `fail` (red ✗)
+    — same contract pinned by #106 disk_full tests."""
     src = INSTALL_SH.read_text()
-    ollama_idx = src.find("Ollama install failed")
-    assert ollama_idx > 0
-    line_start = src.rfind("\n", 0, ollama_idx) + 1
-    line_end = src.find("\n", ollama_idx)
+    idx = src.find("Codex CLI install failed")
+    assert idx > 0
+    line_start = src.rfind("\n", 0, idx) + 1
+    line_end = src.find("\n", idx)
     line = src[line_start:line_end]
     assert "warn" in line.lower()
 

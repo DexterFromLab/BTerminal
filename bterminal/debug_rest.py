@@ -94,7 +94,7 @@ def record_feed(label: str, payload: bytes, tab_idx: int = -1) -> None:
     """Record outgoing bytes to AI CLI subprocess. No-op when debug REST off.
 
     `label` identifies the call site:
-      - "intro_prompt" — initial prompt fed to spawn'd Claude/Aider/etc.
+      - "intro_prompt" — initial prompt fed to spawn'd Claude/Copilot/Codex.
       - "auto_trigger" — task auto-trigger [AUTO-TRIGGER] message
       - "rules_inject" — periodic rules re-injection block
       - "ctx_refresh" — ctx refresh follow-up message
@@ -348,6 +348,12 @@ def _route_tabs(h: BTerminalDebugHandler) -> None:
                 # parse emoji prefix from title (which is gone after
                 # the SVG-pixbuf migration).
                 entry["provider"] = tab.ai_config.get("provider", "claude")
+                # R63 (ZAD-036): tryb uruchomienia zakładki widoczny dla
+                # testów i narzędzi — bez parsowania etykiety.
+                from bterminal import docker_runtime
+                entry["run_mode"] = docker_runtime.run_mode(tab.ai_config)
+                entry["docker_container"] = getattr(tab, "_docker_container", None)
+                entry["tab_docker_class"] = tab.get_style_context().has_class("tab-docker")
             elif getattr(tab, "session", None):
                 entry["type"] = "ssh"
                 entry["session_name"] = tab.session.get("name")
@@ -359,6 +365,46 @@ def _route_tabs(h: BTerminalDebugHandler) -> None:
         return out
 
     h._send_json(200, {"tabs": _via_glib_idle(_gather)})
+
+
+def _route_get_tab_text(h: BTerminalDebugHandler, idx: str) -> None:
+    """GET /api/tabs/{idx}/text — widoczna treść terminala.
+
+    R63 (ZAD-036): test komponentowy musi sprawdzić, że wyjście procesu
+    (w kontenerze albo natywnie) faktycznie dotarło do zakładki, a nie
+    tylko że proces wystartował.
+    """
+    app = h.server.app
+    TerminalTab = _terminal_tab_class()
+    idx_int = int(idx)
+
+    def _read():
+        if idx_int < 0 or idx_int >= app.notebook.get_n_pages():
+            return None
+        tab = app.notebook.get_nth_page(idx_int)
+        if not isinstance(tab, TerminalTab):
+            return None
+        try:
+            text = tab.terminal.get_text_format(Vte_Format_TEXT())
+        except Exception:
+            text = None
+        if isinstance(text, (list, tuple)):
+            text = text[0]
+        return text or ""
+
+    text = _via_glib_idle(_read)
+    if text is None:
+        h._send_error(404, f"tab {idx} not found")
+        return
+    h._send_json(200, {"idx": idx_int, "text": text})
+
+
+def Vte_Format_TEXT():
+    """Vte.Format.TEXT bez importu GTK na poziomie modułu."""
+    import gi
+    gi.require_version("Vte", "2.91")
+    from gi.repository import Vte
+    return Vte.Format.TEXT
 
 
 def _route_plugins(h: BTerminalDebugHandler) -> None:
@@ -699,6 +745,9 @@ def _route_post_tab_close(h: BTerminalDebugHandler, idx: str) -> None:
         tab = _resolve_tab(app, idx_int)
         if tab is None:
             return ("not_found", None)
+        if type(tab).__name__ == "CommsView":      # Comms view page (2026-09)
+            app.close_tab(tab)
+            return ("ok", None)
         if not isinstance(tab, TerminalTab):
             return ("not_terminal", None)
         if getattr(tab, "_task_project", None) and not force:
@@ -874,6 +923,22 @@ def _route_post_tab_key(h: BTerminalDebugHandler, idx: str) -> None:
     h._send_json(200, {"ok": True, "key": key})
 
 
+def _route_post_comms_view(h: BTerminalDebugHandler) -> None:
+    """POST /api/comms/view {login?} — open/focus the Comms conversation view
+    (2026-09). Returns the notebook page index of the view."""
+    body = h._read_json_body()
+    if body is None:
+        return
+    login = body.get("login") or None
+    app = h.server.app
+
+    def _open():
+        view = app.open_comms_view(login)
+        return app.notebook.page_num(view)
+    idx = _via_glib_idle(_open)
+    h._send_json(200, {"ok": True, "idx": idx})
+
+
 def _route_post_sidebar_show(h: BTerminalDebugHandler) -> None:
     """Switch the sidebar's active stack child by name. Lets tests
     deterministically open Memory/Plugins/etc. without hunting for the
@@ -1046,7 +1111,7 @@ def _route_session_add_ai(h: BTerminalDebugHandler) -> None:
     # #113: parity with sidebar.py's UI flow — when the user adds an AI
     # session through Add ▼ → Claude Code → OK, sidebar.py:701 runs
     # _run_ctx_wizard_if_needed which materializes CLAUDE.md and the
-    # per-provider mirrors (AGENTS.md, AIDER.md). REST callers (test
+    # per-provider mirrors (AGENTS.md). REST callers (test
     # fixtures, automation) deserve the same on-disk scaffolding.
     # Headless: skip the GUI wizard, write the default template +
     # mirror via bootstrap_provider_context_files.
@@ -1359,6 +1424,7 @@ def _start_debug_rest_server(app, token: str) -> BTerminalDebugServer:
         (r"/api/sidecars/(?P<name>[\w.-]+)/health", _route_get_sidecar_health),
         (r"/api/tabs/(?P<idx>\d+)/plugins", _route_get_tab_plugins),
         (r"/api/tabs/(?P<idx>\d+)/intro_prompt", _route_get_tab_intro_prompt),
+        (r"/api/tabs/(?P<idx>\d+)/text", _route_get_tab_text),
         (r"/api/window/screenshot", _route_window_screenshot),
         (r"/api/window/state", _route_window_state),
         (r"/api/sessions", _route_sessions_list),
@@ -1383,6 +1449,7 @@ def _start_debug_rest_server(app, token: str) -> BTerminalDebugServer:
         (r"/api/tabs/(?P<idx>\d+)/force_idle", _route_post_tab_force_idle),
         (r"/api/window/toggle_sidebar", _route_post_toggle_sidebar),
         (r"/api/window/sidebar/show", _route_post_sidebar_show),
+        (r"/api/comms/view", _route_post_comms_view),
         (r"/api/window/toggle_git_panel", _route_post_toggle_git_panel),
         (r"/api/quit", _route_post_quit),
         (r"/api/sessions/ssh", _route_session_add_ssh),

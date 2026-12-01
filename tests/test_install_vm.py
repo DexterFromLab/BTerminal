@@ -58,10 +58,9 @@ def test_install_vm_script_unknown_flag_exits_nonzero():
 @pytest.mark.parametrize("mode_label", [
     "[A] install.sh --no-sudo",
     "[B] install.sh --headless --selected meld",
-    "[C] install.sh --headless --selected llama",
 ])
 def test_install_vm_announces_each_mode(mode_label):
-    """Each of the 3 modes prints a recognizable banner."""
+    """Each of the 2 modes prints a recognizable banner."""
     text = SCRIPT.read_text()
     assert mode_label in text, f"mode banner missing: {mode_label!r}"
 
@@ -261,3 +260,11 @@ def test_install_vm_real_run_passes():
         f"--- stdout ---\n{result.stdout[-3000:]}\n"
         f"--- stderr ---\n{result.stderr[-1500:]}"
     )
+
+
+def test_install_vm_has_no_ollama_mode():
+    """Mode C (`--selected llama`, Ollama via curl|sh) was removed
+    together with the Aider provider."""
+    text = SCRIPT.read_text()
+    assert "--selected llama" not in text
+    assert 'MODES="a,b"' in text

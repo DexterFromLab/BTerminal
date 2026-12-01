@@ -71,7 +71,7 @@ _cfg._OPTIONS = {
     "show_files_panel": True, "show_skills_panel": True,
     "show_memory_panel": True, "show_recent_panel": True,
     "tab_position": "top", "max_idle_seconds": 10800,
-    "providers_disabled": [], "ollama_models_visible": [],
+    "providers_disabled": [],
 }
 
 from bterminal.ui.dialogs.options import OptionsDialog

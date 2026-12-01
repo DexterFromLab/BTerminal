@@ -1,8 +1,8 @@
 """E2E regression tests for OptionsDialog (#154).
 
-Covers tasks #151 (Ollama daemon Start/Stop UI), #152 (ScrolledWindow
-+ screen-cap), #153 (collapse-shrink floor). Headless via Xvfb +
-cairo widget.draw() — no ssh, no real X server, no xdotool. Each
+Covers tasks #152 (ScrolledWindow + screen-cap), #153 (collapse-shrink
+floor); #151 (Ollama daemon Start/Stop UI) usunięte razem z Ollamą.
+Headless via Xvfb + cairo widget.draw() — no ssh, no real X server, no xdotool. Each
 test exercises a real GTK widget tree and asserts on:
 
   - widget hierarchy (correct nodes present after expander mutations)
@@ -60,7 +60,7 @@ _cfg._OPTIONS = {
     "show_files_panel": True, "show_skills_panel": True,
     "show_memory_panel": True, "show_recent_panel": True,
     "tab_position": "top", "max_idle_seconds": 10800,
-    "providers_disabled": [], "ollama_models_visible": [],
+    "providers_disabled": [],
 }
 
 from bterminal.ui.dialogs.options import OptionsDialog
@@ -158,15 +158,15 @@ step("expand_providers",
      lambda: expanders[0].set_expanded(True),
      "02-providers-expanded.png")
 
-# (c) expand Local Models too (now both expanded)
-step("expand_local_models",
+# (c) expand Comms too (now both expanded)
+step("expand_comms",
      lambda: expanders[1].set_expanded(True),
      "03-both-expanded.png")
 
-# (d) collapse AI Providers, Local Models still expanded
+# (d) collapse AI Providers, Comms still expanded
 step("collapse_providers",
      lambda: expanders[0].set_expanded(False),
-     "04-providers-collapsed-localmodels-still-up.png")
+     "04-providers-collapsed-comms-still-up.png")
 
 # (e) collapse both
 step("collapse_both",
@@ -214,9 +214,11 @@ def driver_result(tmp_path_factory):
 # ── Assertions ──────────────────────────────────────────────────────────────
 
 
-def test_e2e_dialog_built_with_two_expanders_and_buttons(driver_result):
-    """Hierarchy: AI Providers + Local Models expanders + Save+Cancel."""
-    assert driver_result["expanders_total"] == 2
+def test_e2e_dialog_built_with_four_expanders_and_buttons(driver_result):
+    """Hierarchy: AI Providers + Comms (2026-09) + Sterowanie zdalne
+    (R65 / ZAD-041) + Ceny modeli (C2, 2026-12) expanders + Save+Cancel.
+    Local Models usunięte razem z Ollamą (2026-12)."""
+    assert driver_result["expanders_total"] == 4
     assert driver_result["scrolled_windows"] >= 1
     baseline = driver_result["steps"][0]
     assert baseline["save_visible"]
@@ -252,16 +254,16 @@ def test_e2e_save_cancel_visible_in_every_step(driver_result):
 def test_e2e_both_expanders_present_after_full_collapse_cycle(driver_result):
     """#153: after expand→collapse cycle, both expanders still in tree."""
     final = driver_result["steps"][-1]  # collapse_both
-    assert final["expanders_visible"] == 2, (
+    assert final["expanders_visible"] == 4, (  # providers + comms + zdalne + ceny
         f"Expanders disappeared after collapse: {final}"
     )
 
 
-def test_e2e_local_models_visible_after_collapsing_providers(driver_result):
-    """#153 specific: collapsing AI Providers does NOT hide Local Models."""
+def test_e2e_comms_visible_after_collapsing_providers(driver_result):
+    """#153 specific: collapsing AI Providers does NOT hide Comms."""
     step = next(s for s in driver_result["steps"]
                 if s["name"] == "collapse_providers")
-    assert step["expanders_visible"] == 2
+    assert step["expanders_visible"] == 4  # providers + comms + zdalne + ceny
     assert step["save_visible"] and step["cancel_visible"]
 
 
@@ -276,7 +278,7 @@ def test_e2e_scrollbar_appears_when_both_expanded(driver_result):
     """#152 acceptance: when both sections expanded, vadjustment shows
     overflow → vertical scrollbar would render in real X session."""
     step = next(s for s in driver_result["steps"]
-                if s["name"] == "expand_local_models")
+                if s["name"] == "expand_comms")
     assert step.get("scrollable", False), (
         f"both-expanded did not produce scrollable content: {step}"
     )
@@ -288,7 +290,7 @@ def test_e2e_screenshots_persisted_to_smoke_logs(driver_result):
         "01-baseline-collapsed.png",
         "02-providers-expanded.png",
         "03-both-expanded.png",
-        "04-providers-collapsed-localmodels-still-up.png",
+        "04-providers-collapsed-comms-still-up.png",
         "05-both-collapsed.png",
     ]
     for fname in expected:

@@ -1,0 +1,362 @@
+#!/usr/bin/env python3
+"""btctl — zdalne sterowanie zakładkami BTerminala w sieci lokalnej (R65 / ZAD-041).
+
+Po co: gdy nikogo nie ma przy maszynie, a zakładka agenta się wysypała albo
+`claude` czeka na zalogowanie, operator z innej maszyny w LAN może zobaczyć
+stan, wyciągnąć link logowania, wpisać kod i zrestartować sesję.
+
+    btctl -H bt1 tabs                      zakładki ze stanem
+    btctl -H bt1 sessions                  sesje z ai_sessions.json
+    btctl -H bt1 open "Programista"        otwórz sesję po nazwie
+    btctl -H bt1 close 3 [--kill]          zamknij zakładkę
+    btctl -H bt1 restart 3                 zamknij i otwórz tę samą sesję
+    btctl -H bt1 text 3 --lines 80         ostatnie linie ekranu
+    btctl -H bt1 send 3 "tekst" [--no-enter] [--enter-delay 250]
+    btctl -H bt1 agents                    zakładki agentów: login → numer, stan
+    btctl -H bt1 work koordynator "tekst"  POLECENIE ROBOCZE po loginie: restart martwej zakładki,
+                                           wpis, Enter osobno, sprawdzenie na ekranie, ponowny Enter
+    btctl -H bt1 restart-agent tester      restart zakładki agenta po loginie (czeka na wiersz polecenia)
+    btctl -H bt1 login-url 3               adres logowania z ekranu
+
+Hosty: ~/.config/bterminal/btctl.json
+    {"bt1": {"url": "http://192.168.0.67:7790",
+             "token_file": "~/.config/bterminal/remote_bt1"}}
+`-H` przyjmuje też pełny adres. Hasło: z `token_file`, ze zmiennej
+`BTCTL_TOKEN` albo z pola `token` w konfiguracji.
+
+Kody wyjścia: 0 ok, 1 odmowa albo błąd serwera, 2 błąd użycia.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+CONFIG_FILE = os.path.expanduser("~/.config/bterminal/btctl.json")
+DEFAULT_PORT = 7790
+TIMEOUT = 30.0
+
+
+def die(message: str, code: int = 2) -> "NoReturn":     # noqa: F821
+    print(f"btctl: {message}", file=sys.stderr)
+    raise SystemExit(code)
+
+
+def load_hosts() -> dict:
+    try:
+        with open(CONFIG_FILE, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as exc:
+        die(f"nie mogę odczytać {CONFIG_FILE}: {exc}")
+    return data if isinstance(data, dict) else {}
+
+
+def resolve_host(name: str) -> tuple[str, str]:
+    """(adres bazowy, hasło) dla nazwy z konfiguracji albo pełnego URL."""
+    hosts = load_hosts()
+    entry = hosts.get(name)
+    if entry is None and "://" not in name:
+        known = ", ".join(sorted(hosts)) or "brak wpisów"
+        die(f"nie znam hosta „{name}” (w {CONFIG_FILE}: {known})")
+    if entry is None:
+        entry = {"url": name}
+    url = str(entry.get("url") or name).rstrip("/")
+    if "://" not in url:
+        url = f"http://{url}:{DEFAULT_PORT}"
+    token = os.environ.get("BTCTL_TOKEN") or str(entry.get("token") or "")
+    if not token and entry.get("token_file"):
+        path = os.path.expanduser(str(entry["token_file"]))
+        try:
+            with open(path, encoding="utf-8") as fh:
+                token = fh.read().strip()
+        except OSError as exc:
+            die(f"nie mogę odczytać hasła z {path}: {exc}")
+    if not token:
+        die("brak hasła: ustaw BTCTL_TOKEN albo token_file w konfiguracji")
+    return url, token
+
+
+class HttpFail(Exception):
+    def __init__(self, code: int, detail: str):
+        super().__init__(f"{code}: {detail}")
+        self.code, self.detail = code, detail
+
+
+def call_raw(base: str, token: str, method: str, path: str, body: dict | None = None) -> dict:
+    """Jak `call`, ale błąd HTTP zgłasza wyjątkiem `HttpFail` zamiast kończyć program."""
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    req = urllib.request.Request(
+        base + path, data=data, method=method,
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            raw = resp.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as exc:
+        raw = exc.read()
+        try:
+            detail = json.loads(raw).get("detail") or json.loads(raw).get("error") or raw.decode()
+        except ValueError:
+            detail = raw.decode(errors="replace")
+        raise HttpFail(exc.code, str(detail)) from None
+    except (urllib.error.URLError, OSError) as exc:
+        die(f"nie mogę połączyć się z {base}: {exc}", code=1)
+
+
+def call(base: str, token: str, method: str, path: str, body: dict | None = None) -> dict:
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    req = urllib.request.Request(
+        base + path, data=data, method=method,
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            raw = resp.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as exc:
+        raw = exc.read()
+        try:
+            detail = json.loads(raw).get("detail") or json.loads(raw).get("error") or raw.decode()
+        except ValueError:
+            detail = raw.decode(errors="replace")
+        die(f"{exc.code}: {detail}", code=1)
+    except (urllib.error.URLError, OSError) as exc:
+        die(f"nie mogę połączyć się z {base}: {exc}", code=1)
+
+
+# ── praca agenta po loginie (ZAD-111) ───────────────────────────────────────
+
+PROMPT_MARK = "❯"
+
+
+def _prompt_holds(screen: str, text: str, probe: int = 24) -> bool:
+    """Kopia `remote_control.prompt_holds` — btctl działa bez pakietu bterminal."""
+    if not screen or not text:
+        return False
+    idx = screen.rfind(PROMPT_MARK)
+    if idx < 0:
+        return False
+    tail = " ".join(screen[idx + 1:].split())
+    head = " ".join(text.split())[:probe]
+    return bool(head) and head in tail
+
+
+def _tab_of(base: str, token: str, login: str) -> dict | None:
+    for t in call(base, token, "GET", "/api/tabs").get("tabs", []):
+        if t.get("agent_login") == login:
+            return t
+    return None
+
+
+def work(base: str, token: str, login: str, text: str, restart_if_dead: bool = True,
+         verify: bool = True, enter_delay_ms: int = 250, sleep=time.sleep) -> dict:
+    """Polecenie robocze po loginie. Serwer z trasą `/api/agents/<login>/work` robi wszystko sam;
+    starszy serwer (404 na trasie) obsługujemy po stronie klienta: numer z `/api/tabs`, wpis bez
+    Entera, Enter osobno po chwili, sprawdzenie ekranu i ponowny Enter."""
+    try:
+        return call_raw(base, token, "POST", f"/api/agents/{urllib.parse.quote(login, safe='')}/work",
+                        {"text": text, "restart_if_dead": restart_if_dead, "verify": verify,
+                         "enter_delay_ms": enter_delay_ms})
+    except HttpFail as exc:
+        if exc.code != 404 or "ścieżki" not in exc.detail:
+            die(f"{exc.code}: {exc.detail}", code=1)
+    tab = _tab_of(base, token, login)
+    if tab is None:
+        die(f"404: nie ma otwartej zakładki agenta „{login}”", code=1)
+    idx = int(tab["idx"])
+    restarted = False
+    if not tab.get("child_alive", True) or tab.get("state") == "exited":
+        if not restart_if_dead:
+            die(f"409: zakładka „{login}” ma zakończony proces", code=1)
+        res = call(base, token, "POST", f"/api/tabs/{idx}/restart", {})
+        idx = int(res["idx"])
+        restarted = True
+        for _ in range(90):
+            screen = call(base, token, "GET", f"/api/tabs/{idx}/text?lines=40").get("text", "")
+            if PROMPT_MARK in screen:
+                break
+            sleep(1.0)
+    call(base, token, "POST", f"/api/tabs/{idx}/input", {"text": text, "enter": False})
+    sleep(max(0.05, enter_delay_ms / 1000.0))
+    call(base, token, "POST", f"/api/tabs/{idx}/input", {"text": "", "enter": True})
+    delivered, retried = None, False
+    if verify:
+        sleep(1.5)
+        screen = call(base, token, "GET", f"/api/tabs/{idx}/text?lines=40").get("text", "")
+        if _prompt_holds(screen, text):
+            call(base, token, "POST", f"/api/tabs/{idx}/input", {"text": "", "enter": True})
+            retried = True
+            sleep(1.0)
+            screen = call(base, token, "GET", f"/api/tabs/{idx}/text?lines=40").get("text", "")
+        delivered = not _prompt_holds(screen, text)
+    return {"login": login, "idx": idx, "state_before": tab.get("state"), "restarted": restarted,
+            "written": len(text.encode("utf-8")), "delivered": delivered, "enter_retried": retried,
+            "fallback": True}
+
+
+def restart_agent(base: str, token: str, login: str, sleep=time.sleep) -> dict:
+    try:
+        return call_raw(base, token, "POST", f"/api/agents/{urllib.parse.quote(login, safe='')}/restart", {})
+    except HttpFail as exc:
+        if exc.code != 404 or "ścieżki" not in exc.detail:
+            die(f"{exc.code}: {exc.detail}", code=1)
+    tab = _tab_of(base, token, login)
+    if tab is None:
+        die(f"404: nie ma otwartej zakładki agenta „{login}”", code=1)
+    res = call(base, token, "POST", f"/api/tabs/{int(tab['idx'])}/restart", {})
+    ready = False
+    for _ in range(90):
+        if PROMPT_MARK in call(base, token, "GET", f"/api/tabs/{res['idx']}/text?lines=40").get("text", ""):
+            ready = True
+            break
+        sleep(1.0)
+    return {"login": login, "idx": res["idx"], "restarted_from": res["restarted_from"], "prompt_ready": ready,
+            "fallback": True}
+
+
+def print_agents(payload: dict) -> None:
+    for t in payload.get("tabs", []):
+        if t.get("agent_login"):
+            print(f"{t['agent_login']:<14} zakładka {t['idx']:<3} {STATE_LABEL.get(t.get('state'), t.get('state'))}")
+
+
+# ── formatowanie dla człowieka ──────────────────────────────────────────────
+
+STATE_LABEL = {
+    "working": "pracuje", "idle": "czeka", "exited": "proces zakończony",
+    "awaiting_login": "CZEKA NA LOGOWANIE",
+}
+
+
+def print_tabs(payload: dict) -> None:
+    tabs = payload.get("tabs") or []
+    if not tabs:
+        print("brak zakładek")
+        return
+    print(f"{'nr':>3}  {'sesja':<22} {'tryb':<7} {'stan':<18} agent")
+    for t in tabs:
+        state = STATE_LABEL.get(t.get("state"), t.get("state") or "?")
+        age = t.get("last_output_at")
+        age_s = f" ({int(age)} s temu)" if age else ""
+        print(f"{t['idx']:>3}  {str(t.get('session') or t.get('title') or '')[:22]:<22} "
+              f"{str(t.get('run_mode') or ''):<7} {state:<18} "
+              f"{t.get('agent_login') or '-'}{age_s}")
+
+
+def print_sessions(payload: dict) -> None:
+    sessions = payload.get("sessions") or []
+    if not sessions:
+        print("brak sesji w ai_sessions.json")
+        return
+    print(f"{'sesja':<24} {'provider':<10} {'tryb':<7} {'agent':<14} otwarta")
+    for s in sessions:
+        open_idx = s.get("open_idx")
+        print(f"{str(s.get('name') or '')[:24]:<24} {str(s.get('provider') or ''):<10} "
+              f"{str(s.get('run_mode') or ''):<7} {str(s.get('agent_login') or '-'):<14} "
+              f"{'zakładka ' + str(open_idx) if open_idx is not None else 'nie'}")
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="btctl", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("-H", "--host", required=True, help="nazwa z btctl.json albo pełny URL")
+    ap.add_argument("--json", action="store_true", help="surowa odpowiedź serwera")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("tabs", help="lista zakładek")
+    sub.add_parser("sessions", help="lista sesji")
+    p_open = sub.add_parser("open", help="otwórz sesję po nazwie")
+    p_open.add_argument("name")
+    p_open.add_argument("--force", action="store_true", help="otwórz mimo już otwartej zakładki")
+    p_close = sub.add_parser("close", help="zamknij zakładkę")
+    p_close.add_argument("idx", type=int)
+    p_close.add_argument("--kill", action="store_true", help="ubij proces, gdy nie zamyka się sam")
+    p_restart = sub.add_parser("restart", help="zamknij i otwórz tę samą sesję")
+    p_restart.add_argument("idx", type=int)
+    p_text = sub.add_parser("text", help="ostatnie linie ekranu")
+    p_text.add_argument("idx", type=int)
+    p_text.add_argument("--lines", type=int, default=200)
+    p_send = sub.add_parser("send", help="wpisz tekst do zakładki")
+    p_send.add_argument("idx", type=int)
+    p_send.add_argument("text")
+    p_send.add_argument("--no-enter", action="store_true", help="bez zatwierdzenia enterem")
+    p_send.add_argument("--enter-delay", type=int, default=250, help="ms między wpisem a Enterem")
+    sub.add_parser("agents", help="zakładki agentów po loginie")
+    p_work = sub.add_parser("work", help="polecenie robocze dla agenta po loginie")
+    p_work.add_argument("login")
+    p_work.add_argument("text")
+    p_work.add_argument("--no-restart", action="store_true", help="nie restartuj martwej zakładki")
+    p_work.add_argument("--no-verify", action="store_true", help="bez sprawdzenia ekranu po Enterze")
+    p_work.add_argument("--enter-delay", type=int, default=250, help="ms między wpisem a Enterem")
+    p_ra = sub.add_parser("restart-agent", help="restart zakładki agenta po loginie")
+    p_ra.add_argument("login")
+    p_login = sub.add_parser("login-url", help="adres logowania z ekranu")
+    p_login.add_argument("idx", type=int)
+
+    args = ap.parse_args(argv)
+    base, token = resolve_host(args.host)
+
+    if args.cmd == "tabs":
+        res = call(base, token, "GET", "/api/tabs")
+        return _out(res, args.json, print_tabs)
+    if args.cmd == "sessions":
+        res = call(base, token, "GET", "/api/sessions")
+        return _out(res, args.json, print_sessions)
+    if args.cmd == "open":
+        res = call(base, token, "POST",
+                   f"/api/sessions/{urllib.parse.quote(args.name, safe='')}/open",
+                   {"force": args.force})
+        return _out(res, args.json, lambda r: print(f"otwarta zakładka {r['idx']}: {r['session']}"))
+    if args.cmd == "close":
+        res = call(base, token, "POST", f"/api/tabs/{args.idx}/close", {"kill": args.kill})
+        return _out(res, args.json, lambda r: print(f"zamknięta zakładka {r['idx']}"))
+    if args.cmd == "restart":
+        res = call(base, token, "POST", f"/api/tabs/{args.idx}/restart", {})
+        return _out(res, args.json,
+                    lambda r: print(f"restart: zakładka {r['restarted_from']} → {r['idx']}"))
+    if args.cmd == "text":
+        res = call(base, token, "GET", f"/api/tabs/{args.idx}/text?lines={args.lines}")
+        return _out(res, args.json, lambda r: print(r.get("text", "")))
+    if args.cmd == "send":
+        res = call(base, token, "POST", f"/api/tabs/{args.idx}/input",
+                   {"text": args.text, "enter": not args.no_enter, "enter_delay_ms": args.enter_delay})
+        return _out(res, args.json,
+                    lambda r: print(f"wpisane {r['written']} bajtów do zakładki {r['idx']}"))
+    if args.cmd == "agents":
+        res = call(base, token, "GET", "/api/tabs")
+        return _out(res, args.json, print_agents)
+    if args.cmd == "work":
+        res = work(base, token, args.login, args.text, restart_if_dead=not args.no_restart,
+                   verify=not args.no_verify, enter_delay_ms=args.enter_delay)
+        return _out(res, args.json, lambda r: print(
+            f"{r['login']}: zakładka {r['idx']}, {r['written']} bajtów, "
+            + ("dostarczone" if r.get("delivered") else "NIEZATWIERDZONE — sprawdź ekran" if r.get("delivered") is False else "bez weryfikacji")
+            + (", po restarcie" if r.get("restarted") else "") + (", Enter ponowiony" if r.get("enter_retried") else "")))
+    if args.cmd == "restart-agent":
+        res = restart_agent(base, token, args.login)
+        return _out(res, args.json, lambda r: print(
+            f"{r['login']}: restart {r['restarted_from']} → {r['idx']}, wiersz polecenia: {'jest' if r.get('prompt_ready') else 'BRAK'}"))
+    if args.cmd == "login-url":
+        res = call(base, token, "GET", f"/api/tabs/{args.idx}/login-url")
+        return _out(res, args.json, lambda r: print(r["url"]))
+    return 2
+
+
+def _out(res: dict, as_json: bool, printer) -> int:
+    if as_json:
+        print(json.dumps(res, ensure_ascii=False, indent=1))
+    else:
+        printer(res)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

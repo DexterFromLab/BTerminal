@@ -22,7 +22,7 @@ def test_script_passes_bash_syntax_check():
 
 def test_script_tests_all_3_providers():
     src = SCRIPT.read_text()
-    for prov in ("claude", "copilot", "aider"):
+    for prov in ("claude", "copilot", "codex"):
         assert f"_test_provider {prov}" in src, f"missing: {prov}"
 
 
@@ -61,14 +61,14 @@ def test_script_screenshots_each_step():
         assert tag in src, f"missing tag pattern: {tag}"
 
 
-def test_script_handles_missing_aider_via_mock():
-    """Pin: aider binary may be missing on VM (task #77 reinstall pending).
+def test_script_handles_missing_codex_via_mock():
+    """Pin: codex binary may be missing on VM (task #77 reinstall pending).
     Script must symlink mock_ai_cli for spawn smoke instead of skipping."""
     src = SCRIPT.read_text()
     assert "mock_ai_cli" in src
-    assert "AIDER_SYMLINK_CREATED" in src
+    assert "CODEX_SYMLINK_CREATED" in src
     # Cleanup must remove the symlink so the VM stays clean
-    assert "rm -f" in src and "aider" in src
+    assert "rm -f" in src and "codex" in src
 
 
 def test_script_asserts_no_fatal_log_markers():
@@ -93,7 +93,7 @@ def test_script_creates_saved_sessions_for_each_provider():
     assert '"/api/sessions/ai"' in src
     assert 'SESSION_NAMES[claude]' in src
     assert 'SESSION_NAMES[copilot]' in src
-    assert 'SESSION_NAMES[aider]' in src
+    assert 'SESSION_NAMES[codex]' in src
 
 
 def test_script_cleanup_removes_saved_sessions():
@@ -104,4 +104,4 @@ def test_script_cleanup_removes_saved_sessions():
     assert "trap" in src and "EXIT" in src
     assert "/delete" in src
     # cleanup loop in trap
-    assert "for prov in claude copilot aider" in src
+    assert "for prov in claude copilot codex" in src

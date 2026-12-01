@@ -14,6 +14,7 @@ import os
 import shutil
 import sqlite3
 import subprocess
+import sys
 import threading
 from datetime import datetime
 from pathlib import Path
@@ -23,6 +24,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango
 
+from bterminal.i18n import _
 from bterminal.config import (
     CATPPUCCIN,
     CTX_DB,
@@ -31,6 +33,7 @@ from bterminal.config import (
     show_info_dialog,
 )
 from bterminal.ctx.dialogs import _CtxEntryDialog, _CtxProjectDialog
+from bterminal.ctx.helpers import safe_image_path
 from bterminal.ctx.import_export import _CtxExportDialog, _CtxImportDialog
 from bterminal.ui.sidebar import _restore_expanded, _save_expanded
 
@@ -123,42 +126,42 @@ class CtxManagerPanel(Gtk.Box):
         btn_box = Gtk.Box(spacing=4)
         btn_box.set_border_width(6)
 
-        btn_add = Gtk.MenuButton(label="Add \u25be")
+        btn_add = Gtk.MenuButton(label=_("Add \u25be"))
         btn_add.get_style_context().add_class("sidebar-btn")
         add_menu = Gtk.Menu()
-        item_proj = Gtk.MenuItem(label="New Project")
+        item_proj = Gtk.MenuItem(label=_("New Project"))
         item_proj.connect("activate", lambda _: self._on_add_project())
         add_menu.append(item_proj)
-        item_entry = Gtk.MenuItem(label="New Entry")
+        item_entry = Gtk.MenuItem(label=_("New Entry"))
         item_entry.connect("activate", lambda _: self._on_add_entry())
         add_menu.append(item_entry)
-        item_img = Gtk.MenuItem(label="Add Image")
+        item_img = Gtk.MenuItem(label=_("Add Image"))
         item_img.connect("activate", lambda _: self._on_add_image())
         add_menu.append(item_img)
         add_menu.show_all()
         btn_add.set_popup(add_menu)
 
-        btn_edit = Gtk.Button(label="Edit")
+        btn_edit = Gtk.Button(label=_("Edit"))
         btn_edit.get_style_context().add_class("sidebar-btn")
         btn_edit.connect("clicked", lambda _: self._on_edit())
 
-        btn_del = Gtk.Button(label="Delete")
+        btn_del = Gtk.Button(label=_("Delete"))
         btn_del.get_style_context().add_class("sidebar-btn")
         btn_del.connect("clicked", lambda _: self._on_delete())
 
         btn_refresh = Gtk.Button(label="\u21bb")
         btn_refresh.get_style_context().add_class("sidebar-btn")
-        btn_refresh.set_tooltip_text("Refresh")
+        btn_refresh.set_tooltip_text(_("Refresh"))
         btn_refresh.connect("clicked", lambda _: self.refresh())
 
         btn_more = Gtk.MenuButton(label="\u22ee")
         btn_more.get_style_context().add_class("sidebar-btn")
-        btn_more.set_tooltip_text("More actions")
+        btn_more.set_tooltip_text(_("More actions"))
         more_menu = Gtk.Menu()
-        item_export = Gtk.MenuItem(label="Export\u2026")
+        item_export = Gtk.MenuItem(label=_("Export\u2026"))
         item_export.connect("activate", lambda _: self._on_export())
         more_menu.append(item_export)
-        item_import = Gtk.MenuItem(label="Import\u2026")
+        item_import = Gtk.MenuItem(label=_("Import\u2026"))
         item_import.connect("activate", lambda _: self._on_import())
         more_menu.append(item_import)
         more_menu.show_all()
@@ -266,7 +269,7 @@ class CtxManagerPanel(Gtk.Box):
         if shared:
             shared_iter = self.store.append(None, [
                 "\U0001f517",
-                "Shared",
+                _("Shared"),
                 "__shared__",
                 "",
                 CATPPUCCIN["peach"],
@@ -324,9 +327,9 @@ class CtxManagerPanel(Gtk.Box):
         db.row_factory = sqlite3.Row
 
         if project == "__shared__":
-            self.detail_header.set_markup("<b>\U0001f517 Shared</b>")
+            self.detail_header.set_markup(_("<b>\U0001f517 Shared</b>"))
             self.detail_view.get_buffer().set_text(
-                "Shared context entries available to all projects."
+                _("Shared context entries available to all projects.")
             )
             db.close()
             return
@@ -346,18 +349,18 @@ class CtxManagerPanel(Gtk.Box):
         if proj["description"]:
             lines.append(proj["description"])
         if proj["work_dir"]:
-            lines.append(f"Dir: {proj['work_dir']}")
+            lines.append(_("Dir: {path}").format(path=proj['work_dir']))
 
         count = db.execute(
             "SELECT COUNT(*) FROM contexts WHERE project = ?", (project,)
         ).fetchone()[0]
-        lines.append(f"Entries: {count}")
+        lines.append(_("Entries: {n}").format(n=count))
 
         img_count = db.execute(
             "SELECT COUNT(*) FROM images WHERE project = ?", (project,)
         ).fetchone()[0]
         if img_count:
-            lines.append(f"Images: {img_count}")
+            lines.append(_("Images: {n}").format(n=img_count))
 
         # Last summary
         summary = db.execute(
@@ -367,7 +370,7 @@ class CtxManagerPanel(Gtk.Box):
         ).fetchone()
         if summary:
             lines.append(
-                f"\n\u2500\u2500 Last summary ({summary['created_at'][:10]}) \u2500\u2500"
+                "\n── " + _("Last summary ({date})").format(date=summary['created_at'][:10]) + " ──"
             )
             lines.append(summary["summary"])
 
@@ -377,7 +380,7 @@ class CtxManagerPanel(Gtk.Box):
             if cs_dir and os.path.basename(cs_dir) == project:
                 prompt = cs.get("prompt", "")
                 if prompt:
-                    lines.append("\n\u2500\u2500 Introductory prompt \u2500\u2500")
+                    lines.append("\n── " + _("Introductory prompt") + " ──")
                     lines.append(prompt)
                 break
 
@@ -411,7 +414,7 @@ class CtxManagerPanel(Gtk.Box):
         )
         path = os.path.join(CTX_IMAGES_DIR, project, filename)
         if not os.path.exists(path):
-            self.detail_view.get_buffer().set_text("Image file not found.")
+            self.detail_view.get_buffer().set_text(_("Image file not found."))
             self.detail_stack.set_visible_child_name("text")
             return
         try:
@@ -427,7 +430,7 @@ class CtxManagerPanel(Gtk.Box):
             self.detail_image.set_from_pixbuf(pixbuf)
             self.detail_stack.set_visible_child_name("image")
         except Exception:
-            self.detail_view.get_buffer().set_text("Failed to load image.")
+            self.detail_view.get_buffer().set_text(_("Failed to load image."))
             self.detail_stack.set_visible_child_name("text")
 
     def _on_row_activated(self, tree, path, column):
@@ -448,15 +451,15 @@ class CtxManagerPanel(Gtk.Box):
 
         menu = Gtk.Menu()
         if rtype == "project":
-            item_add = Gtk.MenuItem(label="Add Entry")
+            item_add = Gtk.MenuItem(label=_("Add Entry"))
             item_add.connect("activate", lambda _: self._on_add_entry())
             menu.append(item_add)
 
-            item_add_img = Gtk.MenuItem(label="Add Image")
+            item_add_img = Gtk.MenuItem(label=_("Add Image"))
             item_add_img.connect("activate", lambda _: self._on_add_image())
             menu.append(item_add_img)
 
-            item_paste_img = Gtk.MenuItem(label="Paste Image from Clipboard")
+            item_paste_img = Gtk.MenuItem(label=_("Paste Image from Clipboard"))
             item_paste_img.set_sensitive(_clipboard_has_image_or_path())
             item_paste_img.connect(
                 "activate", lambda _, p=project: self._on_paste_image(p)
@@ -465,27 +468,27 @@ class CtxManagerPanel(Gtk.Box):
 
             menu.append(Gtk.SeparatorMenuItem())
 
-            item_edit = Gtk.MenuItem(label="Edit Project")
+            item_edit = Gtk.MenuItem(label=_("Edit Project"))
             item_edit.connect("activate", lambda _: self._on_edit())
             menu.append(item_edit)
 
             menu.append(Gtk.SeparatorMenuItem())
 
-            item_del = Gtk.MenuItem(label="Delete Project")
+            item_del = Gtk.MenuItem(label=_("Delete Project"))
             item_del.connect("activate", lambda _: self._on_delete())
             menu.append(item_del)
         elif rtype == "image":
-            item_del = Gtk.MenuItem(label="Delete Image")
+            item_del = Gtk.MenuItem(label=_("Delete Image"))
             item_del.connect(
                 "activate", lambda _, p=project, f=key: self._delete_image(p, f)
             )
             menu.append(item_del)
         elif rtype in ("entry", "shared_entry"):
-            item_edit = Gtk.MenuItem(label="Edit Entry")
+            item_edit = Gtk.MenuItem(label=_("Edit Entry"))
             item_edit.connect("activate", lambda _: self._on_edit())
             menu.append(item_edit)
 
-            item_del = Gtk.MenuItem(label="Delete Entry")
+            item_del = Gtk.MenuItem(label=_("Delete Entry"))
             item_del.connect("activate", lambda _: self._on_delete())
             menu.append(item_del)
 
@@ -494,7 +497,7 @@ class CtxManagerPanel(Gtk.Box):
         return True
 
     def _on_add_project(self):
-        dlg = _CtxProjectDialog(self.app, "New Project")
+        dlg = _CtxProjectDialog(self.app, _("New Project"))
         if dlg.run() == Gtk.ResponseType.OK:
             name, desc, work_dir = dlg.get_data()
             if name and desc:
@@ -506,10 +509,10 @@ class CtxManagerPanel(Gtk.Box):
         dlg.destroy()
 
     def _on_add_entry(self):
-        project, _, _ = self._get_selected_info()
+        project, _key, _rtype = self._get_selected_info()
         if not project or project == "__shared__":
             return
-        dlg = _CtxEntryDialog(self.app, f"Add entry to {project}")
+        dlg = _CtxEntryDialog(self.app, _("Add entry to {project}").format(project=project))
         if dlg.run() == Gtk.ResponseType.OK:
             key, value = dlg.get_data()
             if key:
@@ -571,7 +574,7 @@ class CtxManagerPanel(Gtk.Box):
         db.close()
         if not row:
             return
-        dlg = _CtxEntryDialog(self.app, f"Edit: {key}", key, row[0])
+        dlg = _CtxEntryDialog(self.app, _("Edit: {key}").format(key=key), key, row[0])
         if dlg.run() == Gtk.ResponseType.OK:
             new_key, value = dlg.get_data()
             if new_key:
@@ -597,7 +600,7 @@ class CtxManagerPanel(Gtk.Box):
         db.close()
         if not row:
             return
-        dlg = _CtxEntryDialog(self.app, f"Edit shared: {key}", key, row[0])
+        dlg = _CtxEntryDialog(self.app, _("Edit shared: {key}").format(key=key), key, row[0])
         if dlg.run() == Gtk.ResponseType.OK:
             new_key, value = dlg.get_data()
             if new_key:
@@ -631,7 +634,7 @@ class CtxManagerPanel(Gtk.Box):
             modal=True,
             message_type=Gtk.MessageType.QUESTION,
             buttons=Gtk.ButtonsType.YES_NO,
-            text=f'Delete entry "{key}" from {project}?',
+            text=_('Delete entry "{key}" from {project}?').format(key=key, project=project),
         )
         if dlg.run() == Gtk.ResponseType.YES:
             if project == "__shared__":
@@ -653,7 +656,7 @@ class CtxManagerPanel(Gtk.Box):
             modal=True,
             message_type=Gtk.MessageType.QUESTION,
             buttons=Gtk.ButtonsType.YES_NO,
-            text=f'Delete project "{project}" and all its entries?',
+            text=_('Delete project "{project}" and all its entries?').format(project=project),
         )
         if dlg.run() == Gtk.ResponseType.YES:
             subprocess.run(
@@ -665,17 +668,17 @@ class CtxManagerPanel(Gtk.Box):
 
     def _on_add_image(self):
         """Add image from file chooser to selected project."""
-        project, _, _ = self._get_selected_info()
+        project, _key, _rtype = self._get_selected_info()
         if not project or project == "__shared__":
             return
         dlg = Gtk.FileChooserDialog(
-            title=f"Add image to {project}",
+            title=_("Add image to {project}").format(project=project),
             parent=self.app,
             action=Gtk.FileChooserAction.OPEN,
         )
         dlg.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            Gtk.STOCK_OPEN, Gtk.ResponseType.OK,
+            _("Cancel"), Gtk.ResponseType.CANCEL,
+            _("Open"), Gtk.ResponseType.OK,
         )
         filt = Gtk.FileFilter()
         filt.set_name("Images")
@@ -696,7 +699,7 @@ class CtxManagerPanel(Gtk.Box):
     def _on_paste_image(self, project=None):
         """Paste image (bitmap or file path) from clipboard to a project."""
         if not project:
-            project, _, _ = self._get_selected_info()
+            project, _key, _rtype = self._get_selected_info()
         if not project or project == "__shared__":
             return
         pixbuf, file_path = _clipboard_get_image_or_path()
@@ -712,7 +715,7 @@ class CtxManagerPanel(Gtk.Box):
             modal=True,
             message_type=Gtk.MessageType.QUESTION,
             buttons=Gtk.ButtonsType.YES_NO,
-            text=f"Delete image from {project}?",
+            text=_("Delete image from {project}?").format(project=project),
         )
         if dlg.run() == Gtk.ResponseType.YES:
             _delete_ctx_image(project, filename)
@@ -754,13 +757,13 @@ class CtxManagerPanel(Gtk.Box):
             data = dlg.get_export_data()
             if data:
                 save_dlg = Gtk.FileChooserDialog(
-                    title="Save export file",
+                    title=_("Save export file"),
                     parent=self.app,
                     action=Gtk.FileChooserAction.SAVE,
                 )
                 save_dlg.add_buttons(
-                    Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-                    Gtk.STOCK_SAVE, Gtk.ResponseType.OK,
+                    _("Cancel"), Gtk.ResponseType.CANCEL,
+                    _("Save"), Gtk.ResponseType.OK,
                 )
                 save_dlg.set_do_overwrite_confirmation(True)
                 save_dlg.set_current_name("ctx_export.json")
@@ -779,7 +782,7 @@ class CtxManagerPanel(Gtk.Box):
                             modal=True,
                             message_type=Gtk.MessageType.ERROR,
                             buttons=Gtk.ButtonsType.OK,
-                            text=f"Failed to save: {e}",
+                            text=_("Failed to save: {error}").format(error=e),
                         )
                         err.run()
                         err.destroy()
@@ -860,11 +863,14 @@ class CtxManagerPanel(Gtk.Box):
             img_data = img.get("data")
             if not img_data:
                 continue
-            project = img["project"]
-            proj_dir = os.path.join(CTX_IMAGES_DIR, project)
-            os.makedirs(proj_dir, exist_ok=True)
-            filename = img["filename"]
-            dest = os.path.join(proj_dir, filename)
+            project = img.get("project")
+            filename = img.get("filename")
+            dest = safe_image_path(CTX_IMAGES_DIR, project, filename)
+            if dest is None:
+                print(f"[bterminal] WARN: ctx import: skipped image with unsafe "
+                      f"path {project!r}/{filename!r}", file=sys.stderr)
+                continue
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
             if not overwrite and os.path.exists(dest):
                 continue
             with open(dest, "wb") as f:

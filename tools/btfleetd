@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""btfleetd — usługa floty na maszynie bez GTK (Wieża Floty F6, ZAD-065).
+
+  btfleetd            pętla: co `interval` s heartbeat, stan pożądany, fazy zmiany, start/stop sesji w tmux
+  btfleetd --once     jeden obrót (diagnostyka)
+  btfleetd --status   co widzi: hub, sesje z konfiguracji, które działają w tmux
+
+Konfiguracja: ~/.config/bterminal/fleetd.json (albo wpisy z ai_sessions.json z tożsamością agenta).
+Jednostka systemd (użytkownik agent): docs/fleetd.md.
+"""
+import sys
+from pathlib import Path
+
+_HERE = Path(__file__).resolve().parent
+for _cand in (_HERE.parent, _HERE):
+    if (_cand / "bterminal" / "fleet" / "daemon.py").is_file():
+        sys.path.insert(0, str(_cand))
+        break
+from bterminal.fleet import daemon  # noqa: E402
+
+
+def main(argv):
+    if argv and argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    url, interval, sessions = daemon.load_sessions()
+    if not url:
+        sys.stderr.write("btfleetd: brak adresu hubu (fleetd.json `url` albo BTERMINAL_COMMS_URL)\n")
+        return 2
+    if not sessions:
+        sys.stderr.write("btfleetd: brak sesji agentów (fleetd.json `sessions` albo ai_sessions.json z agent_identity)\n")
+        return 2
+    d = daemon.Daemon(url, sessions)
+    if argv and argv[0] == "--status":
+        print(f"hub: {url}")
+        for s in sessions:
+            print(f"  {s['login']:<14} {s.get('project_dir', '')}  tmux={'działa' if d.running(s['login']) else 'brak'}")
+        return 0
+    d.loop(interval=interval, once=(bool(argv) and argv[0] == "--once"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

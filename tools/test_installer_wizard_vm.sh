@@ -22,9 +22,8 @@
 #
 # Usage:
 #   ./tools/test_installer_wizard_vm.sh                  — full E2E
-#   ./tools/test_installer_wizard_vm.sh --skip-llama     — skip ollama opt-in
 #   ./tools/test_installer_wizard_vm.sh --no-postflight  — don't run final
-#                                                          ollama / aider
+#                                                          layout / AI CLI
 #                                                          binary checks
 #
 # Pre-reqs:
@@ -38,7 +37,6 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VM_HOST="${VM_HOST:-vm-test}"
 VM_PATH="${VM_PATH:-/home/michal/BTerminal}"
 LOG_DIR="$REPO_ROOT/smoke-logs/wizard-vm"
-SKIP_LLAMA=false
 DO_POSTFLIGHT=true
 
 # Wizard-side log markers we grep for to know we've landed on a page.
@@ -52,7 +50,6 @@ PAGE_HEADERS=(
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --skip-llama)    SKIP_LLAMA=true;     shift ;;
         --no-postflight) DO_POSTFLIGHT=false; shift ;;
         --help|-h)       sed -n '4,35p' "$0"; exit 0 ;;
         *)               echo "Unknown: $1"; exit 2 ;;
@@ -130,7 +127,6 @@ vm_run() {
 
 echo "=== installer wizard E2E ($(date -u +%FT%TZ)) ==="
 echo "VM: $VM_HOST  Path: $VM_PATH  Logs: $LOG_DIR"
-echo "Llama: $([[ $SKIP_LLAMA == true ]] && echo skip || echo include)"
 echo ""
 
 if ! ssh -o ConnectTimeout=5 -o BatchMode=yes "$VM_HOST" \
@@ -262,13 +258,12 @@ fi
 
 # ─── Phase 5: page 3 → 4 (tick checkboxes + Next) ──────────────────────────
 
-echo "[5] Page 3 → 4: tick meld$([[ $SKIP_LLAMA == false ]] && echo ' + llama'), Next..."
-# Picks page — Tab into the checkboxes group, Space on first 1-2,
-# then Tab back to Next + Return.
+echo "[5] Page 3 → 4: tick meld, Next..."
+# Picks page — Tab into the checkboxes group, Space on the first one,
+# then Tab back to Next + Return. (The trailing Ollama opt-in checkbox
+# was removed with the Aider provider — if the page doesn't advance,
+# the Tab count below is the first thing to re-check on the VM.)
 PICKS_KEYSTROKES="Tab space Tab Tab Tab Return"
-if [[ "$SKIP_LLAMA" == false ]]; then
-    PICKS_KEYSTROKES="Tab space Tab space Tab Tab Tab Return"
-fi
 vm_run "page3-keys" "
     DISPLAY=:99 xdotool search --sync --name 'BTerminal Installer' \\
         windowactivate --sync key --delay 80 $PICKS_KEYSTROKES
@@ -341,7 +336,7 @@ fi
 # ─── Phase 8: post-install verifications ───────────────────────────────────
 
 if [[ "$DO_POSTFLIGHT" == true ]]; then
-    echo "[8] Post-install: BT layout + ollama + aider..."
+    echo "[8] Post-install: BT layout + AI CLIs..."
 
     if vm_run "post-bt" "
         test -f ~/.local/share/bterminal/bterminal/__init__.py \\
@@ -352,31 +347,14 @@ if [[ "$DO_POSTFLIGHT" == true ]]; then
         step_fail "phase 8: BT install layout missing" "—"
     fi
 
-    if [[ "$SKIP_LLAMA" == false ]]; then
-        # Ollama was opted in on page 3. If install.sh's --selected llama
-        # path completed, the daemon should be reachable.
-        if vm_run "post-ollama-bin" "command -v ollama" > /dev/null 2>&1; then
-            step_pass "phase 8: ollama binary on \$PATH"
-        else
-            step_fail "phase 8: ollama not installed (despite picking llama)" "—"
-        fi
-        if vm_run "post-ollama-api" \
-                "curl -fs -o /dev/null -m 3 http://localhost:11434/api/tags" \
-                > /dev/null 2>&1; then
-            step_pass "phase 8: ollama daemon serving on :11434"
-        else
-            step_pass "phase 8: ollama API not reachable (daemon may need 'ollama serve')"
-            # Soft-PASS: the wizard installs the binary, but VM may
-            # not have a D-Bus user session to systemctl-start the
-            # daemon. Documented in tests/manual/README.md.
-        fi
-    fi
-
-    if vm_run "post-aider" "test -x ~/.local/bin/aider \\
-            || command -v aider" > /dev/null 2>&1; then
-        step_pass "phase 8: aider binary present (provider dependency)"
+    # Codex CLI (npm @openai/codex) — Codex provider's find_binary walks
+    # ~/.npm-global/bin/codex and the ~/.local/bin/codex symlink.
+    if vm_run "post-codex" "test -x ~/.local/bin/codex \\
+            || test -x ~/.npm-global/bin/codex \\
+            || command -v codex" > /dev/null 2>&1; then
+        step_pass "phase 8: codex binary present (provider dependency)"
     else
-        step_fail "phase 8: aider missing — Aider provider will fail to spawn" "—"
+        step_fail "phase 8: codex missing — Codex provider will fail to spawn" "—"
     fi
 fi
 

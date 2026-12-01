@@ -1,5 +1,6 @@
 """E2E test for BUG#7 — Options dialog vertical overflow without
-visible scrollbar after expanding AI providers + Local Models.
+visible scrollbar after expanding AI providers + a second section
+(originally Local Models; since 2026-12, with Ollama removed, Comms).
 
 User report (manual QA, 2026-05-10): "po rozwinięciu AI providers
 + Local Models zawartość nie mieści się w oknie. Trudno żeby się
@@ -75,7 +76,7 @@ _cfg._OPTIONS = {
     "show_files_panel": True, "show_skills_panel": True,
     "show_memory_panel": True, "show_recent_panel": True,
     "tab_position": "top", "max_idle_seconds": 10800,
-    "providers_disabled": [], "ollama_models_visible": [],
+    "providers_disabled": [],
 }
 
 from bterminal.ui.dialogs.options import OptionsDialog
@@ -113,8 +114,32 @@ scrolls = walk(dlg, Gtk.ScrolledWindow)
 outer = scrolls[0]
 
 
+def settle(max_s=4.0, quiet_s=0.5):
+    """Pump until the geometry stops changing. GTK relayouts on the next
+    frame-clock tick, so a fixed number of non-blocking iterations (no
+    wall-clock time passing) can sample the pre-expand layout — which made
+    the overflow numbers depend on machine speed."""
+    import time
+    ctx = GLib.MainContext.default()
+    vadj = outer.get_vadjustment()
+    start = last_change = time.monotonic()
+    last = None
+    while time.monotonic() - start < max_s:
+        while ctx.iteration(False):
+            pass
+        cur = (vadj.get_upper(), vadj.get_page_size(),
+               dlg.get_allocation().height)
+        now = time.monotonic()
+        if cur != last:
+            last, last_change = cur, now
+        elif now - last_change >= quiet_s:
+            break
+        time.sleep(0.01)
+
+
 def snapshot_state(label):
     pump(60)
+    settle()
     al = dlg.get_allocation()
     sw_al = outer.get_allocation()
     vadj = outer.get_vadjustment()
@@ -148,8 +173,12 @@ states.append(snapshot_state("collapsed"))
 expanders[0].set_expanded(True)
 states.append(snapshot_state("ai_expanded"))
 
-# Expand Local Models too
-expanders[1].set_expanded(True)
+# Expand every other section too. With Local Models (Ollama) removed in
+# 2026-12, AI Providers + Comms alone fit in a 1920x944 dialog, so the
+# overflow scenario this test pins needs all sections open (Comms +
+# Sterowanie zdalne). The state keeps its historic name.
+for exp in expanders[1:]:
+    exp.set_expanded(True)
 states.append(snapshot_state("both_expanded"))
 
 # Screen workarea — needed for "dialog must not exceed screen height"

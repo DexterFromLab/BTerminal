@@ -10,7 +10,7 @@
 #   (b) Tools → Errata             → "BTerminal errata" dialog opens
 #   (c) Tools → Diagnostics        → "BTerminal — Diagnostics" dialog
 #                                    opens AND text contains claude /
-#                                    copilot / aider rows
+#                                    copilot / codex rows
 #   (d) Tools → Install deps       → "BTerminal Installer" wizard window
 #                                    opens (NOT an error dialog)
 #
@@ -199,7 +199,7 @@ if _xwait_window "Diagnostics|BTerminal — Diagnostics" 5; then
     active=$(_xwindow_active_name)
     _test_pass "Diagnostics dialog opened (window='$active')"
 
-    # Verify the dialog body mentions claude/copilot/aider via screenshot
+    # Verify the dialog body mentions claude/copilot/codex via screenshot
     # (the dialog is a Gtk.TextView; its text is rendered into the
     # screenshot frame already grabbed by live monitor). For the content
     # assertion we compare against the BTerminal log /tmp/bt-e2e.log
@@ -212,7 +212,7 @@ if _xwait_window "Diagnostics|BTerminal — Diagnostics" 5; then
     # Best effort content probe: check if VM's BT log has "[SUMMARY]"
     # block which mirrors the Diagnostics dialog content. Diagnostics
     # ALSO calls the same audit codepath via subprocess.
-    if _vm "grep -q 'claude\|copilot\|aider' /tmp/bt-e2e.log 2>/dev/null"; then
+    if _vm "grep -q 'claude\|copilot\|codex' /tmp/bt-e2e.log 2>/dev/null"; then
         _test_pass "Diagnostics content references AI providers"
     else
         # Fallback: pin the dialog opened — content-level pin is

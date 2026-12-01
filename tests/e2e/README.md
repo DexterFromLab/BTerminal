@@ -2,7 +2,7 @@
 
 Tests in this dir use the **vte_capture** fixture + **mock_ai_cli** to
 exercise full BTerminal flows end-to-end without requiring a real AI
-CLI binary (claude/copilot/aider).
+CLI binary (claude/copilot/codex).
 
 ## Foundation
 

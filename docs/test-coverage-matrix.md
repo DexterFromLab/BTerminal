@@ -271,6 +271,14 @@ diff infra (Etap B). Currently żadnych nie testujemy GUI-side.
 | R52 consult CLI | ❌ | — | brak testów tools/consult |
 | R53 memory_wizard CLI | ❌ | — | brak testów tools/memory_wizard |
 | R54 claude_log CLI | ❌ | — | brak testów tools/claude_log |
+| R55 per-tab sidebar binding | ⚠️ | test_per_tab_plugins | — |
+| R56 Comms identity per sesja | ✅ | test_comms_identity, test_spawn_ai_cli::test_env_exports_*, test_comms_component | dialog sesji: bez pin testu AT-SPI |
+| R57 Comms hub (serwer) | ✅ | test_comms_db (35), test_comms_server (18), test_comms_component::test_hub_starts_inside_bterminal | — |
+| R58 Comms onboarding + notifier | ✅ | test_comms_identity::test_build_*, test_comms_component (intro + comms_notify + session end) | multi-host: tools/comms_e2e_scenario.py (bt2→bt1) |
+| R59 Comms grupy/ACL/widoczność | ✅ | test_comms_db::test_*acl*, test_comms_server::test_acl_enforced_over_http | — |
+| R60 btmsg CLI | ✅ | tests/e2e/test_cli_tools_smoke.py::test_btmsg_* | — |
+| R61 Comms widok operatora | ✅ | test_comms_db (events/notified/mute), test_comms_server (events long-poll), test_comms_component::test_comms_view_* | pin AT-SPI widoku: zrzuty smoke-logs/comms-e2e/21-25 |
+| R62 Comms kanały nazwane/wątki/wake | ✅ | test_comms_db::test_named_channel_*, test_wake_summary_*, test_zad_thread_*; test_comms_server::test_channels_post_read_thread_over_http, test_admin_named_channel_crud_post_and_zad_thread | scenariusz 3-VM na #zadania: do wykonania |
 
 ---
 
@@ -540,7 +548,7 @@ leaf = post-state weryfikowany screenshotem + REST asercjami + log markerami.
     ├─ → Run as ▸ (submenu)  → spawn tab w/ provider override
     │   ├─ Claude                                         ✗ #161
     │   ├─ Copilot                                        ✗ #161
-    │   └─ Aider                                          ✗ #161
+    │   └─ Codex                                          ✗ #161
     ├─ → Edit ctx              → ctx CLI subprocess     ~ #160
     ├─ → Open with ▸ (submenu) → meld / vscode / etc.   ✗ #160
     └─ → Move to folder ▸      → folder selector        ✗ #160
@@ -561,7 +569,7 @@ leaf = post-state weryfikowany screenshotem + REST asercjami + log markerami.
 ```
 ⊡ AISessionDialog (entry: File → New Claude Code, Sidebar → Add → Claude Code,
                    Sidebar → Run as)
-├─ provider radio buttons (claude / copilot / aider)
+├─ provider radio buttons (claude / copilot / codex)
 ├─ name entry — pin: must be unique (#108 BUG — open)
 ├─ folder entry
 ├─ project dir entry
@@ -578,7 +586,7 @@ leaf = post-state weryfikowany screenshotem + REST asercjami + log markerami.
 ├─ AI integration (toggles, language)
 ├─ Panels visibility (5x toggle)
 ├─ Expander: AI Providers (lazy-built)                  ✓ #154
-├─ Expander: Local Models (Ollama)                      ✓ #154 (Start/Stop/Refresh)
+├─ Expander: Comms                                     ~
 └─ → Cancel / Save                                       ✓ #154
 
 ⊡ InstallerWizard (entry: install.sh GTK auto-spawn, Tools → Install deps)

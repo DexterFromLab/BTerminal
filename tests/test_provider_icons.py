@@ -276,3 +276,56 @@ def test_sidebar_ai_session_falls_back_to_emoji_when_icon_path_missing(
     )
 
     sidebar.destroy()
+
+
+def _sidebar_row(sidebar, name):
+    from bterminal.ui.sidebar import COL_ID, COL_TOOLTIP
+    found = []
+
+    def collect(model, path, it):
+        if model.get_value(it, 1) == name:
+            found.append({
+                "icon": model.get_value(it, COL_ICON),
+                "pixbuf": model.get_value(it, COL_PIXBUF),
+                "tooltip": model.get_value(it, COL_TOOLTIP),
+                "id": model.get_value(it, COL_ID),
+            })
+    sidebar.store.foreach(collect)
+    assert found, f"row {name!r} missing from sidebar tree"
+    return found[0]
+
+
+def test_sidebar_removed_provider_session_shows_warning_not_claude():
+    """A saved aider session (provider removed 2026-12) must not render
+    as a Claude session: no Claude logo/emoji, tooltip tells the user
+    what to do — same text the tab prints when opened."""
+    from bterminal.providers import removed_provider_message
+    app = _stub_app(ai_sessions=[
+        {"id": "old", "name": "OldAider", "provider": "aider",
+         "project_dir": "/tmp/x",
+         "provider_options": {"model": "ollama_chat/qwen2.5-coder:7b"}},
+    ])
+    sidebar = SessionSidebar(app)
+    row = _sidebar_row(sidebar, "OldAider")
+    assert row["icon"] == "⚠"
+    assert row["pixbuf"] is None
+    assert row["tooltip"] == removed_provider_message("aider")
+    assert "Claude Code" not in row["tooltip"].split("(")[0]
+    # Same activation prefix as other AI rows, so double-click still
+    # reaches spawn_ai_cli, which prints the notice in the tab.
+    assert row["id"] == "claude:old"
+    sidebar.destroy()
+
+
+def test_sidebar_unknown_future_provider_still_falls_back_to_default():
+    """Forward-compat entries (provider name this BT doesn't know and
+    that was never removed) keep the old fallback rendering."""
+    app = _stub_app(ai_sessions=[
+        {"id": "f", "name": "FutureCli", "provider": "some-future-cli",
+         "project_dir": "/tmp/x"},
+    ])
+    sidebar = SessionSidebar(app)
+    row = _sidebar_row(sidebar, "FutureCli")
+    assert row["icon"] != "⚠"
+    assert row["tooltip"].startswith("Claude Code")
+    sidebar.destroy()

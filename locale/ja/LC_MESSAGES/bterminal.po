@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  bterminal\n"
 "Report-Msgid-Bugs-To: bartoszczarnota1@gmail.com\n"
-"POT-Creation-Date: 2026-05-16 10:31+0200\n"
+"POT-Creation-Date: 2026-09-02 17:25+0200\n"
 "PO-Revision-Date: 2026-05-05 13:39+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -83,8 +83,8 @@ msgstr "アップデートを確認中"
 msgid "Connecting to server... ({seconds}s)"
 msgstr "サーバーに接続中…({seconds}秒)"
 
-#: bterminal/updater.py:131 bterminal/ui/dialogs/options.py:298
-#: bterminal/ui/dialogs/options.py:629 bterminal/ui/dialogs/options.py:809
+#: bterminal/updater.py:131 bterminal/ui/dialogs/options.py:311
+#: bterminal/ui/dialogs/options.py:642 bterminal/ui/dialogs/options.py:822
 msgid "Cancel"
 msgstr "キャンセル"
 
@@ -133,15 +133,36 @@ msgstr "BTerminal 更新履歴"
 msgid "No errata entries."
 msgstr "更新履歴はありません。"
 
-#: bterminal/updater.py:568
+#: bterminal/updater.py:618
+msgid "Local changes detected"
+msgstr "ローカルの変更を検出しました"
+
+#: bterminal/updater.py:621
+msgid ""
+"The repository has uncommitted local changes that would conflict with the "
+"update.\n"
+"\n"
+"Reset to the upstream version and discard ALL local changes (tracked and "
+"untracked)?\n"
+"\n"
+"This cannot be undone."
+msgstr ""
+"リポジトリにはコミットされていないローカルの変更があり、更新と競合します。\n"
+"\n"
+"アップストリームのバージョンにリセットし、すべてのローカル変更（追跡・未追"
+"跡）を破棄しますか？\n"
+"\n"
+"この操作は元に戻せません。"
+
+#: bterminal/updater.py:645
 msgid "BTerminal update"
 msgstr "BTerminal アップデート"
 
-#: bterminal/updater.py:577
+#: bterminal/updater.py:654
 msgid "Update in progress…"
 msgstr "アップデート中…"
 
-#: bterminal/updater.py:667
+#: bterminal/updater.py:750
 msgid ""
 "The new version of BTerminal could not be installed.\n"
 "\n"
@@ -152,7 +173,7 @@ msgstr ""
 "\n"
 "以前のバージョンが自動的に復元されました — BTerminal は通常通り動作します。"
 
-#: bterminal/updater.py:673
+#: bterminal/updater.py:756
 #, python-brace-format
 msgid ""
 "Installation failed and no previous version is available to restore.\n"
@@ -165,11 +186,28 @@ msgstr ""
 "詳細:\n"
 "{details}"
 
-#: bterminal/ui/terminal_tab.py:661
+#: bterminal/ui/comms_bar.py:37
+msgid "Comms: click to open this agent's conversation (Ctrl+Shift+M)"
+msgstr "Comms: クリックでこのエージェントの会話を開く (Ctrl+Shift+M)"
+
+
+#: bterminal/ui/comms_bar.py:77
+#, python-brace-format
+msgid "{n} new from {who}"
+msgstr "{who} から {n} 件の新着"
+
+
+#: bterminal/ui/comms_bar.py:80
+#, python-brace-format
+msgid "{n} on channel"
+msgstr "チャンネルに {n} 件"
+
+
+#: bterminal/ui/terminal_tab.py:696
 msgid "Brakuje modelu lokalnego dla aidera"
 msgstr "Aider用のローカルモデルが見つかりません"
 
-#: bterminal/ui/terminal_tab.py:663
+#: bterminal/ui/terminal_tab.py:698
 #, python-format
 msgid ""
 "Model '%s' nie jest pobrany w Ollamie. Aider wystartuje, ale przy pierwszym "
@@ -178,32 +216,32 @@ msgstr ""
 "モデル '%s' は Ollama にプルされていません。Aider は起動しますが、最初のプロ"
 "ンプトで litellm.NotFoundError を表示します。どうしますか?"
 
-#: bterminal/ui/terminal_tab.py:676
+#: bterminal/ui/terminal_tab.py:711
 msgid "Uruchom wizarda"
 msgstr "ウィザードを起動"
 
-#: bterminal/ui/terminal_tab.py:678
+#: bterminal/ui/terminal_tab.py:713
 msgid "Wybierz inny model"
 msgstr "別のモデルを選択"
 
-#: bterminal/ui/terminal_tab.py:679
+#: bterminal/ui/terminal_tab.py:714
 msgid "Pomiń (uruchom mimo to)"
 msgstr "スキップ(それでも実行)"
 
-#: bterminal/ui/terminal_tab.py:680 bterminal/ui/terminal_tab.py:708
+#: bterminal/ui/terminal_tab.py:715 bterminal/ui/terminal_tab.py:743
 #: bterminal/ui/dialogs/sudo_password.py:50
 msgid "Anuluj"
 msgstr "キャンセル"
 
-#: bterminal/ui/terminal_tab.py:702
+#: bterminal/ui/terminal_tab.py:737
 msgid "Wybierz model lokalny"
 msgstr "ローカルモデルを選択"
 
-#: bterminal/ui/terminal_tab.py:709 bterminal/ui/dialogs/sudo_password.py:51
+#: bterminal/ui/terminal_tab.py:744 bterminal/ui/dialogs/sudo_password.py:51
 msgid "OK"
 msgstr "OK"
 
-#: bterminal/ui/terminal_tab.py:717
+#: bterminal/ui/terminal_tab.py:752
 msgid "Dostępne modele Ollama:"
 msgstr "利用可能な Ollama モデル:"
 
@@ -211,6 +249,421 @@ msgstr "利用可能な Ollama モデル:"
 #, python-brace-format
 msgid "{app} Sessions"
 msgstr "{app} セッション"
+
+#: bterminal/ui/comms_view.py:54
+#, python-brace-format
+msgid "{n}s ago"
+msgstr "{n} 秒前"
+
+
+#: bterminal/ui/comms_view.py:56
+#, python-brace-format
+msgid "{n} min ago"
+msgstr "{n} 分前"
+
+
+#: bterminal/ui/comms_view.py:58
+#, python-brace-format
+msgid "{n} h ago"
+msgstr "{n} 時間前"
+
+
+#: bterminal/ui/comms_view.py:59
+#, python-brace-format
+msgid "{n} d ago"
+msgstr "{n} 日前"
+
+
+#: bterminal/ui/comms_view.py:115 bterminal/ui/comms_view.py:302
+msgid "live"
+msgstr "ライブ"
+
+
+#: bterminal/ui/comms_view.py:118 bterminal/ui/panels/comms.py:213
+#: bterminal/ui/panels/comms.py:351 bterminal/ui/panels/comms.py:484
+#: bterminal/ui/panels/comms.py:574 bterminal/ui/dialogs/options.py:447
+#: bterminal/ui/dialogs/options.py:535
+msgid "Refresh"
+msgstr "更新"
+
+#: bterminal/ui/comms_view.py:139
+msgid "search agent or text"
+msgstr "エージェントまたはテキストを検索"
+
+
+#: bterminal/ui/comms_view.py:158
+msgid "all history"
+msgstr "全履歴"
+
+
+#: bterminal/ui/comms_view.py:159
+msgid "Default: since the agent's current session started (what btmsg history shows)"
+msgstr "既定: エージェントの現在のセッション開始以降 (btmsg history と同じ)"
+
+
+#: bterminal/ui/comms_view.py:191 bterminal/ui/panels/comms.py:226
+msgid "Send"
+msgstr "送信"
+
+#: bterminal/ui/comms_view.py:192
+msgid "Enter sends, Ctrl+Enter inserts a newline"
+msgstr "Enter で送信、Ctrl+Enter で改行"
+
+
+#: bterminal/ui/comms_view.py:199
+msgid "↩ Reply"
+msgstr "↩ 返信"
+
+
+#: bterminal/ui/comms_view.py:199
+msgid "Reply to the selected message"
+msgstr "選択したメッセージに返信"
+
+
+#: bterminal/ui/comms_view.py:200
+msgid "⟲ Retract"
+msgstr "⟲ 取り消し"
+
+
+#: bterminal/ui/comms_view.py:200
+msgid "Retract the selected message of yours (supersedes)"
+msgstr "選択した自分のメッセージを取り消す (supersedes)"
+
+
+#: bterminal/ui/comms_view.py:201
+msgid "🔔 Nudge"
+msgstr "🔔 催促"
+
+
+#: bterminal/ui/comms_view.py:201
+msgid "Inject [COMMS] into the agent's terminal now"
+msgstr "今すぐ [COMMS] をエージェントの端末に挿入"
+
+
+#: bterminal/ui/comms_view.py:202
+msgid "📣 Group"
+msgstr "📣 グループ"
+
+
+#: bterminal/ui/comms_view.py:202
+msgid "Broadcast to the selected agent's group channel"
+msgstr "選択したエージェントのグループチャンネルに一斉送信"
+
+
+#: bterminal/ui/comms_view.py:222
+msgid "Recent events"
+msgstr "最近のイベント"
+
+
+#: bterminal/ui/comms_view.py:234 bterminal/ui/comms_view.py:793
+msgid "Open terminal"
+msgstr "端末を開く"
+
+
+#: bterminal/ui/comms_view.py:235
+msgid "Mute 30 min"
+msgstr "30 分ミュート"
+
+
+#: bterminal/ui/comms_view.py:236
+msgid "Unmute"
+msgstr "ミュート解除"
+
+
+#: bterminal/ui/comms_view.py:237 bterminal/ui/panels/comms.py:216
+msgid "Reset token"
+msgstr "トークンをリセット"
+
+#: bterminal/ui/comms_view.py:261
+#, python-brace-format
+msgid "hub error: {msg}"
+msgstr "ハブのエラー: {msg}"
+
+
+#: bterminal/ui/comms_view.py:262
+msgid "offline"
+msgstr "オフライン"
+
+
+#: bterminal/ui/comms_view.py:268
+msgid "Comms is off or the admin token is missing (File → Options → Comms)."
+msgstr "Comms が無効か管理者トークンがありません (ファイル → オプション → Comms)。"
+
+
+#: bterminal/ui/comms_view.py:301
+#, python-brace-format
+msgid "hub {url} · {n} online"
+msgstr "ハブ {url} · オンライン {n}"
+
+
+#: bterminal/ui/comms_view.py:332
+msgid "reconnecting…"
+msgstr "再接続中…"
+
+
+#: bterminal/ui/comms_view.py:370
+#, python-brace-format
+msgid "⏳ accepted, never injected · sent {t}"
+msgstr "⏳ 受理済み、未挿入 · 送信 {t}"
+
+
+#: bterminal/ui/comms_view.py:373
+#, python-brace-format
+msgid "👀 injected, still unread · injected {t}"
+msgstr "👀 挿入済み、未読のまま · 挿入 {t}"
+
+
+#: bterminal/ui/comms_view.py:432
+msgid "NEEDS ATTENTION"
+msgstr "要対応"
+
+
+#: bterminal/ui/comms_view.py:437
+msgid "CONVERSATIONS"
+msgstr "会話"
+
+
+#: bterminal/ui/comms_view.py:453
+#, python-brace-format
+msgid "{role} · no messages yet"
+msgstr "{role} · メッセージなし"
+
+
+#: bterminal/ui/comms_view.py:456
+msgid "CHANNELS"
+msgstr "チャンネル"
+
+
+#: bterminal/ui/comms_view.py:461
+#, python-brace-format
+msgid "{n} member(s) · empty"
+msgstr "メンバー {n} · 空"
+
+
+#: bterminal/ui/comms_view.py:467
+msgid "OFFLINE"
+msgstr "オフライン"
+
+
+#: bterminal/ui/comms_view.py:470
+#, python-brace-format
+msgid "last seen {t}"
+msgstr "最終確認 {t}"
+
+
+#: bterminal/ui/comms_view.py:531 bterminal/ui/comms_view.py:532
+#, python-brace-format
+msgid "✓ hub {t}"
+msgstr "✓ ハブ {t}"
+
+
+#: bterminal/ui/comms_view.py:534
+#, python-brace-format
+msgid "✓ terminal {t}"
+msgstr "✓ 端末 {t}"
+
+
+#: bterminal/ui/comms_view.py:536
+msgid "⏳ terminal"
+msgstr "⏳ 端末"
+
+
+#: bterminal/ui/comms_view.py:538
+#, python-brace-format
+msgid "✓ inbox {t}"
+msgstr "✓ inbox {t}"
+
+
+#: bterminal/ui/comms_view.py:540
+#, python-brace-format
+msgid "⏳ inbox — unread for {t}"
+msgstr "⏳ inbox — {t} から未読"
+
+
+#: bterminal/ui/comms_view.py:543
+msgid "↩ replied"
+msgstr "↩ 返信済み"
+
+
+#: bterminal/ui/comms_view.py:550
+msgid "Pick a conversation"
+msgstr "会話を選択"
+
+
+#: bterminal/ui/comms_view.py:560
+#, python-brace-format
+msgid "group channel · members: {m}"
+msgstr "グループチャンネル · メンバー: {m}"
+
+
+#: bterminal/ui/comms_view.py:567
+#, python-brace-format
+msgid "{role} · group {g} · {host} · {n} messages"
+msgstr "{role} · グループ {g} · {host} · {n} 件"
+
+
+#: bterminal/ui/comms_view.py:588
+#, python-brace-format
+msgid "replaces {t}"
+msgstr "{t} を置き換え"
+
+
+#: bterminal/ui/comms_view.py:637
+msgid "Group channel. Use 📣 Group to broadcast as operator."
+msgstr "グループチャンネル。📣 グループでオペレーターとして一斉送信。"
+
+
+#: bterminal/ui/comms_view.py:648
+#, python-brace-format
+msgid "status: {s}"
+msgstr "状態: {s}"
+
+
+#: bterminal/ui/comms_view.py:649
+#, python-brace-format
+msgid "host: {h}"
+msgstr "ホスト: {h}"
+
+
+#: bterminal/ui/comms_view.py:650
+#, python-brace-format
+msgid "last seen: {t}"
+msgstr "最終確認: {t}"
+
+
+#: bterminal/ui/comms_view.py:651
+#, python-brace-format
+msgid "muted until: {t}"
+msgstr "ミュート期限: {t}"
+
+
+#: bterminal/ui/comms_view.py:651
+msgid "not muted"
+msgstr "ミュートなし"
+
+
+#: bterminal/ui/comms_view.py:652
+#, python-brace-format
+msgid "unread from hub view: {n}"
+msgstr "ハブ上の未読: {n}"
+
+
+#: bterminal/ui/comms_view.py:654
+#, python-brace-format
+msgid "can message: {p}"
+msgstr "送信可能先: {p}"
+
+
+#: bterminal/ui/comms_view.py:666
+msgid "(no events yet)"
+msgstr "(イベントなし)"
+
+
+#: bterminal/ui/comms_view.py:683
+#, python-brace-format
+msgid "read {n} message(s)"
+msgstr "{n} 件を既読"
+
+
+#: bterminal/ui/comms_view.py:685
+#, python-brace-format
+msgid "[COMMS] injected ({n})"
+msgstr "[COMMS] 挿入 ({n})"
+
+
+#: bterminal/ui/comms_view.py:687
+msgid "registered (new)"
+msgstr "登録 (新規)"
+
+
+#: bterminal/ui/comms_view.py:687
+msgid "re-registered"
+msgstr "再登録"
+
+
+#: bterminal/ui/comms_view.py:689
+#, python-brace-format
+msgid "session started on {h}"
+msgstr "{h} でセッション開始"
+
+
+#: bterminal/ui/comms_view.py:691
+msgid "session ended"
+msgstr "セッション終了"
+
+
+#: bterminal/ui/comms_view.py:695
+#, python-brace-format
+msgid "status {s}"
+msgstr "状態 {s}"
+
+
+#: bterminal/ui/comms_view.py:697
+#, python-brace-format
+msgid "muted until {t}"
+msgstr "{t} までミュート"
+
+
+#: bterminal/ui/comms_view.py:697
+msgid "unmuted"
+msgstr "ミュート解除"
+
+
+#: bterminal/ui/comms_view.py:699
+msgid "nudged by operator"
+msgstr "オペレーターが催促"
+
+
+#: bterminal/ui/comms_view.py:749
+#, python-brace-format
+msgid "Replying to {who}: {t}"
+msgstr "{who} への返信: {t}"
+
+
+#: bterminal/ui/comms_view.py:755
+msgid "Retract"
+msgstr "取り消し"
+
+
+#: bterminal/ui/comms_view.py:755
+msgid "Select one of your own messages first."
+msgstr "まず自分のメッセージを選択してください。"
+
+
+#: bterminal/ui/comms_view.py:759
+#, python-brace-format
+msgid "Retracting: {t} — type the correction and send"
+msgstr "取り消し中: {t} — 訂正を入力して送信"
+
+
+#: bterminal/ui/comms_view.py:776
+msgid "Broadcast"
+msgstr "一斉送信"
+
+
+#: bterminal/ui/comms_view.py:776
+msgid "Type the message first; it goes to the agent's group channel."
+msgstr "先にメッセージを入力してください。エージェントのグループチャンネルに送られます。"
+
+
+#: bterminal/ui/comms_view.py:793
+#, python-brace-format
+msgid "{login} runs on {host}, not in this BTerminal."
+msgstr "{login} は {host} で動作しており、この BTerminal ではありません。"
+
+
+#: bterminal/ui/comms_view.py:816 bterminal/ui/panels/comms.py:308
+msgid "Token reset"
+msgstr "トークンをリセットしました"
+
+#: bterminal/ui/comms_view.py:816 bterminal/ui/panels/comms.py:309
+#, python-brace-format
+msgid ""
+"New token for {login}:\n"
+"{token}"
+msgstr ""
+"{login} の新しいトークン:\n"
+"{token}"
 
 #: bterminal/ui/panels/git.py:373
 #, python-brace-format
@@ -221,6 +674,253 @@ msgstr[0] "{n} ファイル"
 #: bterminal/ui/panels/git.py:382
 msgid "Working tree clean"
 msgstr "ワーキングツリーは綺麗"
+
+#: bterminal/ui/panels/comms.py:87
+#, python-brace-format
+msgid "Hub error: {msg}"
+msgstr "ハブのエラー: {msg}"
+
+#: bterminal/ui/panels/comms.py:103
+msgid "join token (server mode)"
+msgstr "参加トークン（サーバーモード）"
+
+#: bterminal/ui/panels/comms.py:105
+msgid "Copy"
+msgstr "コピー"
+
+#: bterminal/ui/panels/comms.py:106
+msgid "Copy join token to clipboard"
+msgstr "参加トークンをクリップボードにコピー"
+
+#: bterminal/ui/panels/comms.py:114
+msgid "admin token of the remote hub (client mode)"
+msgstr "リモートハブの管理者トークン（クライアントモード）"
+
+#: bterminal/ui/panels/comms.py:118
+msgid "Connect"
+msgstr "接続"
+
+#: bterminal/ui/panels/comms.py:123
+msgid "💬 Open conversations (Ctrl+Shift+M)"
+msgstr "💬 会話を開く (Ctrl+Shift+M)"
+
+
+#: bterminal/ui/panels/comms.py:125
+msgid "Full-width conversation view with delivery state per message"
+msgstr "メッセージごとの配信状態付きの全幅会話ビュー"
+
+
+#: bterminal/ui/panels/comms.py:154
+msgid "Comms is off. Enable it in File → Options → Comms."
+msgstr "Comms は無効です。ファイル → オプション → Comms で有効にしてください。"
+
+#: bterminal/ui/panels/comms.py:159
+#, python-brace-format
+msgid "Hub running here: {url}"
+msgstr "ここでハブが稼働中: {url}"
+
+#: bterminal/ui/panels/comms.py:163
+#, python-brace-format
+msgid "Remote hub: {url}"
+msgstr "リモートハブ: {url}"
+
+#: bterminal/ui/panels/comms.py:202 bterminal/ui/panels/comms.py:572
+msgid "Login"
+msgstr "ログイン"
+
+#: bterminal/ui/panels/comms.py:202
+msgid "Role"
+msgstr "役割"
+
+#: bterminal/ui/panels/comms.py:202 bterminal/ui/panels/comms.py:347
+msgid "Group"
+msgstr "グループ"
+
+#: bterminal/ui/panels/comms.py:202
+msgid "Status"
+msgstr "状態"
+
+#: bterminal/ui/panels/comms.py:202
+msgid "Unread"
+msgstr "未読"
+
+#: bterminal/ui/panels/comms.py:202 bterminal/ui/panels/comms.py:347
+msgid "Description"
+msgstr "説明"
+
+#: bterminal/ui/panels/comms.py:214
+msgid "New…"
+msgstr "新規…"
+
+#: bterminal/ui/panels/comms.py:215
+msgid "Edit…"
+msgstr "編集…"
+
+#: bterminal/ui/panels/comms.py:217 bterminal/ui/dialogs/options.py:526
+msgid "Delete"
+msgstr "削除"
+
+#: bterminal/ui/panels/comms.py:223
+msgid "message to selected agent (as operator)"
+msgstr "選択したエージェントへのメッセージ（オペレーターとして）"
+
+#: bterminal/ui/panels/comms.py:228
+msgid "Agents"
+msgstr "エージェント"
+
+#: bterminal/ui/panels/comms.py:262 bterminal/ui/dialogs/claude_code.py:195
+msgid "Login:"
+msgstr "ログイン:"
+
+#: bterminal/ui/panels/comms.py:262 bterminal/ui/dialogs/claude_code.py:195
+msgid "Role:"
+msgstr "役割:"
+
+#: bterminal/ui/panels/comms.py:263 bterminal/ui/panels/comms.py:448
+#: bterminal/ui/dialogs/claude_code.py:195
+msgid "Description:"
+msgstr "説明:"
+
+#: bterminal/ui/panels/comms.py:263
+msgid "Group:"
+msgstr "グループ:"
+
+#: bterminal/ui/panels/comms.py:275
+msgid "New agent"
+msgstr "新しいエージェント"
+
+#: bterminal/ui/panels/comms.py:281
+msgid "Agent created"
+msgstr "エージェントを作成しました"
+
+#: bterminal/ui/panels/comms.py:282
+#, python-brace-format
+msgid ""
+"Login: {login}\n"
+"Token (give it to the agent's session):\n"
+"{token}"
+msgstr ""
+"ログイン: {login}\n"
+"トークン（エージェントのセッションに設定）:\n"
+"{token}"
+
+#: bterminal/ui/panels/comms.py:293
+msgid "Edit agent"
+msgstr "エージェントを編集"
+
+#: bterminal/ui/panels/comms.py:320
+#, python-brace-format
+msgid "Delete agent {login} and all its messages?"
+msgstr "エージェント {login} とそのすべてのメッセージを削除しますか？"
+
+#: bterminal/ui/panels/comms.py:347
+msgid "Members"
+msgstr "メンバー"
+
+#: bterminal/ui/panels/comms.py:352
+msgid "New group…"
+msgstr "新しいグループ…"
+
+#: bterminal/ui/panels/comms.py:353
+msgid "Delete group"
+msgstr "グループを削除"
+
+#: bterminal/ui/panels/comms.py:357
+msgid "Default policy:"
+msgstr "既定のポリシー:"
+
+#: bterminal/ui/panels/comms.py:359
+msgid "allow inside group, deny between groups"
+msgstr "グループ内は許可、グループ間は拒否"
+
+#: bterminal/ui/panels/comms.py:360
+msgid "allow everything"
+msgstr "すべて許可"
+
+#: bterminal/ui/panels/comms.py:361
+msgid "deny everything"
+msgstr "すべて拒否"
+
+#: bterminal/ui/panels/comms.py:366
+msgid "ACL matrix: row = sender group, column = recipient group"
+msgstr "ACL マトリクス: 行 = 送信元グループ、列 = 宛先グループ"
+
+#: bterminal/ui/panels/comms.py:374
+msgid "Groups & ACL"
+msgstr "グループと ACL"
+
+#: bterminal/ui/panels/comms.py:441
+msgid "New group"
+msgstr "新しいグループ"
+
+#: bterminal/ui/panels/comms.py:446
+msgid "Name:"
+msgstr "名前:"
+
+#: bterminal/ui/panels/comms.py:476
+msgid "agent"
+msgstr "エージェント"
+
+#: bterminal/ui/panels/comms.py:479
+msgid "text contains"
+msgstr "本文に含む"
+
+#: bterminal/ui/panels/comms.py:489
+msgid "group channel (e.g. default)"
+msgstr "グループチャンネル（例: default）"
+
+#: bterminal/ui/panels/comms.py:492
+msgid "Show channel"
+msgstr "チャンネルを表示"
+
+#: bterminal/ui/panels/comms.py:493
+msgid "auto 5s"
+msgstr "自動 5 秒"
+
+#: bterminal/ui/panels/comms.py:499 bterminal/ui/panels/comms.py:572
+msgid "Time"
+msgstr "時刻"
+
+#: bterminal/ui/panels/comms.py:499
+msgid "From"
+msgstr "差出人"
+
+#: bterminal/ui/panels/comms.py:499
+msgid "To"
+msgstr "宛先"
+
+#: bterminal/ui/panels/comms.py:499
+msgid "Flags"
+msgstr "フラグ"
+
+#: bterminal/ui/panels/comms.py:499
+msgid "Message"
+msgstr "メッセージ"
+
+#: bterminal/ui/panels/comms.py:502
+msgid "Monitor"
+msgstr "モニター"
+
+#: bterminal/ui/panels/comms.py:548
+#, python-brace-format
+msgid "Thread {a} ↔ {b}"
+msgstr "スレッド {a} ↔ {b}"
+
+#: bterminal/ui/panels/comms.py:548
+msgid "(empty)"
+msgstr "(空)"
+
+#: bterminal/ui/panels/comms.py:572
+msgid "Action"
+msgstr "操作"
+
+#: bterminal/ui/panels/comms.py:572
+msgid "Detail"
+msgstr "詳細"
+
+#: bterminal/ui/panels/comms.py:575
+msgid "Audit"
+msgstr "監査"
 
 #: bterminal/ui/dialogs/options.py:128
 msgid "Appearance"
@@ -288,77 +988,73 @@ msgid "Auto-add vision hint when pasting images into Copilot sessions"
 msgstr "Copilot セッションに画像を貼り付ける際にビジョンヒントを自動追加する"
 
 #: bterminal/ui/dialogs/options.py:258
+msgid "Comms (agent messenger)"
+msgstr "Comms（エージェントメッセンジャー）"
+
+#: bterminal/ui/dialogs/options.py:269
 msgid "AI Providers"
 msgstr "AI プロバイダー"
 
-#: bterminal/ui/dialogs/options.py:276
+#: bterminal/ui/dialogs/options.py:287
 msgid "Local Models (Ollama)"
 msgstr "ローカルモデル (Ollama)"
 
-#: bterminal/ui/dialogs/options.py:299
+#: bterminal/ui/dialogs/options.py:312
 msgid "Save"
 msgstr "保存"
 
-#: bterminal/ui/dialogs/options.py:432
+#: bterminal/ui/dialogs/options.py:445
 msgid "Start daemon"
 msgstr "デーモンを起動"
 
-#: bterminal/ui/dialogs/options.py:433
+#: bterminal/ui/dialogs/options.py:446
 msgid "Stop daemon"
 msgstr "デーモンを停止"
 
-#: bterminal/ui/dialogs/options.py:434 bterminal/ui/dialogs/options.py:522
-msgid "Refresh"
-msgstr "更新"
-
-#: bterminal/ui/dialogs/options.py:454
+#: bterminal/ui/dialogs/options.py:467
 msgid "Recommendations for this machine:"
 msgstr "このマシン向けの推奨:"
 
-#: bterminal/ui/dialogs/options.py:487
+#: bterminal/ui/dialogs/options.py:500
 msgid "Installed models:"
 msgstr "インストール済みモデル:"
 
-#: bterminal/ui/dialogs/options.py:509
+#: bterminal/ui/dialogs/options.py:522
 msgid "Pull…"
 msgstr "プル…"
 
-#: bterminal/ui/dialogs/options.py:513
-msgid "Delete"
-msgstr "削除"
-
-#: bterminal/ui/dialogs/options.py:517
+#: bterminal/ui/dialogs/options.py:530
 msgid "Set as default for…"
 msgstr "既定として設定…"
 
-#: bterminal/ui/dialogs/options.py:625
+#: bterminal/ui/dialogs/options.py:638
 msgid "Pull Ollama model"
 msgstr "Ollama モデルをプル"
 
-#: bterminal/ui/dialogs/options.py:630
+#: bterminal/ui/dialogs/options.py:643
 msgid "Pull"
 msgstr "プル"
 
-#: bterminal/ui/dialogs/options.py:642
+#: bterminal/ui/dialogs/options.py:655
 msgid "Pick a model from the list below or type a custom tag."
 msgstr "下のリストからモデルを選ぶか、カスタムタグを入力してください。"
 
-#: bterminal/ui/dialogs/options.py:644
+#: bterminal/ui/dialogs/options.py:657
 msgid "Note: models below 3B parameters often fail with Aider's edit format."
 msgstr ""
 "注:パラメータ 3B 未満のモデルは Aider の編集形式で失敗することがよくありま"
 "す。"
 
-#: bterminal/ui/dialogs/options.py:676
+#: bterminal/ui/dialogs/options.py:689
 msgid "Browse all models on ollama.com →"
 msgstr "ollama.com ですべてのモデルを見る →"
 
-#: bterminal/ui/dialogs/options.py:696
+#: bterminal/ui/dialogs/options.py:709
 #, python-brace-format
 msgid "{name} has only {size}B parameters"
 msgstr "{name} はパラメータが {size}B しかありません"
 
-#: bterminal/ui/dialogs/options.py:699
+#: bterminal/ui/dialogs/options.py:712
 msgid ""
 "Models below 3B parameters often fail to follow Aider's edit format and "
 "produce empty or repeated responses. Are you sure you want to pull this "
@@ -367,17 +1063,81 @@ msgstr ""
 "パラメータが 3B 未満のモデルは Aider の編集形式に従わないことが多く、空または"
 "繰り返しの応答を生成します。本当にこのモデルをプルしますか?"
 
-#: bterminal/ui/dialogs/options.py:740
+#: bterminal/ui/dialogs/options.py:753
 msgid "Model pulled"
 msgstr "モデルをプルしました"
 
-#: bterminal/ui/dialogs/options.py:740
+#: bterminal/ui/dialogs/options.py:753
 msgid "Pull failed"
 msgstr "プルに失敗しました"
 
-#: bterminal/ui/dialogs/options.py:810
+#: bterminal/ui/dialogs/options.py:823
 msgid "Apply"
 msgstr "適用"
+
+#: bterminal/ui/dialogs/options.py:866
+msgid "Mode:"
+msgstr "モード:"
+
+#: bterminal/ui/dialogs/options.py:868
+msgid "Off"
+msgstr "オフ"
+
+#: bterminal/ui/dialogs/options.py:869
+msgid "Server (this BTerminal is the hub)"
+msgstr "サーバー（この BTerminal がハブ）"
+
+#: bterminal/ui/dialogs/options.py:870
+msgid "Client (connect to a hub)"
+msgstr "クライアント（ハブに接続）"
+
+#: bterminal/ui/dialogs/options.py:876
+msgid "Server bind address:"
+msgstr "サーバーの待ち受けアドレス:"
+
+#: bterminal/ui/dialogs/options.py:883
+msgid "Server port:"
+msgstr "サーバーポート:"
+
+#: bterminal/ui/dialogs/options.py:890
+msgid "Hub URL (client mode):"
+msgstr "ハブ URL（クライアントモード）:"
+
+#: bterminal/ui/dialogs/options.py:897
+msgid "Join token (client mode):"
+msgstr "参加トークン（クライアントモード）:"
+
+#: bterminal/ui/dialogs/options.py:905
+msgid ""
+"Changing the mode takes effect after restarting BTerminal. In server mode "
+"the join token is shown in the Comms panel."
+msgstr ""
+"モードの変更は BTerminal の再起動後に有効になります。サーバーモードでは参加"
+"トークンが Comms パネルに表示されます。"
+
+#: bterminal/ui/dialogs/claude_code.py:183
+msgid "Agent identity (Comms):"
+msgstr "エージェントの識別情報（Comms）:"
+
+#: bterminal/ui/dialogs/claude_code.py:186
+msgid ""
+"Login registers this tab on the Comms hub so other agents can message it. "
+"Leave empty to keep the session out of Comms."
+msgstr ""
+"ログインを設定するとこのタブが Comms ハブに登録され、他のエージェントからメッ"
+"セージを受け取れます。空のままにするとセッションは Comms に参加しません。"
+
+#: bterminal/ui/dialogs/claude_code.py:198
+msgid "e.g. backend-dev (unique on the hub)"
+msgstr "例: backend-dev（ハブ内で一意）"
+
+#: bterminal/ui/dialogs/claude_code.py:204
+msgid "role shown to other agents"
+msgstr "他のエージェントに表示される役割"
+
+#: bterminal/ui/dialogs/claude_code.py:207
+msgid "one line: what this agent works on"
+msgstr "1 行: このエージェントの担当"
 
 #: bterminal/ui/dialogs/sudo_password.py:44
 msgid "BTerminal — sudo"
@@ -404,55 +1164,59 @@ msgstr ""
 "プロジェクトコンテキストはまだ収集されていません。作業しながらコンテキストを"
 "収集し、重要な発見を保存してください: ctx set <project> <key> <value>"
 
-#: bterminal/app.py:199 bterminal/app.py:231 bterminal/app.py:472
+#: bterminal/app.py:205 bterminal/app.py:241 bterminal/app.py:506
 msgid "Sessions"
 msgstr "セッション"
 
-#: bterminal/app.py:202 bterminal/app.py:231 bterminal/app.py:473
+#: bterminal/app.py:208 bterminal/app.py:241 bterminal/app.py:507
 msgid "Ctx"
 msgstr "Ctx"
 
-#: bterminal/app.py:205 bterminal/app.py:232 bterminal/app.py:474
+#: bterminal/app.py:211 bterminal/app.py:242 bterminal/app.py:508
 msgid "Consult"
 msgstr "Consult"
 
-#: bterminal/app.py:208 bterminal/app.py:232 bterminal/app.py:475
+#: bterminal/app.py:214 bterminal/app.py:242 bterminal/app.py:509
 msgid "Tasks"
 msgstr "タスク"
 
-#: bterminal/app.py:211 bterminal/app.py:233
+#: bterminal/app.py:217 bterminal/app.py:243
 msgid "Memory"
 msgstr "メモリ"
 
-#: bterminal/app.py:214 bterminal/app.py:233
+#: bterminal/app.py:220 bterminal/app.py:243
 msgid "Skills"
 msgstr "Skills"
 
-#: bterminal/app.py:217 bterminal/app.py:234
+#: bterminal/app.py:223 bterminal/app.py:244
 msgid "Files"
 msgstr "ファイル"
 
-#: bterminal/app.py:220 bterminal/app.py:234 bterminal/app.py:476
+#: bterminal/app.py:226 bterminal/app.py:244 bterminal/app.py:510
 msgid "Plugins"
 msgstr "プラグイン"
 
-#: bterminal/app.py:252
+#: bterminal/app.py:230 bterminal/app.py:245
+msgid "Comms"
+msgstr "Comms"
+
+#: bterminal/app.py:263
 msgid "Hide sidebar (Ctrl+B)"
 msgstr "サイドバーを隠す (Ctrl+B)"
 
-#: bterminal/app.py:329
+#: bterminal/app.py:340
 msgid "Show sidebar (Ctrl+B)"
 msgstr "サイドバーを表示 (Ctrl+B)"
 
-#: bterminal/app.py:339
+#: bterminal/app.py:350
 msgid "Toggle light/dark theme"
 msgstr "ライト/ダークテーマを切替"
 
-#: bterminal/app.py:345
+#: bterminal/app.py:356
 msgid "Show Git panel (Ctrl+G)"
 msgstr "Git パネルを表示 (Ctrl+G)"
 
-#: bterminal/app.py:394
+#: bterminal/app.py:407
 #, python-brace-format
 msgid ""
 "The file ~/.config/bterminal/options.json was corrupted — default settings "
@@ -465,79 +1229,84 @@ msgstr ""
 "\n"
 "原因: {exc_type}: {exc}"
 
-#: bterminal/app.py:456
+#: bterminal/app.py:490
 msgid "New local tab"
 msgstr "新しいローカルタブ"
 
-#: bterminal/app.py:457
+#: bterminal/app.py:491
 msgid "New SSH session…"
 msgstr "新しい SSH セッション…"
 
-#: bterminal/app.py:458
+#: bterminal/app.py:492
 msgid "New AI session…"
 msgstr "新しい AI セッション…"
 
-#: bterminal/app.py:460
+#: bterminal/app.py:494
 msgid "Options…"
 msgstr "オプション…"
 
-#: bterminal/app.py:462
+#: bterminal/app.py:496
 msgid "Quit"
 msgstr "終了"
 
-#: bterminal/app.py:463
+#: bterminal/app.py:497
 msgid "File"
 msgstr "ファイル"
 
-#: bterminal/app.py:467
+#: bterminal/app.py:501
 msgid "Toggle sidebar (Ctrl+B)"
 msgstr "サイドバーを切替 (Ctrl+B)"
 
-#: bterminal/app.py:468
+#: bterminal/app.py:502
 msgid "Toggle Git panel (Ctrl+G)"
 msgstr "Git パネルを切替 (Ctrl+G)"
 
-#: bterminal/app.py:469
+#: bterminal/app.py:503
 msgid "Toggle theme ☀/🌙"
 msgstr "テーマを切替 ☀/🌙"
 
-#: bterminal/app.py:485
+#: bterminal/app.py:519
 msgid "View"
 msgstr "表示"
 
-#: bterminal/app.py:489
+#: bterminal/app.py:523
 msgid "Check for updates"
 msgstr "アップデートを確認"
 
-#: bterminal/app.py:490
+#: bterminal/app.py:524
 msgid "Errata…"
 msgstr "更新履歴…"
 
-#: bterminal/app.py:493
+#: bterminal/app.py:527
 msgid "Diagnostics…"
 msgstr "診断…"
 
-#: bterminal/app.py:500
+#: bterminal/app.py:534
 msgid "Install dependencies…"
 msgstr "依存関係をインストール…"
 
-#: bterminal/app.py:509
+#: bterminal/app.py:543
 msgid "Configure local model (aider)…"
 msgstr "ローカルモデル (aider) を設定…"
 
-#: bterminal/app.py:521
+#: bterminal/app.py:555
 msgid "Set sudo password…"
 msgstr "Set sudo password…"
 
-#: bterminal/app.py:525
+#: bterminal/app.py:559
 msgid "Clear sudo password"
 msgstr "Clear sudo password"
 
-#: bterminal/app.py:534
+#: bterminal/app.py:568
 msgid "Tools"
 msgstr "ツール"
 
-#: bterminal/app.py:825
+#: bterminal/app.py:768
+msgid "Agent conversations (Comms)"
+msgstr "エージェントの会話 (Comms)"
+
+
+#: bterminal/app.py:896
 msgid ""
 "tools/aider_setup_wizard nie znaleziony. Uruchom install.sh aby "
 "zaktualizować instalację."
@@ -545,9 +1314,2060 @@ msgstr ""
 "tools/aider_setup_wizard が見つかりません。install.sh を実行してインストール"
 "を更新してください。"
 
-#: bterminal/app.py:1663
+#: bterminal/app.py:1766
 msgid "Hasło sudo wyczyszczone z pamięci"
 msgstr "Hasło sudo wyczyszczone z pamięci"
 
 #~ msgid "New Claude Code session…"
 #~ msgstr "新しい Claude Code セッション…"
+
+#: bterminal/providers/__init__.py
+#, python-format
+msgid "Provider '%s' was removed from BTerminal. Edit this session and pick another AI CLI (Claude Code, Copilot or Codex)."
+msgstr "プロバイダー '%s' は BTerminal から削除されました。このセッションを編集して、別の AI CLI(Claude Code、Copilot、Codex)を選択してください。"
+
+#: bterminal/ui/stats/claude.py
+msgid "Estimate at Anthropic API prices (price list of {date}). On a Pro/Max plan this is the API-equivalent value of the usage, not your bill."
+msgstr "Anthropic API 価格による概算（{date} 時点の価格表）。Pro/Max プランでは利用量の API 換算額であり、請求額ではありません。"
+
+#: bterminal/ui/stats/widget.py
+msgid "Includes {n} subagent(s): {tok} tokens, {resp} responses, {cost}"
+msgstr "うちサブエージェント（{n}）：{tok} トークン、{resp} 応答、{cost}"
+
+#: bterminal/ui/stats/widget.py
+msgid "API responses in the main session"
+msgstr "メインセッションの API 応答"
+
+#: bterminal/ui/stats/widget.py
+msgid "Subagents: {n} more responses"
+msgstr "サブエージェント：さらに {n} 件の応答"
+
+#: bterminal/ui/stats/widget.py
+msgid "Input tokens (incl. cache writes)"
+msgstr "入力トークン（キャッシュ書き込みを含む）"
+
+#: bterminal/ui/stats/widget.py
+msgid "Output tokens"
+msgstr "出力トークン"
+
+#: bterminal/ui/stats/widget.py
+msgid "Estimated cost"
+msgstr "推定コスト"
+
+#: bterminal/ui/stats/widget.py
+msgid "Approximate price (model missing from the price list): {models}"
+msgstr "概算価格（価格表にないモデル）：{models}"
+
+#: bterminal/ui/stats/copilot.py
+msgid "GitHub Copilot bills premium requests, not tokens."
+msgstr "GitHub Copilot はトークンではなくプレミアムリクエストで課金します。"
+
+#: bterminal/ui/stats/copilot.py
+msgid "The number of premium requests appears when the session ends."
+msgstr "プレミアムリクエスト数はセッション終了時に表示されます。"
+
+#: bterminal/ui/stats/copilot.py
+msgid "{n} premium req."
+msgstr "プレミアム {n} 件"
+
+#: bterminal/ui/stats/copilot.py
+msgid "Premium requests in this session: {n}"
+msgstr "このセッションのプレミアムリクエスト: {n}"
+
+#: bterminal/app.py:1107
+msgid "Select the AI session in the sidebar to run in a container."
+msgstr "サイドバーで、コンテナーで実行する AI セッションを選択してください。"
+
+#: bterminal/app.py:1305
+msgid "Cannot locate install.sh — set ~/.config/bterminal/repo_path."
+msgstr "install.sh が見つかりません — ~/.config/bterminal/repo_path を設定してください。"
+
+#: bterminal/app.py:1333
+msgid "BTerminal — Diagnostics"
+msgstr "BTerminal — 診断"
+
+#: bterminal/app.py:1346
+#, python-brace-format
+msgid "Features disabled by missing tools: {n}"
+msgstr "ツール不足で無効になっている機能: {n}"
+
+#: bterminal/app.py:143
+#, python-brace-format
+msgid "Docker container: {name}\nImage: {image} · working directory /work"
+msgstr "Docker コンテナー: {name}\nイメージ: {image} · 作業ディレクトリ /work"
+
+#: bterminal/app.py:148
+msgid "(one-off)"
+msgstr "(今回のみ)"
+
+#: bterminal/app.py:872
+msgid "memory_wizard not found. Run install.sh first."
+msgstr "memory_wizard が見つかりません。先に install.sh を実行してください。"
+
+#: bterminal/ctx/dialogs.py:106
+msgid "<small>⚠ Case matters! \"<tt>MyProject</tt>\" ≠ \"<tt>myproject</tt>\". The name must match exactly in all commands.</small>"
+msgstr "<small>⚠ 大文字と小文字は区別されます！ \"<tt>MyProject</tt>\" ≠ \"<tt>myproject</tt>\"。名前はすべてのコマンドで完全に一致する必要があります。</small>"
+
+#: bterminal/ctx/dialogs.py:113
+msgid "Directory:"
+msgstr "ディレクトリ:"
+
+#: bterminal/ctx/dialogs.py:120
+msgid "Project name:"
+msgstr "プロジェクト名:"
+
+#: bterminal/ctx/dialogs.py:138
+msgid "Add the <b>first context entry</b>. Claude reads these at the start of each session to understand the project.\n\nExamples:\n  Key: <tt>repo</tt>  Value: <tt>GitHub: .../MyRepo, branch: main</tt>\n  Key: <tt>stack</tt>  Value: <tt>Python 3.12, Flask, PostgreSQL</tt>"
+msgstr "<b>最初のコンテキストエントリ</b>を追加します。Claude は各セッションの開始時にこれを読み、プロジェクトを理解します。\n\n例:\n  キー: <tt>repo</tt>  値: <tt>GitHub: .../MyRepo, branch: main</tt>\n  キー: <tt>stack</tt>  値: <tt>Python 3.12, Flask, PostgreSQL</tt>"
+
+#: bterminal/ctx/dialogs.py:148
+msgid "Key:"
+msgstr "キー:"
+
+#: bterminal/ctx/dialogs.py:154
+msgid "Value:"
+msgstr "値:"
+
+#: bterminal/ctx/dialogs.py:178
+msgid "Review and confirm. The following actions will be performed:"
+msgstr "内容を確認してください。次の操作が実行されます:"
+
+#: bterminal/ctx/dialogs.py:194
+msgid "Step 1 of 3: Project registration"
+msgstr "ステップ 1/3: プロジェクトの登録"
+
+#: bterminal/ctx/dialogs.py:195
+msgid "Step 2 of 3: First context entry"
+msgstr "ステップ 2/3: 最初のコンテキストエントリ"
+
+#: bterminal/ctx/dialogs.py:196
+msgid "Step 3 of 3: Confirm and create"
+msgstr "ステップ 3/3: 確認して作成"
+
+#: bterminal/ctx/dialogs.py:220
+#, python-brace-format
+msgid "register project <b>{name}</b>"
+msgstr "プロジェクト <b>{name}</b> を登録"
+
+#: bterminal/ctx/dialogs.py:224
+#, python-brace-format
+msgid "add entry <b>{key}</b>"
+msgstr "エントリ <b>{key}</b> を追加"
+
+#: bterminal/ctx/dialogs.py:227
+msgid "Create <tt>CLAUDE.md</tt> in project directory"
+msgstr "プロジェクトディレクトリに <tt>CLAUDE.md</tt> を作成"
+
+#: bterminal/ctx/dialogs.py:229
+msgid "(will be skipped if file already exists)"
+msgstr "(ファイルが既に存在する場合はスキップされます)"
+
+#: bterminal/ctx/dialogs.py:238
+msgid "<span foreground=\"red\">Project name is required.</span>"
+msgstr "<span foreground=\"red\">プロジェクト名は必須です。</span>"
+
+#: bterminal/ctx/dialogs.py:244
+msgid "<span foreground=\"red\">Description is required.</span>"
+msgstr "<span foreground=\"red\">説明は必須です。</span>"
+
+#: bterminal/ctx/dialogs.py:255
+msgid "<span foreground=\"red\">Key is required. E.g. \"repo\", \"stack\", \"notes\".</span>"
+msgstr "<span foreground=\"red\">キーは必須です。例: \"repo\"、\"stack\"、\"notes\"。</span>"
+
+#: bterminal/ctx/dialogs.py:262
+msgid "<span foreground=\"red\">Value is required. Describe something about the project.</span>"
+msgstr "<span foreground=\"red\">値は必須です。プロジェクトについて何か記述してください。</span>"
+
+#: bterminal/ctx/dialogs.py:287
+#, python-brace-format
+msgid "ctx init failed: {error}"
+msgstr "ctx init に失敗しました: {error}"
+
+#: bterminal/ctx/dialogs.py:294
+msgid "<span foreground=\"red\">ctx command not found.</span>"
+msgstr "<span foreground=\"red\">ctx コマンドが見つかりません。</span>"
+
+#: bterminal/ctx/dialogs.py:307
+#, python-brace-format
+msgid "ctx set failed: {error}"
+msgstr "ctx set に失敗しました: {error}"
+
+#: bterminal/ctx/dialogs.py:419
+msgid "New Project"
+msgstr "新しいプロジェクト"
+
+#: bterminal/ctx/dialogs.py:452
+msgid "(optional) path to project directory"
+msgstr "(任意) プロジェクトディレクトリのパス"
+
+#: bterminal/ctx/dialogs.py:454
+msgid "Browse…"
+msgstr "参照…"
+
+#: bterminal/ctx/dialogs.py:463
+msgid "Select directory"
+msgstr "ディレクトリを選択"
+
+#: bterminal/ctx/dialogs.py:48
+msgid "Ctx — New Project Setup"
+msgstr "Ctx — 新しいプロジェクトの設定"
+
+#: bterminal/ctx/dialogs.py:523
+msgid "Key"
+msgstr "キー"
+
+#: bterminal/ctx/dialogs.py:529
+msgid "Value"
+msgstr "値"
+
+#: bterminal/ctx/dialogs.py:540
+msgid "Add"
+msgstr "追加"
+
+#: bterminal/ctx/dialogs.py:540
+msgid "Edit"
+msgstr "編集"
+
+#: bterminal/ctx/dialogs.py:577
+msgid "Add entry"
+msgstr "エントリを追加"
+
+#: bterminal/ctx/dialogs.py:595
+msgid "Edit entry"
+msgstr "エントリを編集"
+
+#: bterminal/ctx/dialogs.py:622
+#, python-brace-format
+msgid "Delete entry \"{key}\"?"
+msgstr "エントリ \"{key}\" を削除しますか？"
+
+#: bterminal/ctx/dialogs.py:85
+msgid "← Back"
+msgstr "← 戻る"
+
+#: bterminal/ctx/dialogs.py:86
+msgid "Next →"
+msgstr "次へ →"
+
+#: bterminal/ctx/dialogs.py:87
+msgid "✓ Create"
+msgstr "✓ 作成"
+
+#: bterminal/ctx/dialogs.py:97
+msgid "Register the project in the ctx database.\nThe <b>project name</b> is used in all ctx commands (e.g. <tt>ctx get MyProject</tt>).\n<b>Description</b> helps Claude understand the project purpose."
+msgstr "プロジェクトを ctx データベースに登録します。\n<b>プロジェクト名</b>はすべての ctx コマンドで使われます (例: <tt>ctx get MyProject</tt>)。\n<b>説明</b>は Claude がプロジェクトの目的を理解する助けになります。"
+
+#: bterminal/ctx/import_export.py:124
+#, python-brace-format
+msgid "Summaries ({n})"
+msgstr "要約 ({n})"
+
+#: bterminal/ctx/import_export.py:143
+msgid "Shared"
+msgstr "共有"
+
+#: bterminal/ctx/import_export.py:291
+msgid "Import Context"
+msgstr "コンテキストのインポート"
+
+#: bterminal/ctx/import_export.py:298
+msgid "Import"
+msgstr "インポート"
+
+#: bterminal/ctx/import_export.py:310
+msgid "File:"
+msgstr "ファイル:"
+
+#: bterminal/ctx/import_export.py:312
+msgid "Select JSON file…"
+msgstr "JSON ファイルを選択…"
+
+#: bterminal/ctx/import_export.py:358
+msgid "Overwrite existing entries"
+msgstr "既存のエントリを上書き"
+
+#: bterminal/ctx/import_export.py:366
+msgid "Select context file"
+msgstr "コンテキストファイルを選択"
+
+#: bterminal/ctx/import_export.py:40
+msgid "Export Context"
+msgstr "コンテキストのエクスポート"
+
+#: bterminal/ctx/import_export.py:401
+#, python-brace-format
+msgid "Failed to load file: {error}"
+msgstr "ファイルを読み込めませんでした: {error}"
+
+#: bterminal/ctx/import_export.py:47
+msgid "Export"
+msgstr "エクスポート"
+
+#: bterminal/ctx/import_export.py:60
+msgid "Deselect All"
+msgstr "すべて選択解除"
+
+#: bterminal/providers/claude.py:278
+msgid "Resume last session (--resume)"
+msgstr "前回のセッションを再開 (--resume)"
+
+#: bterminal/providers/claude.py:280
+msgid "Skip permission prompts (--dangerously-skip-permissions)"
+msgstr "権限の確認をスキップ (--dangerously-skip-permissions)"
+
+#: bterminal/providers/claude.py:281
+msgid "Use sudo askpass"
+msgstr "sudo askpass を使用"
+
+#: bterminal/providers/codex.py:159
+msgid "Resume — pick a session (codex resume)"
+msgstr "再開 — セッションを選択 (codex resume)"
+
+#: bterminal/providers/codex.py:161
+msgid "Continue the most recent session (codex resume --last)"
+msgstr "最新のセッションを続行 (codex resume --last)"
+
+#: bterminal/providers/codex.py:163
+msgid "Bypass approvals and sandbox (--dangerously-bypass-approvals-and-sandbox)"
+msgstr "承認とサンドボックスを回避 (--dangerously-bypass-approvals-and-sandbox)"
+
+#: bterminal/providers/codex.py:165
+msgid "Enable web search (--search)"
+msgstr "Web 検索を有効化 (--search)"
+
+#: bterminal/providers/copilot.py:439
+msgid "Yolo mode (--yolo / --allow-all)"
+msgstr "Yolo モード (--yolo / --allow-all)"
+
+#: bterminal/providers/copilot.py:444
+msgid "Start in plan mode (--plan, read-only planning)"
+msgstr "プランモードで開始 (--plan、読み取り専用の計画)"
+
+#: bterminal/providers/copilot.py:450
+msgid "Allowed tools (one rule per line):"
+msgstr "許可するツール (1 行に 1 ルール):"
+
+#: bterminal/providers/copilot.py:462
+msgid "Image paste template (optional):"
+msgstr "画像貼り付けテンプレート (任意):"
+
+#: bterminal/ui/dialogs/ai_session.py:223
+msgid "Edit AI Session"
+msgstr "AI セッションを編集"
+
+#: bterminal/ui/dialogs/ai_session.py:223
+msgid "Add AI Session"
+msgstr "AI セッションを追加"
+
+#: bterminal/ui/dialogs/ai_session.py:251
+msgid "AI Provider:"
+msgstr "AI プロバイダー:"
+
+#: bterminal/ui/dialogs/claude_code.py:150
+msgid "Folder:"
+msgstr "フォルダー:"
+
+#: bterminal/ui/dialogs/claude_code.py:150
+msgid "Project dir:"
+msgstr "プロジェクトディレクトリ:"
+
+#: bterminal/ui/dialogs/claude_code.py:165
+msgid "(optional) folder for grouping"
+msgstr "(任意) グループ化用のフォルダー"
+
+#: bterminal/ui/dialogs/claude_code.py:170
+msgid "path to project directory (required)"
+msgstr "プロジェクトディレクトリのパス (必須)"
+
+#: bterminal/ui/dialogs/claude_code.py:219
+msgid "Run with sudo (asks for password)"
+msgstr "sudo で実行 (パスワードを要求)"
+
+#: bterminal/ui/dialogs/claude_code.py:229
+msgid "Skip permissions (--dangerously-skip-permissions)"
+msgstr "権限をスキップ (--dangerously-skip-permissions)"
+
+#: bterminal/ui/dialogs/claude_code.py:235
+msgid "Run in a Docker container"
+msgstr "Docker コンテナーで実行"
+
+#: bterminal/ui/dialogs/claude_code.py:237
+msgid "The session starts in an isolated container: the project directory is mounted at /work and the agent configuration lives in the session directory on the host."
+msgstr "セッションは隔離されたコンテナーで開始します。プロジェクトディレクトリは /work にマウントされ、エージェントの設定はホスト上のセッションディレクトリに保存されます。"
+
+#: bterminal/ui/dialogs/claude_code.py:243
+msgid "Image:"
+msgstr "イメージ:"
+
+#: bterminal/ui/dialogs/claude_code.py:243
+msgid "Memory:"
+msgstr "メモリ:"
+
+#: bterminal/ui/dialogs/claude_code.py:243
+msgid "CPU:"
+msgstr "CPU:"
+
+#: bterminal/ui/dialogs/claude_code.py:261
+msgid "Custom prompt (optional, appended after standard intro):"
+msgstr "カスタムプロンプト (任意、標準の導入文の後に追加):"
+
+#: bterminal/ui/dialogs/claude_code.py:275
+msgid "Plugins for this project:"
+msgstr "このプロジェクトのプラグイン:"
+
+#: bterminal/ui/dialogs/claude_code.py:279
+msgid "Untick plugins that should not be injected into this session's intro prompt. Saved per project — reopening this session respects the choice."
+msgstr "このセッションの導入プロンプトに挿入しないプラグインのチェックを外してください。プロジェクトごとに保存され、このセッションを再度開いても選択は維持されます。"
+
+#: bterminal/ui/dialogs/claude_code.py:311
+msgid "(no plugins or sidecar manifests available)"
+msgstr "(利用できるプラグインや sidecar マニフェストはありません)"
+
+#: bterminal/ui/dialogs/claude_code.py:416
+msgid "The session stays native — you can turn container mode back on once the condition is met."
+msgstr "セッションはネイティブのままです — 条件が満たされたらコンテナーモードを再び有効にできます。"
+
+#: bterminal/ui/dialogs/claude_code.py:428
+msgid "Name is required."
+msgstr "名前は必須です。"
+
+#: bterminal/ui/dialogs/claude_code.py:441
+#, python-brace-format
+msgid "Session name '{name}' is already in use. Choose a unique name."
+msgstr "セッション名 '{name}' は既に使われています。一意の名前を選んでください。"
+
+#: bterminal/ui/dialogs/claude_code.py:446
+msgid "Project directory is required."
+msgstr "プロジェクトディレクトリは必須です。"
+
+#: bterminal/ui/dialogs/claude_code.py:449
+#, python-brace-format
+msgid "Directory does not exist:\n{path}"
+msgstr "ディレクトリが存在しません:\n{path}"
+
+#: bterminal/ui/dialogs/claude_code.py:464
+msgid "Select project directory"
+msgstr "プロジェクトディレクトリを選択"
+
+#: bterminal/ui/dialogs/claude_code.py:490
+#, python-brace-format
+msgid "Ctx project \"<b>{name}</b>\" is registered"
+msgstr "ctx プロジェクト \"<b>{name}</b>\" は登録済みです"
+
+#: bterminal/ui/dialogs/claude_code.py:496
+msgid "<small>ℹ New project — ctx wizard will guide you after save</small>"
+msgstr "<small>ℹ 新しいプロジェクト — 保存後に ctx ウィザードが案内します</small>"
+
+#: bterminal/ui/dialogs/claude_code.py:95
+msgid "Edit Claude Session"
+msgstr "Claude セッションを編集"
+
+#: bterminal/ui/dialogs/claude_code.py:95
+msgid "Add Claude Session"
+msgstr "Claude セッションを追加"
+
+#: bterminal/ui/dialogs/options.py:332
+msgid "<small>Untick a provider to hide it from the <b>Add AI Session</b> dropdown. Existing sessions keep working — only new-session UI filters.</small>"
+msgstr "<small>プロバイダーのチェックを外すと <b>AI セッションを追加</b> のドロップダウンに表示されなくなります。既存のセッションはそのまま動作し、新規セッションの UI だけが絞り込まれます。</small>"
+
+#: bterminal/ui/dialogs/options.py:358
+msgid "<small><span foreground=\"orange\">⚠ binary not found on $PATH</span></small>"
+msgstr "<small><span foreground=\"orange\">⚠ $PATH にバイナリが見つかりません</span></small>"
+
+#: bterminal/ui/dialogs/options.py:368
+msgid "<small><i>Disabling every provider leaves the dropdown empty — at least one must stay ticked.</i></small>"
+msgstr "<small><i>すべてのプロバイダーを無効にするとドロップダウンが空になります — 少なくとも 1 つはチェックしたままにしてください。</i></small>"
+
+#: bterminal/ui/dialogs/options.py:42
+msgid "BTerminal Options"
+msgstr "BTerminal のオプション"
+
+#: bterminal/ui/dialogs/sessions.py:116
+msgid "Host is required."
+msgstr "ホストは必須です。"
+
+#: bterminal/ui/dialogs/sessions.py:119
+msgid "Username is required."
+msgstr "ユーザー名は必須です。"
+
+#: bterminal/ui/dialogs/sessions.py:148
+msgid "Text to send"
+msgstr "送信するテキスト"
+
+#: bterminal/ui/dialogs/sessions.py:200
+msgid "Edit Macro"
+msgstr "マクロを編集"
+
+#: bterminal/ui/dialogs/sessions.py:200
+msgid "Add Macro"
+msgstr "マクロを追加"
+
+#: bterminal/ui/dialogs/sessions.py:226
+msgid "Steps:"
+msgstr "ステップ:"
+
+#: bterminal/ui/dialogs/sessions.py:240
+msgid "Add Step"
+msgstr "ステップを追加"
+
+#: bterminal/ui/dialogs/sessions.py:241
+msgid "Remove"
+msgstr "削除"
+
+#: bterminal/ui/dialogs/sessions.py:242
+msgid "Move Up"
+msgstr "上へ移動"
+
+#: bterminal/ui/dialogs/sessions.py:243
+msgid "Move Down"
+msgstr "下へ移動"
+
+#: bterminal/ui/dialogs/sessions.py:252
+msgid "Quick add:"
+msgstr "クイック追加:"
+
+#: bterminal/ui/dialogs/sessions.py:264
+msgid "+ Delay"
+msgstr "+ 遅延"
+
+#: bterminal/ui/dialogs/sessions.py:335
+msgid "Macro name is required."
+msgstr "マクロ名は必須です。"
+
+#: bterminal/ui/dialogs/sessions.py:338
+msgid "At least one step is required."
+msgstr "少なくとも 1 つのステップが必要です。"
+
+#: bterminal/ui/dialogs/sessions.py:39
+msgid "Edit Session"
+msgstr "セッションを編集"
+
+#: bterminal/ui/dialogs/sessions.py:39
+msgid "Add Session"
+msgstr "セッションを追加"
+
+#: bterminal/ui/dialogs/sessions.py:60
+msgid "Host:"
+msgstr "ホスト:"
+
+#: bterminal/ui/dialogs/sessions.py:60
+msgid "Username:"
+msgstr "ユーザー名:"
+
+#: bterminal/ui/dialogs/sessions.py:60
+msgid "SSH Key:"
+msgstr "SSH 鍵:"
+
+#: bterminal/ui/dialogs/sessions.py:71
+msgid "(optional) path to private key"
+msgstr "(任意) 秘密鍵のパス"
+
+#: bterminal/ui/panels/consult.py:137
+msgid "Set Default"
+msgstr "デフォルトに設定"
+
+#: bterminal/ui/panels/consult.py:172
+msgid "Multi-Agent Debate"
+msgstr "マルチエージェント討論"
+
+#: bterminal/ui/panels/consult.py:194
+msgid "[CC] Claude Opus  (fixed)"
+msgstr "[CC] Claude Opus  (固定)"
+
+#: bterminal/ui/panels/consult.py:210
+msgid "Rounds:"
+msgstr "ラウンド:"
+
+#: bterminal/ui/panels/consult.py:216
+msgid "Single pass"
+msgstr "シングルパス"
+
+#: bterminal/ui/panels/consult.py:241
+msgid "Override path or pick from dropdown"
+msgstr "パスを入力するか一覧から選択"
+
+#: bterminal/ui/panels/consult.py:244
+msgid "Browse"
+msgstr "参照"
+
+#: bterminal/ui/panels/consult.py:255
+msgid "Problem:"
+msgstr "問題:"
+
+#: bterminal/ui/panels/consult.py:279
+msgid "Save tribunal settings for selected project"
+msgstr "選択したプロジェクトのトリビューナル設定を保存"
+
+#: bterminal/ui/panels/consult.py:283
+msgid "Run Debate"
+msgstr "討論を開始"
+
+#: bterminal/ui/panels/consult.py:314
+msgid "Default:"
+msgstr "デフォルト:"
+
+#: bterminal/ui/panels/consult.py:388
+msgid "Add Model"
+msgstr "モデルを追加"
+
+#: bterminal/ui/panels/consult.py:401
+msgid "Model ID (e.g. google/gemini-2.5-pro):"
+msgstr "モデル ID (例: google/gemini-2.5-pro):"
+
+#: bterminal/ui/panels/consult.py:408
+msgid "Display Name:"
+msgstr "表示名:"
+
+#: bterminal/ui/panels/consult.py:412
+msgid "Model Name"
+msgstr "モデル名"
+
+#: bterminal/ui/panels/consult.py:442
+msgid "(none)"
+msgstr "(なし)"
+
+#: bterminal/ui/panels/consult.py:481
+msgid "Select a project directory first."
+msgstr "先にプロジェクトディレクトリを選択してください。"
+
+#: bterminal/ui/panels/consult.py:534
+msgid "Enter a problem statement first."
+msgstr "先に問題文を入力してください。"
+
+#: bterminal/ui/panels/consult.py:554
+msgid "Select a model for Advocate and Critic."
+msgstr "擁護者と批評者のモデルを選択してください。"
+
+#: bterminal/ui/panels/consult.py:56
+msgid "API Key:"
+msgstr "API キー:"
+
+#: bterminal/ui/panels/consult.py:569
+msgid "Set an API key first (needed for OpenRouter models)."
+msgstr "先に API キーを設定してください (OpenRouter のモデルに必要)。"
+
+#: bterminal/ui/panels/consult.py:613
+msgid "Tribunal"
+msgstr "トリビューナル"
+
+#: bterminal/ui/panels/consult.py:641
+msgid "Set an API key first."
+msgstr "先に API キーを設定してください。"
+
+#: bterminal/ui/panels/consult.py:648
+msgid "Fetching..."
+msgstr "取得中..."
+
+#: bterminal/ui/dialogs/options.py:514
+msgid "Show"
+msgstr "表示"
+
+#: bterminal/ui/panels/consult.py:669
+msgid "Fetch Models from OpenRouter"
+msgstr "OpenRouter からモデルを取得"
+
+#: bterminal/ui/panels/consult.py:676
+#, python-brace-format
+msgid "Fetch failed: {error}"
+msgstr "取得に失敗しました: {error}"
+
+#: bterminal/ui/panels/consult.py:684
+msgid "Select Models from OpenRouter"
+msgstr "OpenRouter のモデルを選択"
+
+#: bterminal/ui/panels/consult.py:691
+msgid "Add Selected"
+msgstr "選択した項目を追加"
+
+#: bterminal/ui/panels/consult.py:699
+msgid "Filter models..."
+msgstr "モデルを絞り込み..."
+
+#: bterminal/ui/panels/consult.py:709
+#, python-brace-format
+msgid "Models available: {n}. Check the ones to add."
+msgstr "利用可能なモデル: {n}。追加するものにチェックを付けてください。"
+
+#: bterminal/ui/panels/consult.py:729
+#, python-brace-format
+msgid "{input} / {output} per 1M tokens"
+msgstr "1M トークンあたり {input} / {output}"
+
+#: bterminal/ui/panels/consult.py:765
+msgid "Model"
+msgstr "モデル"
+
+#: bterminal/ui/panels/consult.py:777
+msgid "Price"
+msgstr "価格"
+
+#: bterminal/ui/panels/ctx_manager.py:127
+msgid "Add ▾"
+msgstr "追加 ▾"
+
+#: bterminal/ui/panels/ctx_manager.py:133
+msgid "New Entry"
+msgstr "新しいエントリ"
+
+#: bterminal/ui/panels/ctx_manager.py:136
+msgid "Add Image"
+msgstr "画像を追加"
+
+#: bterminal/ui/panels/ctx_manager.py:157
+msgid "More actions"
+msgstr "その他の操作"
+
+#: bterminal/ui/panels/ctx_manager.py:159
+msgid "Export…"
+msgstr "エクスポート…"
+
+#: bterminal/ui/panels/ctx_manager.py:162
+msgid "Import…"
+msgstr "インポート…"
+
+#: bterminal/ui/panels/ctx_manager.py:328
+msgid "<b>🔗 Shared</b>"
+msgstr "<b>🔗 共有</b>"
+
+#: bterminal/ui/panels/ctx_manager.py:330
+msgid "Shared context entries available to all projects."
+msgstr "すべてのプロジェクトで使える共有コンテキストエントリです。"
+
+#: bterminal/ui/panels/ctx_manager.py:350
+#, python-brace-format
+msgid "Dir: {path}"
+msgstr "ディレクトリ: {path}"
+
+#: bterminal/ui/panels/ctx_manager.py:355
+#, python-brace-format
+msgid "Entries: {n}"
+msgstr "エントリ: {n}"
+
+#: bterminal/ui/panels/ctx_manager.py:361
+#, python-brace-format
+msgid "Images: {n}"
+msgstr "画像: {n}"
+
+#: bterminal/ui/panels/ctx_manager.py:371
+#, python-brace-format
+msgid "Last summary ({date})"
+msgstr "最新の要約 ({date})"
+
+#: bterminal/ui/panels/ctx_manager.py:381
+msgid "Introductory prompt"
+msgstr "導入プロンプト"
+
+#: bterminal/ui/panels/ctx_manager.py:415
+msgid "Image file not found."
+msgstr "画像ファイルが見つかりません。"
+
+#: bterminal/ui/panels/ctx_manager.py:431
+msgid "Failed to load image."
+msgstr "画像を読み込めませんでした。"
+
+#: bterminal/ui/panels/ctx_manager.py:452
+msgid "Add Entry"
+msgstr "エントリを追加"
+
+#: bterminal/ui/panels/ctx_manager.py:460
+msgid "Paste Image from Clipboard"
+msgstr "クリップボードから画像を貼り付け"
+
+#: bterminal/ui/panels/ctx_manager.py:469
+msgid "Edit Project"
+msgstr "プロジェクトを編集"
+
+#: bterminal/ui/panels/ctx_manager.py:475
+msgid "Delete Project"
+msgstr "プロジェクトを削除"
+
+#: bterminal/ui/panels/ctx_manager.py:479
+msgid "Delete Image"
+msgstr "画像を削除"
+
+#: bterminal/ui/panels/ctx_manager.py:485
+msgid "Edit Entry"
+msgstr "エントリを編集"
+
+#: bterminal/ui/panels/ctx_manager.py:489
+msgid "Delete Entry"
+msgstr "エントリを削除"
+
+#: bterminal/ui/panels/ctx_manager.py:513
+#, python-brace-format
+msgid "Add entry to {project}"
+msgstr "{project} にエントリを追加"
+
+#: bterminal/ui/panels/ctx_manager.py:575
+#, python-brace-format
+msgid "Edit: {key}"
+msgstr "編集: {key}"
+
+#: bterminal/ui/panels/ctx_manager.py:601
+#, python-brace-format
+msgid "Edit shared: {key}"
+msgstr "共有エントリを編集: {key}"
+
+#: bterminal/ui/panels/ctx_manager.py:635
+#, python-brace-format
+msgid "Delete entry \"{key}\" from {project}?"
+msgstr "{project} からエントリ \"{key}\" を削除しますか？"
+
+#: bterminal/ui/panels/ctx_manager.py:657
+#, python-brace-format
+msgid "Delete project \"{project}\" and all its entries?"
+msgstr "プロジェクト \"{project}\" とそのすべてのエントリを削除しますか？"
+
+#: bterminal/ui/panels/ctx_manager.py:673
+#, python-brace-format
+msgid "Add image to {project}"
+msgstr "{project} に画像を追加"
+
+#: bterminal/ui/panels/ctx_manager.py:716
+#, python-brace-format
+msgid "Delete image from {project}?"
+msgstr "{project} から画像を削除しますか？"
+
+#: bterminal/ui/panels/ctx_manager.py:758
+msgid "Save export file"
+msgstr "エクスポートファイルを保存"
+
+#: bterminal/ui/panels/ctx_manager.py:783
+#, python-brace-format
+msgid "Failed to save: {error}"
+msgstr "保存に失敗しました: {error}"
+
+#: bterminal/ui/panels/files.py:122
+msgid "Refresh file tree"
+msgstr "ファイルツリーを更新"
+
+#: bterminal/ui/panels/files.py:184
+msgid "— Active tab —"
+msgstr "— アクティブなタブ —"
+
+#: bterminal/ui/panels/files.py:204
+msgid "(tab)"
+msgstr "(タブ)"
+
+#: bterminal/ui/panels/files.py:317
+msgid "meld not found.\nInstall it: sudo apt install meld"
+msgstr "meld が見つかりません。\nインストール: sudo apt install meld"
+
+#: bterminal/ui/panels/files.py:322
+#, python-brace-format
+msgid "Failed to open meld:\n{error}"
+msgstr "meld を開けませんでした:\n{error}"
+
+#: bterminal/ui/panels/files.py:362
+msgid "Diff with commit"
+msgstr "コミットと比較"
+
+#: bterminal/ui/panels/files.py:365
+msgid "Open Meld"
+msgstr "Meld を開く"
+
+#: bterminal/ui/panels/files.py:372
+#, python-brace-format
+msgid "File: {path}"
+msgstr "ファイル: {path}"
+
+#: bterminal/ui/panels/files.py:378
+msgid "Compare with:"
+msgstr "比較対象:"
+
+#: bterminal/ui/panels/files.py:384
+msgid "HEAD (last commit)"
+msgstr "HEAD (最新のコミット)"
+
+#: bterminal/ui/panels/files.py:398
+msgid "Or enter commit hash / branch:"
+msgstr "またはコミットハッシュ / ブランチを入力:"
+
+#: bterminal/ui/panels/files.py:403
+msgid "e.g. a1b2c3d  or  main  or  HEAD~5"
+msgstr "例: a1b2c3d、main、HEAD~5"
+
+#: bterminal/ui/panels/files.py:412
+msgid "(not a git repository)"
+msgstr "(git リポジトリではありません)"
+
+#: bterminal/ui/panels/files.py:431
+msgid "File is not in a git repository."
+msgstr "ファイルが git リポジトリ内にありません。"
+
+#: bterminal/ui/panels/files.py:441
+#, python-brace-format
+msgid "git show failed:\n{error}"
+msgstr "git show に失敗しました:\n{error}"
+
+#: bterminal/ui/panels/files.py:444
+#, python-brace-format
+msgid "git show error:\n{error}"
+msgstr "git show のエラー:\n{error}"
+
+#: bterminal/ui/panels/files.py:492
+msgid "Open in Meld"
+msgstr "Meld で開く"
+
+#: bterminal/ui/panels/files.py:494
+msgid "Diff with commit…"
+msgstr "コミットと比較…"
+
+#: bterminal/ui/panels/files.py:497
+msgid "Open With ▸"
+msgstr "プログラムから開く ▸"
+
+#: bterminal/ui/panels/files.py:502
+msgid "Copy Path"
+msgstr "パスをコピー"
+
+#: bterminal/ui/panels/files.py:503
+msgid "Copy Relative Path"
+msgstr "相対パスをコピー"
+
+#: bterminal/ui/panels/files.py:504
+msgid "Copy Name"
+msgstr "名前をコピー"
+
+#: bterminal/ui/panels/files.py:507
+msgid "Paste Path to Terminal"
+msgstr "パスをターミナルに貼り付け"
+
+#: bterminal/ui/panels/files.py:516
+msgid "Default App"
+msgstr "既定のアプリ"
+
+#: bterminal/ui/panels/files.py:525
+msgid "File Manager"
+msgstr "ファイルマネージャー"
+
+#: bterminal/ui/panels/files.py:533
+msgid "Custom…"
+msgstr "カスタム…"
+
+#: bterminal/ui/panels/files.py:544
+#, python-brace-format
+msgid "Command not found: {command}"
+msgstr "コマンドが見つかりません: {command}"
+
+#: bterminal/ui/panels/files.py:548
+msgid "Open With"
+msgstr "プログラムから開く"
+
+#: bterminal/ui/panels/files.py:556
+#, python-brace-format
+msgid "Command to open:\n{name}"
+msgstr "開くコマンド:\n{name}"
+
+#: bterminal/ui/panels/files.py:561
+msgid "e.g. code, gedit, idea, vim"
+msgstr "例: code、gedit、idea、vim"
+
+#: bterminal/ui/panels/git.py:109
+msgid "Branch"
+msgstr "ブランチ"
+
+#: bterminal/ui/panels/git.py:143
+msgid "Changes"
+msgstr "変更"
+
+#: bterminal/ui/panels/git.py:150
+msgid "Stash"
+msgstr "スタッシュ"
+
+#: bterminal/ui/panels/git.py:159
+msgid "Set up Git LFS"
+msgstr "Git LFS をセットアップ"
+
+#: bterminal/ui/panels/git.py:165
+msgid "LFS / Binary"
+msgstr "LFS / バイナリ"
+
+#: bterminal/ui/panels/git.py:172
+msgid "Activity"
+msgstr "アクティビティ"
+
+#: bterminal/ui/panels/git.py:187
+msgid "Log"
+msgstr "ログ"
+
+#: bterminal/ui/panels/git.py:259
+#, python-brace-format
+msgid "Not a git repo:\n{path}"
+msgstr "git リポジトリではありません:\n{path}"
+
+#: bterminal/ui/panels/git.py:262
+msgid "No project selected.\nOpen a Claude Code session\nwith project dir."
+msgstr "プロジェクトが選択されていません。\nプロジェクトディレクトリ付きの\nClaude Code セッションを開いてください。"
+
+#: bterminal/ui/panels/git.py:302
+#, python-brace-format
+msgid "up to date with {upstream}"
+msgstr "{upstream} と同期済み"
+
+#: bterminal/ui/panels/git.py:402
+msgid "(no commits)"
+msgstr "(コミットなし)"
+
+#: bterminal/ui/panels/git.py:456
+#, python-brace-format
+msgid "LFS tracking: {patterns}"
+msgstr "LFS 追跡: {patterns}"
+
+#: bterminal/ui/panels/git.py:483
+#, python-brace-format
+msgid "Binary files tracked: {n}"
+msgstr "追跡中のバイナリファイル: {n}"
+
+#: bterminal/ui/panels/git.py:488
+#, python-brace-format
+msgid "+{n} more"
+msgstr "他 +{n} 件"
+
+#: bterminal/ui/panels/git.py:491
+msgid "Git LFS: not installed"
+msgstr "Git LFS: 未インストール"
+
+#: bterminal/ui/panels/git.py:494
+msgid "Git LFS: not configured (recommended)"
+msgstr "Git LFS: 未設定 (推奨)"
+
+#: bterminal/ui/panels/git.py:497
+msgid "Git LFS: active"
+msgstr "Git LFS: 有効"
+
+#: bterminal/ui/panels/git.py:500
+msgid "Git LFS: not needed"
+msgstr "Git LFS: 不要"
+
+#: bterminal/ui/panels/git.py:503
+msgid "No binary issues"
+msgstr "バイナリの問題はありません"
+
+#: bterminal/ui/panels/git.py:513
+#, python-brace-format
+msgid "Commits in the last 7 days: {n}"
+msgstr "過去 7 日間のコミット: {n}"
+
+#: bterminal/ui/panels/git.py:515
+#, python-brace-format
+msgid "Commits in the last 30 days: {n}"
+msgstr "過去 30 日間のコミット: {n}"
+
+#: bterminal/ui/panels/git.py:517
+#, python-brace-format
+msgid "Commits in total: {n}"
+msgstr "コミット総数: {n}"
+
+#: bterminal/ui/panels/git.py:523
+msgid "Authors (30 days):"
+msgstr "作成者 (30 日間):"
+
+#: bterminal/ui/panels/git.py:532
+#, python-brace-format
+msgid "Tags (total: {n}):"
+msgstr "タグ (合計: {n}):"
+
+#: bterminal/ui/panels/git.py:536
+msgid "No activity data"
+msgstr "アクティビティデータがありません"
+
+#: bterminal/ui/panels/git.py:603
+msgid "Initialize git repository?"
+msgstr "git リポジトリを初期化しますか？"
+
+#: bterminal/ui/panels/git.py:605
+#, python-brace-format
+msgid "This will run 'git init' in:\n{path}"
+msgstr "次の場所で 'git init' を実行します:\n{path}"
+
+#: bterminal/ui/panels/git.py:61
+msgid "Hide Git panel (Ctrl+G)"
+msgstr "Git パネルを隠す (Ctrl+G)"
+
+#: bterminal/ui/panels/git.py:71
+msgid "Refresh (F5)"
+msgstr "更新 (F5)"
+
+#: bterminal/ui/panels/memory.py:106
+msgid "prompts"
+msgstr "プロンプト"
+
+#: bterminal/ui/panels/memory.py:110
+msgid "Refresh CTX every:"
+msgstr "CTX の更新間隔:"
+
+#: bterminal/ui/panels/memory.py:134
+msgid "Rules"
+msgstr "ルール"
+
+#: bterminal/ui/panels/memory.py:159
+msgid "Rule"
+msgstr "ルール"
+
+#: bterminal/ui/panels/memory.py:173
+msgid "New rule…"
+msgstr "新しいルール…"
+
+#: bterminal/ui/panels/memory.py:191
+msgid "Session Logs"
+msgstr "セッションログ"
+
+#: bterminal/ui/panels/memory.py:214
+msgid "Collect & View"
+msgstr "収集して表示"
+
+#: bterminal/ui/panels/memory.py:218
+msgid "↑ double-click to view"
+msgstr "↑ ダブルクリックで表示"
+
+#: bterminal/ui/panels/memory.py:227
+msgid "Change History"
+msgstr "変更履歴"
+
+#: bterminal/ui/panels/memory.py:261
+msgid "Auto-configure Wizard"
+msgstr "自動設定ウィザード"
+
+#: bterminal/ui/panels/memory.py:269
+msgid "Analyzes project context and proposes rules automatically."
+msgstr "プロジェクトのコンテキストを分析し、ルールを自動で提案します。"
+
+#: bterminal/ui/panels/memory.py:275
+msgid "▶ Run Memory Wizard"
+msgstr "▶ メモリウィザードを実行"
+
+#: bterminal/ui/panels/memory.py:474
+msgid "✓ Saved"
+msgstr "✓ 保存しました"
+
+#: bterminal/ui/panels/memory.py:534
+#, python-brace-format
+msgid "Session log: {name}"
+msgstr "セッションログ: {name}"
+
+#: bterminal/ui/panels/memory.py:572
+msgid "Collect log"
+msgstr "ログを収集"
+
+#: bterminal/ui/panels/memory.py:573
+msgid "Switch to an active Claude Code tab first."
+msgstr "先にアクティブな Claude Code タブに切り替えてください。"
+
+#: bterminal/ui/panels/memory.py:579
+msgid "Collecting…"
+msgstr "収集中…"
+
+#: bterminal/ui/panels/memory.py:617
+#, python-brace-format
+msgid "Logs: {n}"
+msgstr "ログ: {n}"
+
+#: bterminal/ui/panels/memory.py:623
+msgid "✗ no logs found"
+msgstr "✗ ログが見つかりません"
+
+#: bterminal/ui/panels/memory.py:648
+msgid "(no history yet)"
+msgstr "(履歴はまだありません)"
+
+#: bterminal/ui/panels/memory.py:650
+#, python-brace-format
+msgid "Error: {error}"
+msgstr "エラー: {error}"
+
+#: bterminal/ui/panels/memory.py:656
+msgid "Select a project first."
+msgstr "先にプロジェクトを選択してください。"
+
+#: bterminal/ui/panels/memory.py:67
+msgid "Project:"
+msgstr "プロジェクト:"
+
+#: bterminal/ui/panels/memory.py:75
+msgid "Refresh project list"
+msgstr "プロジェクト一覧を更新"
+
+#: bterminal/ui/panels/memory.py:91
+msgid "Injection Config"
+msgstr "挿入の設定"
+
+#: bterminal/ui/panels/memory.py:99
+msgid "Inject rules every:"
+msgstr "ルールの挿入間隔:"
+
+#: bterminal/ui/panels/plugin_manager.py:109
+msgid "Select a plugin to see details"
+msgstr "プラグインを選択すると詳細が表示されます"
+
+#: bterminal/ui/panels/plugin_manager.py:125
+msgid "Add File"
+msgstr "ファイルを追加"
+
+#: bterminal/ui/panels/plugin_manager.py:130
+msgid "Add Folder"
+msgstr "フォルダーを追加"
+
+#: bterminal/ui/panels/plugin_manager.py:214
+#, python-brace-format
+msgid "<small>Scope: <b>{name}</b> (per project)</small>"
+msgstr "<small>スコープ: <b>{name}</b> (プロジェクト単位)</small>"
+
+#: bterminal/ui/panels/plugin_manager.py:217
+msgid "<small>Scope: <b>global</b></small>"
+msgstr "<small>スコープ: <b>グローバル</b></small>"
+
+#: bterminal/ui/panels/plugin_manager.py:284
+#, python-brace-format
+msgid "Version: {value}"
+msgstr "バージョン: {value}"
+
+#: bterminal/ui/panels/plugin_manager.py:286
+#, python-brace-format
+msgid "Author: {value}"
+msgstr "作成者: {value}"
+
+#: bterminal/ui/panels/plugin_manager.py:287
+#, python-brace-format
+msgid "Status: {value}"
+msgstr "状態: {value}"
+
+#: bterminal/ui/panels/plugin_manager.py:288
+#, python-brace-format
+msgid "Module: {value}"
+msgstr "モジュール: {value}"
+
+#: bterminal/ui/panels/plugin_manager.py:357
+#, python-brace-format
+msgid "Plugin \"{name}\" toggle failed:\n{error}"
+msgstr "プラグイン \"{name}\" の切り替えに失敗しました:\n{error}"
+
+#: bterminal/ui/panels/plugin_manager.py:367
+msgid "Add Plugin File"
+msgstr "プラグインファイルを追加"
+
+#: bterminal/ui/panels/plugin_manager.py:384
+msgid "Add Plugin Folder"
+msgstr "プラグインフォルダーを追加"
+
+#: bterminal/ui/panels/plugin_manager.py:409
+#, python-brace-format
+msgid "Failed to add plugin: {error}"
+msgstr "プラグインを追加できませんでした: {error}"
+
+#: bterminal/ui/panels/plugin_manager.py:425
+#, python-brace-format
+msgid "Remove plugin \"{name}\"?\nThis will delete the plugin files."
+msgstr "プラグイン \"{name}\" を削除しますか？\nプラグインのファイルも削除されます。"
+
+#: bterminal/ui/panels/plugin_manager.py:69
+msgid "Name"
+msgstr "名前"
+
+#: bterminal/ui/panels/plugin_manager.py:75
+msgid "Ver"
+msgstr "バージョン"
+
+#: bterminal/ui/panels/plugin_manager.py:83
+msgid "Author"
+msgstr "作成者"
+
+#: bterminal/ui/panels/skills.py:118
+msgid "Move ↕"
+msgstr "移動 ↕"
+
+#: bterminal/ui/panels/skills.py:120
+msgid "Move between global and project"
+msgstr "グローバルとプロジェクトの間で移動"
+
+#: bterminal/ui/panels/skills.py:131
+msgid "+ New skill"
+msgstr "+ 新しいスキル"
+
+#: bterminal/ui/panels/skills.py:138
+msgid "Refresh list"
+msgstr "一覧を更新"
+
+#: bterminal/ui/panels/skills.py:216
+#, python-brace-format
+msgid "global: {path}"
+msgstr "グローバル: {path}"
+
+#: bterminal/ui/panels/skills.py:217
+#, python-brace-format
+msgid "project: {path}"
+msgstr "プロジェクト: {path}"
+
+#: bterminal/ui/panels/skills.py:240
+#, python-brace-format
+msgid "Error reading file: {error}"
+msgstr "ファイルの読み込みエラー: {error}"
+
+#: bterminal/ui/panels/skills.py:275
+msgid "No active Claude Code tab with a project directory."
+msgstr "プロジェクトディレクトリ付きのアクティブな Claude Code タブがありません。"
+
+#: bterminal/ui/panels/skills.py:277
+msgid "project"
+msgstr "プロジェクト"
+
+#: bterminal/ui/panels/skills.py:280
+msgid "global"
+msgstr "グローバル"
+
+#: bterminal/ui/panels/skills.py:286
+msgid "Move skill"
+msgstr "スキルを移動"
+
+#: bterminal/ui/panels/skills.py:287
+#, python-brace-format
+msgid "/{name} already exists in {location}."
+msgstr "/{name} は既に存在します (場所: {location})。"
+
+#: bterminal/ui/panels/skills.py:295
+#, python-brace-format
+msgid "Move failed: {error}"
+msgstr "移動に失敗しました: {error}"
+
+#: bterminal/ui/panels/skills.py:310
+#, python-brace-format
+msgid "Delete /{name}?"
+msgstr "/{name} を削除しますか？"
+
+#: bterminal/ui/panels/skills.py:321
+#, python-brace-format
+msgid "Delete failed: {error}"
+msgstr "削除に失敗しました: {error}"
+
+#: bterminal/ui/panels/skills.py:329
+msgid "New skill"
+msgstr "新しいスキル"
+
+#: bterminal/ui/panels/skills.py:354
+msgid "Location:"
+msgstr "場所:"
+
+#: bterminal/ui/panels/skills.py:355
+msgid "Global"
+msgstr "グローバル"
+
+#: bterminal/ui/panels/skills.py:356
+msgid "Project"
+msgstr "プロジェクト"
+
+#: bterminal/ui/panels/skills.py:86
+msgid "Scope"
+msgstr "スコープ"
+
+#: bterminal/ui/panels/skills.py:92
+msgid "Skill"
+msgstr "スキル"
+
+#: bterminal/ui/panels/tasks.py:129
+msgid "Task"
+msgstr "タスク"
+
+#: bterminal/ui/panels/tasks.py:142
+msgid "↑  Move up"
+msgstr "↑  上へ"
+
+#: bterminal/ui/panels/tasks.py:144
+msgid "Move selected task up"
+msgstr "選択したタスクを上へ移動"
+
+#: bterminal/ui/panels/tasks.py:148
+msgid "↓  Move down"
+msgstr "↓  下へ"
+
+#: bterminal/ui/panels/tasks.py:150
+msgid "Move selected task down"
+msgstr "選択したタスクを下へ移動"
+
+#: bterminal/ui/panels/tasks.py:168
+msgid "▶ Start"
+msgstr "▶ 開始"
+
+#: bterminal/ui/panels/tasks.py:173
+msgid "■ Stop"
+msgstr "■ 停止"
+
+#: bterminal/ui/panels/tasks.py:205
+msgid "Clear done tasks"
+msgstr "完了したタスクを消去"
+
+#: bterminal/ui/panels/tasks.py:209
+msgid "Reset all to open"
+msgstr "すべて未完了に戻す"
+
+#: bterminal/ui/panels/tasks.py:283
+msgid "Auto-trigger: ON"
+msgstr "自動トリガー: オン"
+
+#: bterminal/ui/panels/tasks.py:288
+msgid "Auto-trigger: OFF"
+msgstr "自動トリガー: オフ"
+
+#: bterminal/ui/panels/tasks.py:597
+msgid "Add Task"
+msgstr "タスクを追加"
+
+#: bterminal/ui/panels/tasks.py:610
+msgid "Task ID (optional):"
+msgstr "タスク ID (任意):"
+
+#: bterminal/ui/panels/tasks.py:614
+msgid "auto"
+msgstr "自動"
+
+#: bterminal/ui/panels/tasks.py:678
+msgid "Edit Task"
+msgstr "タスクを編集"
+
+#: bterminal/ui/panels/tasks.py:689
+#, python-brace-format
+msgid "Edit task {task_id}:"
+msgstr "タスク {task_id} を編集:"
+
+#: bterminal/ui/sidebar.py:1056
+#, python-brace-format
+msgid "Command '{command}' not found."
+msgstr "コマンド '{command}' が見つかりません。"
+
+#: bterminal/ui/sidebar.py:1062
+msgid "Open with custom command"
+msgstr "カスタムコマンドで開く"
+
+#: bterminal/ui/sidebar.py:1073
+#, python-brace-format
+msgid "Command to run in:\n{path}"
+msgstr "次の場所で実行するコマンド:\n{path}"
+
+#: bterminal/ui/sidebar.py:1078
+msgid "e.g. idea, nautilus, kitty"
+msgstr "例: idea、nautilus、kitty"
+
+#: bterminal/ui/sidebar.py:1156
+msgid "New session in Docker…"
+msgstr "Docker で新しいセッション…"
+
+#: bterminal/ui/sidebar.py:1158
+msgid "Opens the new session dialog with container mode selected."
+msgstr "コンテナーモードを選択した状態で新規セッションのダイアログを開きます。"
+
+#: bterminal/ui/sidebar.py:1162
+msgid "Last session in Docker"
+msgstr "前回のセッションを Docker で"
+
+#: bterminal/ui/sidebar.py:1166
+msgid "No session has been opened in this BTerminal yet."
+msgstr "この BTerminal ではまだセッションが開かれていません。"
+
+#: bterminal/ui/sidebar.py:1171
+#, python-brace-format
+msgid "{name} in a container — one-off."
+msgstr "{name} をコンテナーで — 今回のみ。"
+
+#: bterminal/ui/sidebar.py:1218
+#, python-brace-format
+msgid "Delete AI session \"{name}\"?"
+msgstr "AI セッション \"{name}\" を削除しますか？"
+
+#: bterminal/ui/sidebar.py:1232
+#, python-brace-format
+msgid "Also delete ctx project \"{name}\"?"
+msgstr "ctx プロジェクト \"{name}\" も削除しますか？"
+
+#: bterminal/ui/sidebar.py:1235
+msgid "This will remove all context entries for this project from the ctx database."
+msgstr "この操作で、このプロジェクトのすべてのコンテキストエントリが ctx データベースから削除されます。"
+
+#: bterminal/ui/sidebar.py:242
+msgid "SSH Session"
+msgstr "SSH セッション"
+
+#: bterminal/ui/sidebar.py:245
+msgid "Local Terminal"
+msgstr "ローカルターミナル"
+
+#: bterminal/ui/sidebar.py:250
+msgid "AI Session"
+msgstr "AI セッション"
+
+#: bterminal/ui/sidebar.py:309
+#, python-brace-format
+msgid "Macro: {name}"
+msgstr "マクロ: {name}"
+
+#: bterminal/ui/sidebar.py:535
+msgid "New folder…"
+msgstr "新しいフォルダー…"
+
+#: bterminal/ui/sidebar.py:542
+msgid "Remove from folder"
+msgstr "フォルダーから外す"
+
+#: bterminal/ui/sidebar.py:571
+msgid "Run"
+msgstr "実行"
+
+#: bterminal/ui/sidebar.py:593
+msgid "Rename folder…"
+msgstr "フォルダー名を変更…"
+
+#: bterminal/ui/sidebar.py:599
+msgid "Ungroup all"
+msgstr "すべてグループ解除"
+
+#: bterminal/ui/sidebar.py:625
+msgid "Resume last session"
+msgstr "前回のセッションを再開"
+
+#: bterminal/ui/sidebar.py:649
+msgid "Run natively"
+msgstr "ネイティブで実行"
+
+#: bterminal/ui/sidebar.py:651
+msgid "Run this session outside the container just this once — session settings stay unchanged."
+msgstr "今回だけこのセッションをコンテナー外で実行します — セッションの設定は変わりません。"
+
+#: bterminal/ui/sidebar.py:666
+msgid "Run as ▸"
+msgstr "別のプロバイダーで実行 ▸"
+
+#: bterminal/ui/sidebar.py:691
+msgid "Edit ctx…"
+msgstr "ctx を編集…"
+
+#: bterminal/ui/sidebar.py:698
+msgid "Open with ▸"
+msgstr "プログラムから開く ▸"
+
+#: bterminal/ui/sidebar.py:705
+msgid "Move to folder ▸"
+msgstr "フォルダーへ移動 ▸"
+
+#: bterminal/ui/sidebar.py:735
+msgid "Add Macro..."
+msgstr "マクロを追加..."
+
+#: bterminal/ui/sidebar.py:851
+#, python-brace-format
+msgid "Delete session \"{name}\"?"
+msgstr "セッション \"{name}\" を削除しますか？"
+
+#: bterminal/ui/sidebar.py:87
+msgid "Run this session in a container just this once — session settings stay unchanged."
+msgstr "今回だけこのセッションをコンテナーで実行します — セッションの設定は変わりません。"
+
+#: bterminal/ui/sidebar.py:871
+msgid "New folder"
+msgstr "新しいフォルダー"
+
+#: bterminal/ui/sidebar.py:884
+msgid "Folder name:"
+msgstr "フォルダー名:"
+
+#: bterminal/ui/sidebar.py:899
+msgid "Rename folder"
+msgstr "フォルダー名を変更"
+
+#: bterminal/ui/sidebar.py:912
+msgid "New name:"
+msgstr "新しい名前:"
+
+#: bterminal/ui/sidebar.py:997
+#, python-brace-format
+msgid "Delete macro \"{name}\"?"
+msgstr "マクロ \"{name}\" を削除しますか？"
+
+#: bterminal/ui/stats/widget.py:123
+msgid "Session duration"
+msgstr "セッション時間"
+
+#: bterminal/ui/stats/widget.py:125
+msgid "Prompts sent"
+msgstr "送信したプロンプト"
+
+#: bterminal/ui/stats/widget.py:127
+msgid "Responses received"
+msgstr "受信した応答"
+
+#: bterminal/ui/stats/widget.py:133
+msgid "Cache hit rate — % of input tokens served from cache"
+msgstr "キャッシュヒット率 — キャッシュから提供された入力トークンの割合 (%)"
+
+#: bterminal/ui/stats/widget.py:137
+msgid "Tokens per hour (throughput)"
+msgstr "1 時間あたりのトークン数 (スループット)"
+
+#: bterminal/ui/stats/widget.py:139
+msgid "Model used"
+msgstr "使用モデル"
+
+#: bterminal/ui/stats/widget.py:141
+msgid "Plan usage: current session (5h window)"
+msgstr "プラン使用量: 現在のセッション (5 時間枠)"
+
+#: bterminal/ui/stats/widget.py:143
+msgid "Plan usage: weekly (7d window)"
+msgstr "プラン使用量: 週間 (7 日枠)"
+
+#: bterminal/ui/stats/widget.py:257
+#, python-brace-format
+msgid "{window}: {pct}% used"
+msgstr "{window}: {pct}% 使用"
+
+#: bterminal/ui/stats/widget.py:259
+#, python-brace-format
+msgid "resets in {time}"
+msgstr "{time} 後にリセット"
+
+#: bterminal/ui/terminal_tab.py:101
+#, python-brace-format
+msgid "Local terminal: {name}"
+msgstr "ローカルターミナル: {name}"
+
+#: bterminal/ui/terminal_tab.py:108
+msgid "AI session"
+msgstr "AI セッション"
+
+#: bterminal/ui/terminal_tab.py:1997
+msgid "Save Image to Project"
+msgstr "画像をプロジェクトに保存"
+
+#: bterminal/ui/terminal_tab.py:2009
+msgid "Select project for image:"
+msgstr "画像を保存するプロジェクトを選択:"
+
+#: bterminal/ui/terminal_tab.py:2069
+msgid "Paste Image to Project"
+msgstr "画像をプロジェクトに貼り付け"
+
+#: bterminal/ui/terminal_tab.py:2081
+msgid "Select project:"
+msgstr "プロジェクトを選択:"
+
+#: bterminal/ui/terminal_tab.py:816
+msgid "The container did not start"
+msgstr "コンテナーが起動しませんでした"
+
+#: bterminal/ui/terminal_tab.py:821
+msgid "The same session without a container, on this machine"
+msgstr "同じセッションをコンテナーなしでこのマシン上で"
+
+#: bterminal/updater.py:294
+msgid "Cannot read LICENSE.md (neither remote nor local). Update aborted."
+msgstr "LICENSE.md を読み込めません (リモートにもローカルにもありません)。更新を中止しました。"
+
+#: bterminal/ctx/import_export.py:58
+msgid "Select All"
+msgstr "すべて選択"
+
+#: bterminal/ui/dialogs/options.py:280
+msgid "Remote control (LAN)"
+msgstr "リモート操作 (LAN)"
+
+#: bterminal/ui/dialogs/options.py:448
+msgid "Messenger font:"
+msgstr "メッセンジャーのフォント:"
+
+#: bterminal/ui/dialogs/options.py:456
+msgid "Font family and size of the conversation window; “Sans” = the system sans-serif font"
+msgstr "会話ウィンドウのフォントとサイズ。「Sans」= システムのサンセリフ体"
+
+#: bterminal/ui/dialogs/options.py:487
+msgid "Allow controlling tabs from the local network"
+msgstr "ローカルネットワークからのタブ操作を許可"
+
+#: bterminal/ui/dialogs/options.py:492
+msgid "Listen address:"
+msgstr "待ち受けアドレス:"
+
+#: bterminal/ui/dialogs/options.py:499
+msgid "Port:"
+msgstr "ポート:"
+
+#: bterminal/ui/dialogs/options.py:506
+msgid "Password:"
+msgstr "パスワード:"
+
+#: bterminal/ui/dialogs/options.py:518
+msgid "Generate"
+msgstr "生成"
+
+#: bterminal/ui/dialogs/options.py:519
+msgid "New password; the old one stops working on all clients"
+msgstr "新しいパスワード。古いパスワードはすべてのクライアントで使えなくなります"
+
+#: bterminal/ui/dialogs/options.py:527
+msgid "The connection uses unencrypted HTTP, so only addresses from the local network are let in. Never expose this port to the internet — the password gives full control over the tabs. The change takes effect after restarting BTerminal. Client: tools/btctl."
+msgstr "接続は暗号化されていない HTTP を使うため、ローカルネットワークのアドレスのみ許可されます。このポートを決してインターネットに公開しないでください — パスワードでタブを完全に操作できます。変更は BTerminal の再起動後に有効になります。クライアント: tools/btctl。"
+
+#: bterminal/ui/terminal_tab.py:1212
+msgid "Paste"
+msgstr "貼り付け"
+
+#: bterminal/ui/terminal_tab.py:1237
+msgid "Paste Image"
+msgstr "画像を貼り付け"
+
+#: bterminal/ui/terminal_tab.py:1308
+msgid "Could not copy — click the window and try again."
+msgstr "コピーできませんでした — ウィンドウをクリックしてもう一度お試しください。"
+
+#: bterminal/ui/terminal_tab.py:1316
+msgid "No login URL on screen."
+msgstr "画面にログイン URL がありません。"
+
+#: bterminal/ui/terminal_tab.py:1322
+msgid "Login URL copied."
+msgstr "ログイン URL をコピーしました。"
+
+#: bterminal/ui/terminal_tab.py:1351
+msgid "Login URL on screen"
+msgstr "画面にログイン URL があります"
+
+#: bterminal/ui/terminal_tab.py:1354
+msgid "Copy login URL"
+msgstr "ログイン URL をコピー"
+
+#: bterminal/ui/terminal_tab.py:1355
+msgid "Copies the full URL, unwrapped"
+msgstr "折り返しを除いた完全な URL をコピーします"
+
+#: bterminal/ui/panels/files.py
+msgid "Open"
+msgstr "開く"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last 24 hours"
+msgstr "過去24時間"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last 7 days"
+msgstr "過去7日間"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last 30 days"
+msgstr "過去30日間"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last 90 days"
+msgstr "過去90日間"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "All history"
+msgstr "全履歴"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Main session"
+msgstr "メインセッション"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Subagent (no type)"
+msgstr "サブエージェント（種類なし）"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Codex history comes from its session logs. Claude reports only the current state, so BTerminal records a sample every 5 minutes while it is running — gaps mean BTerminal was closed."
+msgstr "Codex の履歴はセッションログから取得します。Claude は現在の状態しか返さないため、BTerminal は起動中に5分ごとにサンプルを記録します。空白の期間は BTerminal が閉じていたことを示します。"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "No limit data in this period"
+msgstr "この期間の上限データはありません"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "No usage in this period"
+msgstr "この期間の使用量はありません"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "All agents"
+msgstr "すべてのエージェント"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Read new entries from the session logs"
+msgstr "セッションログから新しいエントリを読み込む"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Estimate at API list prices — the API-equivalent value of the usage, not your bill."
+msgstr "API 定価による概算です。利用分を API 料金に換算した値であり、実際の請求額ではありません。"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "No plan limit data yet."
+msgstr "プランの上限データはまだありません。"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Agent usage"
+msgstr "エージェントの使用量"
+
+#: bterminal/app.py
+msgid "Agent usage…"
+msgstr "エージェントの使用量…"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Tokens"
+msgstr "トークン"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "input + cache writes + output"
+msgstr "入力 + キャッシュ書き込み + 出力"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Cache reads"
+msgstr "キャッシュ読み取り"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "cheap re-reads of the context"
+msgstr "コンテキストの安価な再読み込み"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Cost"
+msgstr "コスト"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "at API prices"
+msgstr "API 料金換算"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Tokens per hour"
+msgstr "1時間あたりのトークン"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "per active hour"
+msgstr "アクティブな1時間あたり"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "main sessions"
+msgstr "メインセッション"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Responses"
+msgstr "応答"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "model requests"
+msgstr "モデルへのリクエスト"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Premium requests"
+msgstr "プレミアムリクエスト"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Charts need the python3-gi-cairo package."
+msgstr "グラフには python3-gi-cairo パッケージが必要です。"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Reading session logs…"
+msgstr "セッションログを読み込み中…"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Computing…"
+msgstr "計算中…"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Bars: tokens per hour"
+msgstr "棒グラフ：1時間あたりのトークン"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Bars: tokens per day"
+msgstr "棒グラフ：1日あたりのトークン"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "5 h"
+msgstr "5時間"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "7 days"
+msgstr "7日間"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Period:"
+msgstr "期間:"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Agent:"
+msgstr "エージェント:"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Plan limits"
+msgstr "プランの上限"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Tokens over time"
+msgstr "トークンの推移"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "tok/h"
+msgstr "tok/h"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last activity"
+msgstr "最終アクティビティ"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Projects"
+msgstr "プロジェクト"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Agent"
+msgstr "エージェント"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Input"
+msgstr "入力"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Output"
+msgstr "出力"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Cache writes"
+msgstr "キャッシュ書き込み"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Models"
+msgstr "モデル"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Agent type"
+msgstr "エージェントの種類"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Runs"
+msgstr "実行回数"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Share of tokens"
+msgstr "トークンの割合"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Subagents"
+msgstr "サブエージェント"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Error: {message}"
+msgstr "エラー: {message}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Active hours in the period: {n}"
+msgstr "期間内のアクティブ時間: {n}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Updated {time}"
+msgstr "{time} に更新"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Reading session logs: {done} of {total} files"
+msgstr "セッションログを読み込み中: {total} 件中 {done} 件"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "{model} — price estimated from a similar model"
+msgstr "{model} — 類似モデルから推定した価格"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Subagent runs are counted separately from the main sessions that started them."
+msgstr "サブエージェントの実行は、それを起動したメインセッションとは別に集計されます。"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Main sessions (without subagents)"
+msgstr "メインセッション（サブエージェントを除く）"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Claude history since {date}."
+msgstr "Claude の履歴: {date} 以降。"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Input: {n}"
+msgstr "入力: {n}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Cache writes: {n}"
+msgstr "キャッシュ書き込み: {n}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Output: {n}"
+msgstr "出力: {n}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Costs are estimates at API list prices (price list of {date}, editable in Options → Model prices). On a subscription plan (Claude Pro/Max, ChatGPT) this is the API-equivalent value, not your bill. Copilot is billed in premium requests."
+msgstr "コストは API 定価による概算です（{date} 時点の価格表。オプション → モデル料金 で編集できます）。サブスクリプション（Claude Pro/Max、ChatGPT）の場合は API 換算額であり、実際の請求額ではありません。Copilot はプレミアムリクエスト単位で課金されます。"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "(resets in {time})"
+msgstr "（{time} 後にリセット）"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Built-in prices for the selected model (a model you added yourself is removed)"
+msgstr "選択したモデルを組み込みの価格に戻します（自分で追加したモデルは削除されます）"
+
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Cache read"
+msgstr "キャッシュ読み取り"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Cache write (short)"
+msgstr "キャッシュ書き込み（短）"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Cache write (long)"
+msgstr "キャッシュ書き込み（長）"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Add model…"
+msgstr "モデルを追加…"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Restore selected"
+msgstr "選択項目を元に戻す"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Restore all defaults"
+msgstr "すべて既定に戻す"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Add model"
+msgstr "モデルを追加"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Prices in USD per 1 million tokens, used to estimate costs in the tab bar and in Tools → Agent usage. Built-in price list of {date}; your changes are saved in {path} and bold rows differ from the built-in list. Short / long cache write: Claude 5 min / 1 h, OpenAI 30 min / 12 h."
+msgstr "料金は 100 万トークンあたりの USD で、タブバーと ツール → エージェントの使用量 のコスト概算に使われます。組み込みの価格表は {date} 時点のものです。変更は {path} に保存され、太字の行は組み込みの価格表と異なります。キャッシュ書き込み（短／長）: Claude 5 分 / 1 時間、OpenAI 30 分 / 12 時間。"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "{model} — added by you"
+msgstr "{model} — 自分で追加"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Model ID exactly as in the logs (e.g. gpt-6.3-sol):"
+msgstr "ログに記録されているとおりのモデル ID（例: gpt-6.3-sol）:"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Starting prices are copied from the closest known model."
+msgstr "初期価格は最も近い既知のモデルからコピーされます。"
+
+#: bterminal/ui/dialogs/options.py
+msgid "Model prices"
+msgstr "モデル料金"
+
+#: bterminal/ui/dialogs/options.py
+msgid "Could not save model prices: {error}"
+msgstr "モデル料金を保存できませんでした: {error}"
+
+#: bterminal/ui/stats/codex.py
+msgid "Estimate at OpenAI API prices (price list of {date}). When Codex is signed in with ChatGPT, usage is covered by the plan — this is the API-equivalent value, not your bill."
+msgstr "OpenAI API 料金による概算です（{date} 時点の価格表）。Codex に ChatGPT でサインインしている場合、利用分はプランに含まれます。これは API 換算額であり、実際の請求額ではありません。"
+
+#: bterminal/docker_runtime.py
+msgid "Container mode is currently available only for Claude Code (session: {provider})."
+msgstr "コンテナモードは現在 Claude Code でのみ利用できます（セッション: {provider}）。"
+
+#: bterminal/docker_runtime.py
+msgid "The docker command was not found. Install Docker or keep the session native."
+msgstr "docker コマンドが見つかりません。Docker をインストールするか、セッションをネイティブのままにしてください。"
+
+#: bterminal/docker_runtime.py
+msgid "Docker is installed, but the daemon is not responding (check: docker info)."
+msgstr "Docker はインストールされていますが、デーモンが応答しません（確認: docker info）。"
+
+#: bterminal/docker_runtime.py
+msgid "Image {image} not found. Build it with docker/agent/build.sh or choose another image in the session settings."
+msgstr "イメージ {image} が見つかりません。docker/agent/build.sh でビルドするか、セッション設定で別のイメージを選んでください。"

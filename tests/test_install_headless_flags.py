@@ -113,7 +113,7 @@ def test_selected_includes_helper_defined():
     ("runtime",      "Checking runtime"),
     ("claude",       "Claude Code"),
     ("copilot",      "Copilot"),
-    ("llama",        "Ollama"),
+    ("codex",        "Codex"),
     ("system_tools", "system tools"),
     ("gtk",          "GTK bindings"),
     ("files",        "BTerminal files"),
@@ -174,14 +174,14 @@ def test_selected_includes_empty_csv_matches_everything():
 
 
 def test_selected_includes_matches_exact_token():
-    assert _run_selected_includes("meld,latex,llama", "meld") == 0
-    assert _run_selected_includes("meld,latex,llama", "latex") == 0
-    assert _run_selected_includes("meld,latex,llama", "llama") == 0
+    assert _run_selected_includes("meld,latex,git-lfs", "meld") == 0
+    assert _run_selected_includes("meld,latex,git-lfs", "latex") == 0
+    assert _run_selected_includes("meld,latex,git-lfs", "git-lfs") == 0
 
 
 def test_selected_includes_returns_nonzero_for_missing_token():
     assert _run_selected_includes("meld,latex", "pandoc") != 0
-    assert _run_selected_includes("llama", "meld") != 0
+    assert _run_selected_includes("git-lfs", "meld") != 0
 
 
 def test_selected_includes_handles_single_entry():
@@ -304,33 +304,40 @@ def test_check_tool_consults_selected_includes_for_auto_tier():
     )
 
 
-# ─── Llama phase guarded by --selected llama ───────────────────────────────
+# ─── Codex CLI phase (replaces the removed Ollama / Aider phases) ──────────
 
 
-def test_llama_phase_present():
-    """Phase [2.7/7] for Ollama — the local LLM backend (audit § 5)."""
+def test_codex_phase_installs_npm_package():
+    """Phase [2.6/7] installs OpenAI Codex CLI from npm, like Copilot."""
     text = INSTALL_SH.read_text()
-    assert "[2.7/7] Checking local LLM backend" in text
-    assert "ollama" in text.lower()
+    assert "[2.6/7] Checking OpenAI Codex CLI" in text
+    assert re.search(r"^\s*if npm install -g @openai/codex --quiet", text, re.M)
 
 
-def test_llama_phase_uses_curl_install_only_when_selected():
-    """Curl-piped-to-shell is dangerous — must be gated by
-    --selected llama (or 'ollama'). Bare install.sh run never auto-
-    installs ollama."""
+def test_codex_symlinked_and_reported():
+    """codex lands in the shared symlink list (uninstall/fix) and in
+    the [SUMMARY] tool report, mirroring claude/copilot."""
     text = INSTALL_SH.read_text()
-    # The curl install line must be inside an `selected_includes "llama"`
-    # (or "ollama") branch.
-    m = re.search(
-        r"selected_includes \"llama\".+?(?=fi\s*$|^else)",
-        text, re.S | re.M,
-    )
-    assert m, "ollama curl install must be guarded by selected_includes"
-    assert "curl -fsSL https://ollama.com/install.sh" in m.group(0)
+    m = re.search(r"^_BT_BIN_SYMLINKS=\((.*)\)$", text, re.M)
+    assert m, "missing _BT_BIN_SYMLINKS"
+    names = m.group(1).split()
+    assert "codex" in names
+    assert "aider" not in names
+    assert 'TOOL_REPORT+=("ok|codex|ai|OpenAI Codex CLI")' in text
+    assert 'TOOL_REPORT+=("missing|codex|ai|OpenAI Codex CLI")' in text
+    assert 'ln -sf "$EXISTING_CODEX" "$BIN_DIR/codex"' in text
 
 
-def test_llama_phase_emits_tool_report_entry():
-    """ollama status flows into [SUMMARY] block alongside claude/copilot."""
+def test_no_aider_or_ollama_install_path():
+    """Aider + Ollama were removed: no install step may fetch them.
+    Only `--uninstall` keeps a best-effort cleanup of `aider-chat`
+    left by older versions."""
     text = INSTALL_SH.read_text()
-    assert 'TOOL_REPORT+=("ok|ollama|auto|Ollama' in text
-    assert 'TOOL_REPORT+=("missing|ollama|auto|Ollama' in text
+    assert "pipx install aider-chat" not in text
+    assert "pip install --user aider-chat" not in text
+    assert "ollama.com/install.sh" not in text
+    assert 'selected_includes "llama"' not in text
+    uninstall = re.search(r"^do_uninstall\(\) \{.*?^\}", text, re.S | re.M)
+    assert uninstall, "missing do_uninstall()"
+    outside = text.replace(uninstall.group(0), "")
+    assert "aider-chat" not in outside

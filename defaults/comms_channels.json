@@ -1,0 +1,29 @@
+{
+ "_comment": "Kanały nazwane dosiewane przy instalacji hubu (R64 / ZAD-037 p. 8). Istniejące kanały zostają nietknięte; brakujące są dodawane. Nadpisz listę w ~/.config/bterminal/comms_channels.json.",
+ "channels": [
+  {
+   "name": "zadania",
+   "description": "Zadania i meldunki zespołu — każdy post z tagiem [ZAD-nnn]",
+   "read_groups": "*",
+   "write_groups": "*",
+   "wake_groups": "*",
+   "require_thread": 1
+  },
+  {
+   "name": "fleet",
+   "description": "Wieza Floty: alarmy i meldunki dyspozytora [FLEET]; pisza dyspozytor, architekt, operator",
+   "read_groups": "*",
+   "write_groups": "fleet,architects,operators",
+   "wake_groups": "",
+   "require_thread": 0
+  },
+  {
+   "name": "ogloszenia",
+   "description": "Ogłoszenia operatora — czytają wszyscy, pisze operator",
+   "read_groups": "*",
+   "write_groups": "operators",
+   "wake_groups": "*",
+   "require_thread": 0
+  }
+ ]
+}

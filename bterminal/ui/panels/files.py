@@ -19,6 +19,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango
 
+from bterminal.i18n import _
 from bterminal.config import (
     CATPPUCCIN,
     CONFIG_DIR,
@@ -48,7 +49,7 @@ class FilesPanel(Gtk.Box):
         self._root_dir: str = ""
         self._pinned_dir: str = ""   # "" = follow active tab
 
-        header = Gtk.Label(label="Files")
+        header = Gtk.Label(label=_("Files"))
         header.get_style_context().add_class("sidebar-header")
         header.set_halign(Gtk.Align.START)
         self.pack_start(header, False, False, 0)
@@ -110,7 +111,7 @@ class FilesPanel(Gtk.Box):
         btn_row.set_margin_top(4)
         btn_row.set_margin_bottom(6)
 
-        self._btn_meld = Gtk.Button(label="Open in Meld")
+        self._btn_meld = Gtk.Button(label=_("Open in Meld"))
         self._btn_meld.get_style_context().add_class("sidebar-btn")
         self._btn_meld.set_sensitive(False)
         self._btn_meld.connect("clicked", self._on_open_meld)
@@ -118,7 +119,7 @@ class FilesPanel(Gtk.Box):
 
         btn_refresh = Gtk.Button(label="↺")
         btn_refresh.get_style_context().add_class("sidebar-btn")
-        btn_refresh.set_tooltip_text("Refresh file tree")
+        btn_refresh.set_tooltip_text(_("Refresh file tree"))
         btn_refresh.connect("clicked", lambda _: self._refresh())
         btn_row.pack_start(btn_refresh, False, False, 0)
 
@@ -180,7 +181,7 @@ class FilesPanel(Gtk.Box):
         """Rebuild the project dropdown from saved Claude sessions + active tabs."""
         self._combo.handler_block_by_func(self._on_combo_changed)
         self._proj_store.clear()
-        self._proj_store.append(["— Active tab —", ""])
+        self._proj_store.append([_("— Active tab —"), ""])
 
         seen: set[str] = set()
         # Sessions from saved configs
@@ -200,7 +201,7 @@ class FilesPanel(Gtk.Box):
                 d = tab.ai_config.get("project_dir", "").rstrip("/")
                 if d and d not in seen and os.path.isdir(d):
                     seen.add(d)
-                    self._proj_store.append([os.path.basename(d) + "  (tab)", d])
+                    self._proj_store.append([os.path.basename(d) + "  " + _("(tab)"), d])
 
         # Restore selection
         target = self._pinned_dir
@@ -313,12 +314,12 @@ class FilesPanel(Gtk.Box):
         # cache; cuts shutil.which() spam on rapid panel refresh.
         from bterminal.diagnostics import is_feature_available
         if not is_feature_available("meld"):
-            show_error_dialog(self.app, "meld not found.\nInstall it: sudo apt install meld")
+            show_error_dialog(self.app, _("meld not found.\nInstall it: sudo apt install meld"))
             return
         try:
             subprocess.Popen(["meld", path])
         except Exception as e:
-            show_error_dialog(self.app, f"Failed to open meld:\n{e}")
+            show_error_dialog(self.app, _("Failed to open meld:\n{error}").format(error=e))
 
     def _get_git_root(self, path: str) -> str:
         """Return the git root for path, or empty string if not in a repo."""
@@ -351,36 +352,36 @@ class FilesPanel(Gtk.Box):
     def _show_diff_dialog(self, fpath: str):
         from bterminal.diagnostics import is_feature_available
         if not is_feature_available("meld"):
-            show_error_dialog(self.app, "meld not found.\nInstall it: sudo apt install meld")
+            show_error_dialog(self.app, _("meld not found.\nInstall it: sudo apt install meld"))
             return
 
         git_root = self._get_git_root(fpath)
         commits = self._get_recent_commits(git_root) if git_root else []
 
         win = self.get_toplevel()
-        dlg = Gtk.Dialog(title="Diff with commit", transient_for=win, modal=True)
+        dlg = Gtk.Dialog(title=_("Diff with commit"), transient_for=win, modal=True)
         dlg.set_default_size(480, -1)
-        dlg.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-                        "Open Meld",     Gtk.ResponseType.OK)
+        dlg.add_buttons(_("Cancel"), Gtk.ResponseType.CANCEL,
+                        _("Open Meld"), Gtk.ResponseType.OK)
 
         box = dlg.get_content_area()
         box.set_spacing(8)
         box.set_margin_start(12); box.set_margin_end(12)
         box.set_margin_top(12);   box.set_margin_bottom(12)
 
-        name_lbl = Gtk.Label(label=f"File: {os.path.relpath(fpath, git_root) if git_root else fpath}")
+        name_lbl = Gtk.Label(label=_("File: {path}").format(path=os.path.relpath(fpath, git_root) if git_root else fpath))
         name_lbl.set_xalign(0)
         name_lbl.get_style_context().add_class("dim-label")
         box.pack_start(name_lbl, False, False, 0)
 
         # ── Commit dropdown ──────────────────────────────────────────────────
-        commit_lbl = Gtk.Label(label="Compare with:")
+        commit_lbl = Gtk.Label(label=_("Compare with:"))
         commit_lbl.set_xalign(0)
         box.pack_start(commit_lbl, False, False, 0)
 
         # ListStore: display (str), hash (str)
         combo_store = Gtk.ListStore(str, str)
-        combo_store.append(["HEAD (last commit)", "HEAD"])
+        combo_store.append([_("HEAD (last commit)"), "HEAD"])
         for h, subj in commits[1:]:   # skip HEAD duplicate if present
             short_subj = subj[:60] + "…" if len(subj) > 60 else subj
             combo_store.append([f"{h}  {short_subj}", h])
@@ -394,12 +395,12 @@ class FilesPanel(Gtk.Box):
         box.pack_start(combo, False, False, 0)
 
         # ── Custom hash entry ────────────────────────────────────────────────
-        custom_lbl = Gtk.Label(label="Or enter commit hash / branch:")
+        custom_lbl = Gtk.Label(label=_("Or enter commit hash / branch:"))
         custom_lbl.set_xalign(0)
         box.pack_start(custom_lbl, False, False, 4)
 
         custom_entry = Gtk.Entry()
-        custom_entry.set_placeholder_text("e.g. a1b2c3d  or  main  or  HEAD~5")
+        custom_entry.set_placeholder_text(_("e.g. a1b2c3d  or  main  or  HEAD~5"))
         custom_entry.set_activates_default(True)
         box.pack_start(custom_entry, False, False, 0)
 
@@ -408,7 +409,7 @@ class FilesPanel(Gtk.Box):
 
         if not commits:
             combo.set_sensitive(False)
-            combo_lbl_warn = Gtk.Label(label="(not a git repository)")
+            combo_lbl_warn = Gtk.Label(label=_("(not a git repository)"))
             combo_lbl_warn.get_style_context().add_class("dim-label")
             box.pack_start(combo_lbl_warn, False, False, 0)
             box.show_all()
@@ -427,7 +428,7 @@ class FilesPanel(Gtk.Box):
     def _meld_diff_with_commit(self, fpath: str, git_root: str, ref: str):
         """Extract file at ref from git and open meld for diff."""
         if not git_root:
-            show_error_dialog(self.app, "File is not in a git repository.")
+            show_error_dialog(self.app, _("File is not in a git repository."))
             return
         rel = os.path.relpath(fpath, git_root)
         try:
@@ -437,10 +438,10 @@ class FilesPanel(Gtk.Box):
             )
             if result.returncode != 0:
                 msg = result.stderr.decode(errors="replace").strip()
-                show_error_dialog(self.app, f"git show failed:\n{msg}")
+                show_error_dialog(self.app, _("git show failed:\n{error}").format(error=msg))
                 return
         except Exception as e:
-            show_error_dialog(self.app, f"git show error:\n{e}")
+            show_error_dialog(self.app, _("git show error:\n{error}").format(error=e))
             return
 
         import tempfile
@@ -459,7 +460,7 @@ class FilesPanel(Gtk.Box):
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except Exception as e:
             os.unlink(tmp.name)
-            show_error_dialog(self.app, f"Failed to open meld:\n{e}")
+            show_error_dialog(self.app, _("Failed to open meld:\n{error}").format(error=e))
 
     def _copy_to_clipboard(self, text: str):
         Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(text, -1)
@@ -488,22 +489,22 @@ class FilesPanel(Gtk.Box):
             it2.connect("activate", lambda _: cb())
             menu.append(it2)
 
-        _item("Open in Meld",          lambda: self._open_with_meld(fpath))
+        _item(_("Open in Meld"),          lambda: self._open_with_meld(fpath))
         if not is_dir:
-            _item("Diff with commit…",  lambda: self._show_diff_dialog(fpath))
+            _item(_("Diff with commit…"),  lambda: self._show_diff_dialog(fpath))
 
         # "Open With ▸" submenu
-        open_with_item = Gtk.MenuItem(label="Open With ▸")
+        open_with_item = Gtk.MenuItem(label=_("Open With ▸"))
         open_with_item.set_submenu(self._build_open_with_submenu(fpath))
         menu.append(open_with_item)
 
         menu.append(Gtk.SeparatorMenuItem())
-        _item("Copy Path",             lambda: self._copy_to_clipboard(fpath))
-        _item("Copy Relative Path",    lambda: self._copy_to_clipboard(rel))
-        _item("Copy Name",             lambda: self._copy_to_clipboard(name))
+        _item(_("Copy Path"),             lambda: self._copy_to_clipboard(fpath))
+        _item(_("Copy Relative Path"),    lambda: self._copy_to_clipboard(rel))
+        _item(_("Copy Name"),             lambda: self._copy_to_clipboard(name))
         if not is_dir:
             menu.append(Gtk.SeparatorMenuItem())
-            _item("Paste Path to Terminal", lambda: self._paste_to_terminal(fpath))
+            _item(_("Paste Path to Terminal"), lambda: self._paste_to_terminal(fpath))
 
         menu.show_all()
         menu.popup_at_pointer(event)
@@ -512,7 +513,7 @@ class FilesPanel(Gtk.Box):
     def _build_open_with_submenu(self, path: str) -> Gtk.Menu:
         submenu = Gtk.Menu()
 
-        item_default = Gtk.MenuItem(label="Default App")
+        item_default = Gtk.MenuItem(label=_("Default App"))
         item_default.connect("activate", lambda _, p=path: self._launch(["xdg-open", p]))
         submenu.append(item_default)
 
@@ -521,7 +522,7 @@ class FilesPanel(Gtk.Box):
         from bterminal.diagnostics import is_feature_available
         for label, cmd in [("VS Code", "code"), ("Zed", "zed"),
                             ("gedit", "gedit"), ("kate", "kate"),
-                            ("File Manager", "xdg-open")]:
+                            (_("File Manager"), "xdg-open")]:
             if cmd == "xdg-open" or is_feature_available(cmd):
                 it2 = Gtk.MenuItem(label=label)
                 it2.connect("activate", lambda _, c=cmd, p=path: self._launch([c, p]))
@@ -529,7 +530,7 @@ class FilesPanel(Gtk.Box):
 
         submenu.append(Gtk.SeparatorMenuItem())
 
-        item_custom = Gtk.MenuItem(label="Custom…")
+        item_custom = Gtk.MenuItem(label=_("Custom…"))
         item_custom.connect("activate", lambda _, p=path: self._open_with_custom(p))
         submenu.append(item_custom)
 
@@ -540,24 +541,24 @@ class FilesPanel(Gtk.Box):
             subprocess.Popen(argv, start_new_session=True,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except FileNotFoundError:
-            show_error_dialog(self.app, f"Command not found: {argv[0]}")
+            show_error_dialog(self.app, _("Command not found: {command}").format(command=argv[0]))
 
     def _open_with_custom(self, path: str):
         win = self.get_toplevel()
-        dlg = Gtk.Dialog(title="Open With", transient_for=win, modal=True)
-        dlg.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-                        Gtk.STOCK_OK,     Gtk.ResponseType.OK)
+        dlg = Gtk.Dialog(title=_("Open With"), transient_for=win, modal=True)
+        dlg.add_buttons(_("Cancel"), Gtk.ResponseType.CANCEL,
+                        _("OK"),     Gtk.ResponseType.OK)
         box = dlg.get_content_area()
         box.set_spacing(8)
         box.set_margin_start(12); box.set_margin_end(12)
         box.set_margin_top(12);   box.set_margin_bottom(12)
 
-        lbl = Gtk.Label(label=f"Command to open:\n{os.path.basename(path)}")
+        lbl = Gtk.Label(label=_("Command to open:\n{name}").format(name=os.path.basename(path)))
         lbl.set_xalign(0)
         box.pack_start(lbl, False, False, 0)
 
         entry = Gtk.Entry()
-        entry.set_placeholder_text("e.g. code, gedit, idea, vim")
+        entry.set_placeholder_text(_("e.g. code, gedit, idea, vim"))
         entry.set_activates_default(True)
         box.pack_start(entry, False, False, 0)
 

@@ -20,6 +20,8 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango
 
+from bterminal.i18n import _
+from bterminal.ui.wheel_guard import guard_scroll
 from bterminal.config import (
     CATPPUCCIN,
     CONFIG_DIR,
@@ -35,7 +37,7 @@ class SessionDialog(Gtk.Dialog):
     """Dialog dodawania/edycji sesji SSH."""
 
     def __init__(self, parent, session=None):
-        title = "Edit Session" if session else "Add Session"
+        title = _("Edit Session") if session else _("Add Session")
         super().__init__(
             title=title,
             transient_for=parent,
@@ -43,8 +45,8 @@ class SessionDialog(Gtk.Dialog):
             destroy_with_parent=True,
         )
         self.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            Gtk.STOCK_OK, Gtk.ResponseType.OK,
+            _("Cancel"), Gtk.ResponseType.CANCEL,
+            _("OK"), Gtk.ResponseType.OK,
         )
         self.set_default_size(420, -1)
         self.set_default_response(Gtk.ResponseType.OK)
@@ -56,7 +58,7 @@ class SessionDialog(Gtk.Dialog):
         grid = Gtk.Grid(column_spacing=12, row_spacing=8)
         box.pack_start(grid, True, True, 0)
 
-        labels = ["Name:", "Host:", "Port:", "Username:", "SSH Key:", "Folder:"]
+        labels = [_("Name:"), _("Host:"), _("Port:"), _("Username:"), _("SSH Key:"), _("Folder:")]
         for i, text in enumerate(labels):
             lbl = Gtk.Label(label=text, halign=Gtk.Align.END)
             grid.attach(lbl, 0, i, 1, 1)
@@ -67,7 +69,7 @@ class SessionDialog(Gtk.Dialog):
         self.entry_port.set_value(22)
         self.entry_username = Gtk.Entry(hexpand=True)
         self.entry_key = Gtk.Entry(hexpand=True)
-        self.entry_key.set_placeholder_text("(optional) path to private key")
+        self.entry_key.set_placeholder_text(_("(optional) path to private key"))
         self.folder_combo = Gtk.ComboBoxText.new_with_entry()
         self.folder_combo.set_hexpand(True)
         for f in sorted({
@@ -76,7 +78,7 @@ class SessionDialog(Gtk.Dialog):
             if s.get("folder", "").strip()
         }):
             self.folder_combo.append_text(f)
-        self.folder_combo.get_child().set_placeholder_text("(optional) folder for grouping")
+        self.folder_combo.get_child().set_placeholder_text(_("(optional) folder for grouping"))
 
         grid.attach(self.entry_name, 1, 0, 1, 1)
         grid.attach(self.entry_host, 1, 1, 1, 1)
@@ -109,13 +111,13 @@ class SessionDialog(Gtk.Dialog):
     def validate(self):
         data = self.get_data()
         if not data["name"]:
-            self._show_error("Name is required.")
+            self._show_error(_("Name is required."))
             return False
         if not data["host"]:
-            self._show_error("Host is required.")
+            self._show_error(_("Host is required."))
             return False
         if not data["username"]:
-            self._show_error("Username is required.")
+            self._show_error(_("Username is required."))
             return False
         return True
 
@@ -144,7 +146,7 @@ class MacroStepRow(Gtk.ListBoxRow):
 
         # text entry
         self.text_entry = Gtk.Entry(hexpand=True)
-        self.text_entry.set_placeholder_text("Text to send")
+        self.text_entry.set_placeholder_text(_("Text to send"))
         self.stack.add_named(self.text_entry, "text")
 
         # key combo
@@ -196,7 +198,7 @@ class MacroDialog(Gtk.Dialog):
     """Dialog do dodawania/edycji makra SSH."""
 
     def __init__(self, parent, macro=None):
-        title = "Edit Macro" if macro else "Add Macro"
+        title = _("Edit Macro") if macro else _("Add Macro")
         super().__init__(
             title=title,
             transient_for=parent,
@@ -204,8 +206,8 @@ class MacroDialog(Gtk.Dialog):
             destroy_with_parent=True,
         )
         self.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            Gtk.STOCK_OK, Gtk.ResponseType.OK,
+            _("Cancel"), Gtk.ResponseType.CANCEL,
+            _("OK"), Gtk.ResponseType.OK,
         )
         self.set_default_size(500, 400)
         self.set_default_response(Gtk.ResponseType.OK)
@@ -216,13 +218,13 @@ class MacroDialog(Gtk.Dialog):
 
         # Name
         name_box = Gtk.Box(spacing=8)
-        name_box.pack_start(Gtk.Label(label="Name:"), False, False, 0)
+        name_box.pack_start(Gtk.Label(label=_("Name:")), False, False, 0)
         self.entry_name = Gtk.Entry(hexpand=True)
         name_box.pack_start(self.entry_name, True, True, 0)
         box.pack_start(name_box, False, False, 0)
 
         # Steps label
-        box.pack_start(Gtk.Label(label="Steps:", halign=Gtk.Align.START), False, False, 0)
+        box.pack_start(Gtk.Label(label=_("Steps:"), halign=Gtk.Align.START), False, False, 0)
 
         # Steps listbox in scrolled window
         scrolled = Gtk.ScrolledWindow()
@@ -236,10 +238,10 @@ class MacroDialog(Gtk.Dialog):
         # Buttons
         btn_box = Gtk.Box(spacing=4)
         for label_text, cb in [
-            ("Add Step", self._on_add),
-            ("Remove", self._on_remove),
-            ("Move Up", self._on_move_up),
-            ("Move Down", self._on_move_down),
+            (_("Add Step"), self._on_add),
+            (_("Remove"), self._on_remove),
+            (_("Move Up"), self._on_move_up),
+            (_("Move Down"), self._on_move_down),
         ]:
             btn = Gtk.Button(label=label_text)
             btn.connect("clicked", cb)
@@ -248,7 +250,7 @@ class MacroDialog(Gtk.Dialog):
 
         # Quick-add shortcuts
         box.pack_start(Gtk.Separator(), False, False, 2)
-        quick_label = Gtk.Label(label="Quick add:", halign=Gtk.Align.START)
+        quick_label = Gtk.Label(label=_("Quick add:"), halign=Gtk.Align.START)
         quick_label.set_opacity(0.6)
         box.pack_start(quick_label, False, False, 0)
 
@@ -260,7 +262,7 @@ class MacroDialog(Gtk.Dialog):
         box.pack_start(quick_box, False, False, 0)
 
         delay_box = Gtk.Box(spacing=6)
-        btn_delay = Gtk.Button(label="+ Delay")
+        btn_delay = Gtk.Button(label=_("+ Delay"))
         self.delay_spin = Gtk.SpinButton.new_with_range(100, 10000, 100)
         self.delay_spin.set_value(500)
         lbl_ms = Gtk.Label(label="ms")
@@ -277,6 +279,7 @@ class MacroDialog(Gtk.Dialog):
                 self.listbox.add(MacroStepRow(step))
 
         self.show_all()
+        guard_scroll(self)
 
     def _on_quick_key(self, btn, key_name):
         row = MacroStepRow({"type": "key", "value": key_name})
@@ -331,10 +334,10 @@ class MacroDialog(Gtk.Dialog):
     def validate(self):
         data = self.get_data()
         if not data["name"]:
-            self._show_error("Macro name is required.")
+            self._show_error(_("Macro name is required."))
             return False
         if not data["steps"]:
-            self._show_error("At least one step is required.")
+            self._show_error(_("At least one step is required."))
             return False
         return True
 

@@ -18,6 +18,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk, Pango
 import tempfile
 
+from bterminal.i18n import _
 from bterminal.config import (
     CATPPUCCIN,
     CONFIG_DIR,
@@ -65,13 +66,13 @@ class PluginManagerPanel(Gtk.Box):
         # Name column
         cell_name = Gtk.CellRendererText()
         cell_name.set_property("ellipsize", Pango.EllipsizeMode.END)
-        col_name = Gtk.TreeViewColumn("Name", cell_name, text=1)
+        col_name = Gtk.TreeViewColumn(_("Name"), cell_name, text=1)
         col_name.set_expand(True)
         self.tree.append_column(col_name)
 
         # Version column
         cell_ver = Gtk.CellRendererText()
-        col_ver = Gtk.TreeViewColumn("Ver", cell_ver, text=2)
+        col_ver = Gtk.TreeViewColumn(_("Ver"), cell_ver, text=2)
         col_ver.set_min_width(40)
         col_ver.set_max_width(60)
         self.tree.append_column(col_ver)
@@ -79,14 +80,14 @@ class PluginManagerPanel(Gtk.Box):
         # Author column
         cell_author = Gtk.CellRendererText()
         cell_author.set_property("ellipsize", Pango.EllipsizeMode.END)
-        col_author = Gtk.TreeViewColumn("Author", cell_author, text=3)
+        col_author = Gtk.TreeViewColumn(_("Author"), cell_author, text=3)
         col_author.set_min_width(60)
         col_author.set_max_width(100)
         self.tree.append_column(col_author)
 
         # Status column (Loaded / Disabled / Error)
         cell_status = Gtk.CellRendererText()
-        col_status = Gtk.TreeViewColumn("Status", cell_status, text=4)
+        col_status = Gtk.TreeViewColumn(_("Status"), cell_status, text=4)
         col_status.set_min_width(50)
         col_status.set_max_width(70)
         col_status.set_cell_data_func(cell_status, self._style_status_cell)
@@ -105,7 +106,7 @@ class PluginManagerPanel(Gtk.Box):
         self.detail_label.set_line_wrap(True)
         self.detail_label.set_selectable(True)
         self.detail_label.set_markup(
-            f'<span foreground="{CATPPUCCIN["overlay1"]}">Select a plugin to see details</span>'
+            f'<span foreground="{CATPPUCCIN["overlay1"]}">' + _("Select a plugin to see details") + "</span>"
         )
         detail_box.pack_start(self.detail_label, True, True, 0)
 
@@ -121,24 +122,24 @@ class PluginManagerPanel(Gtk.Box):
         btn_box = Gtk.Box(spacing=4)
         btn_box.set_border_width(6)
 
-        btn_add = Gtk.Button(label="Add File")
+        btn_add = Gtk.Button(label=_("Add File"))
         btn_add.get_style_context().add_class("sidebar-btn")
         btn_add.connect("clicked", lambda _: self._on_add_file())
         btn_box.pack_start(btn_add, True, True, 0)
 
-        btn_add_dir = Gtk.Button(label="Add Folder")
+        btn_add_dir = Gtk.Button(label=_("Add Folder"))
         btn_add_dir.get_style_context().add_class("sidebar-btn")
         btn_add_dir.connect("clicked", lambda _: self._on_add_folder())
         btn_box.pack_start(btn_add_dir, True, True, 0)
 
-        btn_remove = Gtk.Button(label="Remove")
+        btn_remove = Gtk.Button(label=_("Remove"))
         btn_remove.get_style_context().add_class("sidebar-btn")
         btn_remove.connect("clicked", lambda _: self._on_remove_plugin())
         btn_box.pack_start(btn_remove, True, True, 0)
 
         btn_refresh = Gtk.Button(label="\u21bb")
         btn_refresh.get_style_context().add_class("sidebar-btn")
-        btn_refresh.set_tooltip_text("Refresh")
+        btn_refresh.set_tooltip_text(_("Refresh"))
         btn_refresh.connect("clicked", lambda _: self.refresh())
         btn_box.pack_start(btn_refresh, False, False, 0)
 
@@ -210,10 +211,10 @@ class PluginManagerPanel(Gtk.Box):
                 or (tab.claude_config or {}).get("name", "tab")
             )
             self._scope_lbl.set_markup(
-                f"<small>Scope: <b>{GLib.markup_escape_text(str(tab_name))}</b> (per-projekt)</small>"
+                _("<small>Scope: <b>{name}</b> (per project)</small>").format(name=GLib.markup_escape_text(str(tab_name)))
             )
         else:
-            self._scope_lbl.set_markup("<small>Scope: <b>globalny</b></small>")
+            self._scope_lbl.set_markup(_("<small>Scope: <b>global</b></small>"))
         if not os.path.isdir(PLUGINS_DIR):
             return
         for entry in sorted(os.listdir(PLUGINS_DIR)):
@@ -265,7 +266,7 @@ class PluginManagerPanel(Gtk.Box):
         model, iter_ = selection.get_selected()
         if iter_ is None:
             self.detail_label.set_markup(
-                f'<span foreground="{CATPPUCCIN["overlay1"]}">Select a plugin to see details</span>'
+                f'<span foreground="{CATPPUCCIN["overlay1"]}">' + _("Select a plugin to see details") + "</span>"
             )
             return
         mod_name = model.get_value(iter_, 5)
@@ -280,11 +281,11 @@ class PluginManagerPanel(Gtk.Box):
         sub = CATPPUCCIN["subtext0"]
         lines = [f'<span foreground="{txt}" weight="bold">{GLib.markup_escape_text(name)}</span>']
         if version:
-            lines.append(f'<span foreground="{sub}">Version: {GLib.markup_escape_text(version)}</span>')
+            lines.append(f'<span foreground="{sub}">' + _("Version: {value}").format(value=GLib.markup_escape_text(version)) + "</span>")
         if author:
-            lines.append(f'<span foreground="{sub}">Author: {GLib.markup_escape_text(author)}</span>')
-        lines.append(f'<span foreground="{sub}">Status: {GLib.markup_escape_text(status)}</span>')
-        lines.append(f'<span foreground="{sub}">Module: {GLib.markup_escape_text(mod_name)}</span>')
+            lines.append(f'<span foreground="{sub}">' + _("Author: {value}").format(value=GLib.markup_escape_text(author)) + "</span>")
+        lines.append(f'<span foreground="{sub}">' + _("Status: {value}").format(value=GLib.markup_escape_text(status)) + "</span>")
+        lines.append(f'<span foreground="{sub}">' + _("Module: {value}").format(value=GLib.markup_escape_text(mod_name)) + "</span>")
         if desc:
             lines.append("")
             lines.append(f'<span foreground="{sub}">{GLib.markup_escape_text(desc)}</span>')
@@ -353,7 +354,7 @@ class PluginManagerPanel(Gtk.Box):
                 transient_for=self.app, modal=True,
                 message_type=Gtk.MessageType.WARNING,
                 buttons=Gtk.ButtonsType.OK,
-                text=f'Plugin "{mod_name}" toggle failed:\n{err}',
+                text=_('Plugin "{name}" toggle failed:\n{error}').format(name=mod_name, error=err),
             )
             dlg.run()
             dlg.destroy()
@@ -363,11 +364,11 @@ class PluginManagerPanel(Gtk.Box):
 
     def _on_add_file(self):
         dlg = Gtk.FileChooserDialog(
-            title="Add Plugin File", parent=self.app,
+            title=_("Add Plugin File"), parent=self.app,
             action=Gtk.FileChooserAction.OPEN,
         )
-        dlg.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-                        Gtk.STOCK_OPEN, Gtk.ResponseType.OK)
+        dlg.add_buttons(_("Cancel"), Gtk.ResponseType.CANCEL,
+                        _("Open"), Gtk.ResponseType.OK)
         filt = Gtk.FileFilter()
         filt.set_name("Python files (*.py)")
         filt.add_pattern("*.py")
@@ -380,11 +381,11 @@ class PluginManagerPanel(Gtk.Box):
 
     def _on_add_folder(self):
         dlg = Gtk.FileChooserDialog(
-            title="Add Plugin Folder", parent=self.app,
+            title=_("Add Plugin Folder"), parent=self.app,
             action=Gtk.FileChooserAction.SELECT_FOLDER,
         )
-        dlg.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-                        Gtk.STOCK_OPEN, Gtk.ResponseType.OK)
+        dlg.add_buttons(_("Cancel"), Gtk.ResponseType.CANCEL,
+                        _("Open"), Gtk.ResponseType.OK)
         if dlg.run() == Gtk.ResponseType.OK:
             src = dlg.get_filename()
             if src:
@@ -405,7 +406,7 @@ class PluginManagerPanel(Gtk.Box):
                 transient_for=self.app, modal=True,
                 message_type=Gtk.MessageType.ERROR,
                 buttons=Gtk.ButtonsType.OK,
-                text=f"Failed to add plugin: {e}",
+                text=_("Failed to add plugin: {error}").format(error=e),
             )
             dlg.run()
             dlg.destroy()
@@ -421,7 +422,7 @@ class PluginManagerPanel(Gtk.Box):
             transient_for=self.app, modal=True,
             message_type=Gtk.MessageType.QUESTION,
             buttons=Gtk.ButtonsType.YES_NO,
-            text=f'Remove plugin "{mod_name}"?\nThis will delete the plugin files.',
+            text=_('Remove plugin "{name}"?\nThis will delete the plugin files.').format(name=mod_name),
         )
         if dlg.run() == Gtk.ResponseType.YES:
             if mod_name in self.app._plugins:

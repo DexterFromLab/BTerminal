@@ -38,7 +38,7 @@ from bterminal.providers import (
     load_providers_config,
     reset_registry,
 )
-from bterminal.providers.aider import AiderProvider
+from bterminal.providers.codex import CodexProvider  # noqa: F401
 
 
 @pytest.fixture(autouse=True)
@@ -58,7 +58,7 @@ def test_truncated_mid_array_falls_back_to_defaults(tmp_path, capsys):
     config + a warning on stderr."""
     user_path = tmp_path / "providers.json"
     # Realistic mid-write truncation: opening braces but no closing
-    user_path.write_text('{"providers":{"aider":{"capa')
+    user_path.write_text('{"providers":{"codex":{"capa')
 
     config = load_providers_config(user_path=user_path)
 
@@ -66,7 +66,7 @@ def test_truncated_mid_array_falls_back_to_defaults(tmp_path, capsys):
     assert "providers" in config
     assert "claude" in config["providers"]
     assert "copilot" in config["providers"]
-    assert "aider" in config["providers"]
+    assert "codex" in config["providers"]
     assert config["default_provider"] == "claude"
 
     # Warning on stderr — operator can debug
@@ -82,14 +82,14 @@ def test_completely_empty_file_falls_back_to_defaults(tmp_path, capsys):
     user_path = tmp_path / "providers.json"
     user_path.write_text("")
     config = load_providers_config(user_path=user_path)
-    assert "providers" in config and "aider" in config["providers"]
+    assert "providers" in config and "codex" in config["providers"]
     assert "WARN" in capsys.readouterr().err
 
 
 def test_invalid_json_syntax_falls_back_to_defaults(tmp_path, capsys):
     """JSON-with-syntax-errors (someone hand-edited a comma)."""
     user_path = tmp_path / "providers.json"
-    user_path.write_text('{"providers": {"aider": {"foo": "bar",}}}')  # trailing comma
+    user_path.write_text('{"providers": {"codex": {"foo": "bar",}}}')  # trailing comma
     config = load_providers_config(user_path=user_path)
     assert "providers" in config
     assert "WARN" in capsys.readouterr().err
@@ -120,18 +120,18 @@ def test_registry_instantiates_with_corrupted_user_override(tmp_path,
     constructor produces a working registry with all 3 bundled
     providers."""
     user_path = tmp_path / "providers.json"
-    user_path.write_text('{"providers":{"aider":{"capa')
+    user_path.write_text('{"providers":{"codex":{"capa')
 
     config = load_providers_config(user_path=user_path)
     registry = ProviderRegistry(config=config)
     # All 3 bundled providers usable
     assert registry.has("claude")
     assert registry.has("copilot")
-    assert registry.has("aider")
-    # Aider's full capability set survived the merge fallback
-    aider = registry.get("aider")
-    assert aider.capabilities.rules_inject is True
-    assert aider.capabilities.context_file == "AIDER.md"
+    assert registry.has("codex")
+    # Codex's full capability set survived the merge fallback
+    codex = registry.get("codex")
+    assert codex.capabilities.rules_inject is True
+    assert codex.capabilities.context_file == "AGENTS.md"
 
 
 def test_load_providers_config_with_no_user_path_unchanged():
@@ -157,25 +157,25 @@ def test_load_providers_config_with_nonexistent_path_unchanged(tmp_path):
 
 def test_valid_json_missing_capability_key_skips_provider(tmp_path,
                                                             capsys):
-    """Override declares an aider entry but is missing the required
-    `capabilities` key — AiderProvider.__init__ raises KeyError on
+    """Override declares a codex entry but is missing the required
+    `capabilities` key — CodexProvider.__init__ raises KeyError on
     `config["capabilities"]`. Registry catches, logs warning, skips
-    aider; claude + copilot stay registered."""
-    # Defaults have everything; override REPLACES aider with a half-
+    codex; claude + copilot stay registered."""
+    # Defaults have everything; override REPLACES codex with a half-
     # baked entry. _deep_merge will merge the dicts, but if override
-    # explicitly sets aider to a top-level value lacking capabilities,
-    # the merge result is invalid for AiderProvider.
+    # explicitly sets codex to a top-level value lacking capabilities,
+    # the merge result is invalid for CodexProvider.
     #
-    # _deep_merge merges nested dicts, so we need to break aider's
+    # _deep_merge merges nested dicts, so we need to break codex's
     # 'capabilities' key by nullifying it in the override.
     user_path = tmp_path / "providers.json"
     # A sneaky invalid override: forces capabilities → null on merge
     user_path.write_text(json.dumps({
         "providers": {
-            "aider": {
+            "codex": {
                 # Replacing the whole entry would still merge with
                 # defaults; instead, override signals that 'capabilities'
-                # is None — this fails AiderProvider's init which calls
+                # is None — this fails CodexProvider's init which calls
                 # ProviderCapabilities(**config["capabilities"]).
                 "capabilities": None,
             }
@@ -183,34 +183,34 @@ def test_valid_json_missing_capability_key_skips_provider(tmp_path,
     }))
 
     config = load_providers_config(user_path=user_path)
-    # Construct registry — aider should fail to instantiate but
+    # Construct registry — codex should fail to instantiate but
     # claude/copilot OK.
     registry = ProviderRegistry(config=config)
     captured = capsys.readouterr()
     # claude + copilot still registered
     assert registry.has("claude")
     assert registry.has("copilot")
-    # aider gracefully skipped
-    assert not registry.has("aider"), (
-        "aider should have been skipped due to invalid capabilities"
+    # codex gracefully skipped
+    assert not registry.has("codex"), (
+        "codex should have been skipped due to invalid capabilities"
     )
     # Warning logged to stderr
-    assert "failed to instantiate provider 'aider'" in captured.err
+    assert "failed to instantiate provider 'codex'" in captured.err
 
 
-def test_partial_capability_dict_skips_provider(tmp_path, capsys):
-    """Override sets aider.capabilities to a dict missing required
-    field — AiderProvider's ProviderCapabilities(**dict) succeeds
-    only if all required fields are present (or defaultable).
+def test_unknown_capability_key_is_ignored_with_warning(tmp_path, capsys):
+    """Override adds a capability field BTerminal doesn't know.
 
-    For the dataclass, missing fields fall back to defaults — so
-    actually a partial cap dict CAN still construct. We construct a
-    malformed dict that DOES break: pass an unknown key, which
-    raises TypeError on dataclass __init__."""
+    Until 2026-12 this raised TypeError in the dataclass __init__ and
+    the whole provider was skipped. That turned every field BT later
+    removed into a time bomb: `local_endpoint_url` (dropped with aider)
+    left in a user's providers.json would have knocked Claude Code out
+    of the registry. Now ProviderCapabilities.from_config drops unknown
+    keys, keeps the provider and warns on stderr."""
     user_path = tmp_path / "providers.json"
     user_path.write_text(json.dumps({
         "providers": {
-            "aider": {
+            "codex": {
                 "capabilities": {
                     "this_is_not_a_real_capability_field": True,
                 }
@@ -219,14 +219,15 @@ def test_partial_capability_dict_skips_provider(tmp_path, capsys):
     }))
     config = load_providers_config(user_path=user_path)
     registry = ProviderRegistry(config=config)
-    # claude/copilot survive
     assert registry.has("claude")
     assert registry.has("copilot")
-    # aider was skipped
-    assert not registry.has("aider")
-    # Warning logged
+    # codex survives with its default capabilities intact
+    assert registry.has("codex")
+    assert registry.get("codex").capabilities.intro_prompt is True
     captured = capsys.readouterr()
-    assert "failed to instantiate provider 'aider'" in captured.err
+    assert "failed to instantiate provider 'codex'" not in captured.err
+    assert "ignoring unknown capabilities" in captured.err
+    assert "this_is_not_a_real_capability_field" in captured.err
 
 
 # ─── (c) Extra unknown provider in override — forward-compat skip ────────
@@ -253,7 +254,7 @@ def test_unknown_provider_name_in_override_skipped_gracefully(tmp_path,
     config = load_providers_config(user_path=user_path)
     registry = ProviderRegistry(config=config)
     # 3 bundled providers all OK
-    for name in ("claude", "copilot", "aider"):
+    for name in ("claude", "copilot", "codex"):
         assert registry.has(name)
     # Unknown one skipped
     assert not registry.has("gemini-future")
@@ -280,7 +281,7 @@ def test_unknown_provider_does_not_break_default_provider_resolution(
     }))
     config = load_providers_config(user_path=user_path)
     registry = ProviderRegistry(config=config)
-    # Claude/Copilot/Aider OK
+    # Claude/Copilot/Codex OK
     assert registry.has("claude")
     # Default points at unknown
     assert registry._default_name == "gemini-future"  # noqa: SLF001
@@ -307,7 +308,7 @@ def test_multiple_unknown_providers_all_skipped(tmp_path, capsys):
         assert not registry.has(unknown)
         assert unknown in captured.err
     # Bundled trio
-    for known in ("claude", "copilot", "aider"):
+    for known in ("claude", "copilot", "codex"):
         assert registry.has(known)
 
 
@@ -321,18 +322,18 @@ def test_user_override_can_modify_existing_capability(tmp_path):
     user_path = tmp_path / "providers.json"
     user_path.write_text(json.dumps({
         "providers": {
-            "aider": {
+            "codex": {
                 "capabilities": {"rules_inject": False}
             }
         }
     }))
     config = load_providers_config(user_path=user_path)
-    aider_cap = config["providers"]["aider"]["capabilities"]
+    codex_cap = config["providers"]["codex"]["capabilities"]
     # Override applied
-    assert aider_cap["rules_inject"] is False
+    assert codex_cap["rules_inject"] is False
     # Other capabilities preserved (deep merge)
-    assert aider_cap["context_file"] == "AIDER.md"
-    assert aider_cap["task_auto_trigger"] is True
+    assert codex_cap["context_file"] == "AGENTS.md"
+    assert codex_cap["task_auto_trigger"] is True
 
 
 # ─── Cross-cutting: warnings always reach stderr (not stdout) ────────────
@@ -395,12 +396,12 @@ def test_registry_singleton_recovers_after_user_fixes_file(
     user_path = tmp_path / "providers.json"
 
     # Phase 1: corrupted at boot
-    user_path.write_text('{"providers":{"aider":{"capa')
+    user_path.write_text('{"providers":{"codex":{"capa')
     config1 = load_providers_config(user_path=user_path)
     reg1 = ProviderRegistry(config=config1)
-    assert reg1.has("aider")
+    assert reg1.has("codex")
     # Default values (no override applied due to corruption)
-    assert reg1.get("aider").capabilities.rules_inject is True
+    assert reg1.get("codex").capabilities.rules_inject is True
 
     # Capture and clear corruption warning
     capsys.readouterr()
@@ -408,17 +409,17 @@ def test_registry_singleton_recovers_after_user_fixes_file(
     # Phase 2: user repairs file
     user_path.write_text(json.dumps({
         "providers": {
-            "aider": {
+            "codex": {
                 "capabilities": {"task_auto_trigger": False}
             }
         }
     }))
     config2 = load_providers_config(user_path=user_path)
     reg2 = ProviderRegistry(config=config2)
-    assert reg2.has("aider")
+    assert reg2.has("codex")
     # Override now applied
-    assert reg2.get("aider").capabilities.task_auto_trigger is False
+    assert reg2.get("codex").capabilities.task_auto_trigger is False
     # rules_inject still True (deep merge preserved untouched fields)
-    assert reg2.get("aider").capabilities.rules_inject is True
+    assert reg2.get("codex").capabilities.rules_inject is True
     # No new corruption warning
     assert "WARN" not in capsys.readouterr().err

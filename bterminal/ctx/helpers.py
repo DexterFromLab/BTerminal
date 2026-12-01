@@ -18,8 +18,8 @@ def ensure_context_file_alongside_claude(project_dir, filename) -> str:
     """Ensure <filename> exists next to CLAUDE.md, mirroring its content.
 
     Generalized at #92: each AI provider declares its context filename
-    via `capabilities.context_file` (Copilot=AGENTS.md, Aider=AIDER.md,
-    future providers add their own). BTerminal generates the canonical
+    via `capabilities.context_file` (Copilot/Codex=AGENTS.md, future
+    providers add their own). BTerminal generates the canonical
     context into CLAUDE.md and mirrors it as that filename so all
     providers see the same content without the user maintaining N copies.
 
@@ -166,8 +166,8 @@ def bootstrap_provider_context_files(
     Steps:
       1. Resolve project_name from project_dir basename if not provided.
       2. Write CLAUDE.md with the default template iff it doesn't exist.
-      3. Mirror to every registered provider's context_file (AGENTS.md,
-         AIDER.md, …) via ensure_context_files_for_all_providers.
+      3. Mirror to every registered provider's context_file (AGENTS.md, …)
+         via ensure_context_files_for_all_providers.
 
     Skips ctx-DB registration on purpose — that requires user-supplied
     description/key/value which the GUI wizard collects but REST cannot.
@@ -215,7 +215,8 @@ def ensure_context_files_for_all_providers(project_dir) -> dict:
         except (KeyError, AttributeError):
             continue
         ctx_file = prov.capabilities.context_file
-        if not ctx_file:
+        # Copilot i Codex dzielą AGENTS.md — jeden zapis, pierwszy wynik.
+        if not ctx_file or ctx_file in out:
             continue
         out[ctx_file] = ensure_context_file_alongside_claude(
             project_dir, ctx_file)
@@ -312,6 +313,33 @@ def _is_ctx_project_registered(project_name):
         return row is not None
     except sqlite3.Error:
         return False
+
+
+def _is_plain_name(name) -> bool:
+    """Pojedynczy człon ścieżki: bez separatorów, „..”, NUL i pustych."""
+    return (
+        isinstance(name, str)
+        and name not in ("", ".", "..")
+        and "/" not in name
+        and "\\" not in name
+        and "\x00" not in name
+    )
+
+
+def safe_image_path(images_dir, project, filename):
+    """Ścieżka obrazka ctx z importowanego JSON-a albo None, gdy wychodzi
+    poza `images_dir/project`.
+
+    Import ctx brał `project` i `filename` z pliku wprost do os.path.join,
+    więc JSON z "../../.bashrc" nadpisywał dowolny plik użytkownika.
+    """
+    if not (_is_plain_name(project) and _is_plain_name(filename)):
+        return None
+    root = os.path.realpath(os.path.join(images_dir, project))
+    dest = os.path.realpath(os.path.join(root, filename))
+    if os.path.dirname(dest) != root:
+        return None          # np. dowiązanie symboliczne prowadzące gdzie indziej
+    return dest
 
 
 def _is_ctx_available():

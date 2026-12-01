@@ -45,7 +45,7 @@ def test_wizard_vm_script_help_returns_zero():
         capture_output=True, text=True, timeout=10,
     )
     assert result.returncode == 0
-    for flag in ("--skip-llama", "--no-postflight"):
+    for flag in ("--no-postflight",):
         assert flag in result.stdout, f"help missing flag: {flag}"
 
 
@@ -143,22 +143,22 @@ def test_wizard_runner_kills_orphans_before_spawning():
     assert "Xvfb" in text
 
 
-def test_wizard_runner_postflight_checks_aider_binary():
-    """Post-install verifies aider exists — Aider provider's find_binary
-    walks ~/.local/bin/aider. Without this the install would 'succeed'
-    but Aider sessions wouldn't spawn."""
+def test_wizard_runner_postflight_checks_codex_binary():
+    """Post-install verifies codex exists — Codex provider's find_binary
+    walks ~/.npm-global/bin/codex + ~/.local/bin/codex. Without this the
+    install would 'succeed' but Codex sessions wouldn't spawn."""
     text = SCRIPT.read_text()
-    assert "~/.local/bin/aider" in text
-    assert "aider" in text
+    assert "~/.local/bin/codex" in text
+    assert "~/.npm-global/bin/codex" in text
 
 
-def test_wizard_runner_postflight_pings_ollama_api():
-    """Soft-PASSing ollama API ping — daemon may need user systemd
-    session to auto-start, which xvfb-run-only VMs lack. Recorded as
-    documented quirk in tests/manual/README.md."""
+def test_wizard_runner_has_no_ollama_or_aider_checks():
+    """Aider + Ollama were removed — the runner must not fail a clean
+    install for missing aider / ollama."""
     text = SCRIPT.read_text()
-    assert "11434" in text
-    assert "/api/tags" in text
+    assert "~/.local/bin/aider" not in text
+    assert "11434" not in text
+    assert "SKIP_LLAMA" not in text
 
 
 def test_wizard_runner_emits_pass_fail_summary():
@@ -166,15 +166,6 @@ def test_wizard_runner_emits_pass_fail_summary():
     assert "Total:" in text
     assert "passed" in text and "failed" in text
     assert "FAIL_LIST" in text
-
-
-def test_wizard_runner_handles_skip_llama_branch():
-    """--skip-llama omits the second checkbox tick on page 3 +
-    skips the post-flight ollama checks. Both branches must exist."""
-    text = SCRIPT.read_text()
-    assert "SKIP_LLAMA" in text
-    # Two branches: one keystroke seq with llama tick, one without
-    assert text.count("PICKS_KEYSTROKES") >= 2
 
 
 # ─── Wizard widget-layout assumptions (catches GTK refactors) ──────────────
@@ -345,8 +336,8 @@ def test_wizard_vm_real_run_passes():
     mean GUI installer flow on a clean machine is broken — catches:
       - --installer entrypoint regressions
       - status_json contract drift
-      - install.sh --headless --selected llama failing in Xvfb env
-      - aider not installed despite llama opt-in
+      - install.sh --headless --selected ... failing in Xvfb env
+      - codex not installed after the npm phase
     Runs ~10 min on a typical VM."""
     result = subprocess.run(
         ["bash", str(SCRIPT)],

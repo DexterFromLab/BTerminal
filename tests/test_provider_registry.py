@@ -16,6 +16,7 @@ import pytest
 from bterminal.providers import (
     AIProvider,
     ClaudeProvider,
+    CodexProvider,
     CopilotProvider,
     ProviderCapabilities,
     ProviderDisplay,
@@ -24,6 +25,7 @@ from bterminal.providers import (
     get_registry,
     load_providers_config,
     register_provider_class,
+    removed_provider_message,
     reset_registry,
 )
 
@@ -44,24 +46,26 @@ def _reset_module_singleton():
 
 # ─── Auto-load from config ───────────────────────────────────────────────────
 
-def test_registry_loads_claude_and_copilot_from_defaults(fresh_registry):
+def test_registry_loads_claude_copilot_and_codex_from_defaults(fresh_registry):
     assert fresh_registry.has("claude")
     assert fresh_registry.has("copilot")
-    assert fresh_registry.has("aider")  # task #3 / #75
+    assert fresh_registry.has("codex")
+    assert not fresh_registry.has("aider")  # wycofany 2026-12
     assert isinstance(fresh_registry.get("claude"), ClaudeProvider)
     assert isinstance(fresh_registry.get("copilot"), CopilotProvider)
+    assert isinstance(fresh_registry.get("codex"), CodexProvider)
 
 
 def test_registry_names_sorted(fresh_registry):
-    # Alphabetical: aider before claude before copilot (task #3).
-    assert fresh_registry.names() == ["aider", "claude", "copilot"]
+    # Alphabetical: claude before codex before copilot.
+    assert fresh_registry.names() == ["claude", "codex", "copilot"]
 
 
 def test_registry_all_returns_instances_sorted(fresh_registry):
     instances = fresh_registry.all()
-    assert len(instances) == 3  # task #3 added aider
-    assert instances[0].name == "aider"
-    assert instances[1].name == "claude"
+    assert len(instances) == 3
+    assert instances[0].name == "claude"
+    assert instances[1].name == "codex"
     assert instances[2].name == "copilot"
 
 
@@ -79,8 +83,7 @@ def test_register_and_get(fresh_registry):
 
 
 def test_unknown_provider_raises_keyerror(fresh_registry):
-    # 'aider' is now bundled (#3) — use a future provider name for the
-    # "unknown" scenario.
+    # Use a future provider name for the "unknown" scenario.
     with pytest.raises(KeyError) as exc:
         fresh_registry.get("future-cli-2030")
     assert "future-cli-2030" in str(exc.value)
@@ -110,8 +113,8 @@ def test_default_provider_falls_back_when_configured_missing():
     config["default_provider"] = "future-cli-2030"  # not registered
     reg = ProviderRegistry(config=config)
     p = reg.default_provider()
-    # Alphabetical first: aider (after #3) — was 'claude' pre-#3.
-    assert p.name == "aider"
+    # Alphabetical first enabled provider: claude.
+    assert p.name == "claude"
 
 
 def test_default_provider_can_be_overridden_via_config():
@@ -131,8 +134,7 @@ def test_empty_registry_default_raises():
 
 def test_unknown_provider_name_in_config_is_skipped(capsys):
     """Future-version config has a provider name with no class
-    registered → skip + warning, don't crash. (Pre-#3 used 'aider' as
-    the example; aider is now bundled, so we use a future name.)"""
+    registered → skip + warning, don't crash."""
     config = load_providers_config()
     config["providers"]["future-cli-2030"] = {
         "display": {"icon": "🚀", "short_label": "FutureCLI",
@@ -142,7 +144,7 @@ def test_unknown_provider_name_in_config_is_skipped(capsys):
     reg = ProviderRegistry(config=config)
     assert reg.has("claude")
     assert reg.has("copilot")
-    assert reg.has("aider")  # bundled
+    assert reg.has("codex")  # bundled
     assert not reg.has("future-cli-2030")
     captured = capsys.readouterr()
     assert "WARN" in captured.err
@@ -163,10 +165,37 @@ def test_provider_instantiation_failure_is_skipped(capsys):
     assert "WARN" in captured.err
 
 
+# ─── Removed provider (aider) ─────────────────────────────────────────────────
+
+def test_removed_aider_entry_in_config_is_skipped_silently(capsys):
+    """Stary ~/.config/bterminal/providers.json może nadal mieć wpis
+    `aider`. Rejestr pomija go bez ostrzeżenia na stderr (inaczej
+    każdy start BT sypałby WARN), a pozostałe providery działają."""
+    config = load_providers_config()
+    config["providers"]["aider"] = {
+        "display": {"icon": "🦫", "short_label": "Aider",
+                    "long_label": "Aider", "color": "#fab387"},
+        "capabilities": {"intro_prompt": True},
+    }
+    reg = ProviderRegistry(config=config)
+    assert not reg.has("aider")
+    assert reg.has("claude") and reg.has("codex") and reg.has("copilot")
+    captured = capsys.readouterr()
+    assert "aider" not in captured.err
+
+
+def test_removed_provider_message_only_for_removed_names():
+    msg = removed_provider_message("aider")
+    assert msg and "aider" in msg
+    assert removed_provider_message("claude") is None
+    assert removed_provider_message("codex") is None
+    assert removed_provider_message("future-cli-2030") is None
+
+
 # ─── register_provider_class ─────────────────────────────────────────────────
 
-class _AiderProvider(AIProvider):
-    name = "aider"
+class _PluginProvider(AIProvider):
+    name = "plugin-cli"
 
     def __init__(self, config):
         self._config = config
@@ -190,33 +219,28 @@ class _AiderProvider(AIProvider):
 def test_register_provider_class_enables_new_provider():
     """Registering a class lets the registry instantiate it for any
     matching entry in the config dict."""
-    # Save the original class so the cleanup restores it (not pop —
-    # `aider` is a bundled provider since #75; popping leaves later
-    # tests seeing a registry without aider, breaking dispatcher
-    # tests in test_context_file_per_provider.py).
+    # Save the original class (if any) so the cleanup restores the
+    # module-level map exactly — later tests must not see the plugin.
     from bterminal.providers import _PROVIDER_CLASSES
-    original_aider_class = _PROVIDER_CLASSES.get("aider")
+    original_class = _PROVIDER_CLASSES.get("plugin-cli")
 
-    register_provider_class("aider", _AiderProvider)
+    register_provider_class("plugin-cli", _PluginProvider)
     try:
         config = load_providers_config()
-        config["providers"]["aider"] = {
-            "display": {"icon": "🛠", "short_label": "Aider",
-                        "long_label": "Aider", "color": "#f9e2af"},
+        config["providers"]["plugin-cli"] = {
+            "display": {"icon": "🛠", "short_label": "Plugin",
+                        "long_label": "Plugin CLI", "color": "#f9e2af"},
             "capabilities": {"intro_prompt": True},
         }
         reg = ProviderRegistry(config=config)
-        assert reg.has("aider")
-        assert isinstance(reg.get("aider"), _AiderProvider)
-        assert reg.get("aider").capabilities.intro_prompt is True
+        assert reg.has("plugin-cli")
+        assert isinstance(reg.get("plugin-cli"), _PluginProvider)
+        assert reg.get("plugin-cli").capabilities.intro_prompt is True
     finally:
-        # Restore the bundled aider class so dispatcher tests in
-        # other files (test_context_file_per_provider, etc.) keep
-        # seeing AIDER.md as a registered context file.
-        if original_aider_class is not None:
-            _PROVIDER_CLASSES["aider"] = original_aider_class
+        if original_class is not None:
+            _PROVIDER_CLASSES["plugin-cli"] = original_class
         else:
-            _PROVIDER_CLASSES.pop("aider", None)
+            _PROVIDER_CLASSES.pop("plugin-cli", None)
 
 
 # ─── Module-level singleton ──────────────────────────────────────────────────

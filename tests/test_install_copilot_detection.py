@@ -75,10 +75,11 @@ def test_install_sh_auto_installs_copilot_when_missing():
 
 def test_install_sh_records_copilot_in_tool_report():
     """Task #62 + #64: copilot status flows into the [SUMMARY] block
-    via TOOL_REPORT, listed as auto tier alongside claude."""
+    via TOOL_REPORT, listed in the "AI Providers" tier alongside claude
+    and codex."""
     text = INSTALL_SH.read_text()
-    assert 'TOOL_REPORT+=("ok|copilot|auto|GitHub Copilot CLI")' in text
-    assert 'TOOL_REPORT+=("missing|copilot|auto|GitHub Copilot CLI")' in text
+    assert 'TOOL_REPORT+=("ok|copilot|ai|GitHub Copilot CLI")' in text
+    assert 'TOOL_REPORT+=("missing|copilot|ai|GitHub Copilot CLI")' in text
 
 
 def test_install_sh_mentions_login_on_first_launch():

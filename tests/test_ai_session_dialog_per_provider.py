@@ -7,7 +7,8 @@ when the user picks that provider in the dropdown:
   Claude   → resume, skip_permissions, sudo (3 checkboxes)
   Copilot  → skip_permissions, plan_mode (cap-gated),
              allowed_tools (cap-gated), image_paste_template
-  Aider    → [] (default empty schema)
+  Codex    → resume, continue, skip_permissions, search
+             (no sudo — supports_sudo=False; no model combo)
 
 Decision branches:
   (a) Capability-driven UI dispatch: plan_mode renders only
@@ -19,9 +20,9 @@ Decision branches:
       to Copilot).
   (c) Claude has NO image_paste_template field — vision is
       native, no host-side hint template needed.
-  (d) RESERVED: Aider model dropdown w/ qwen options (audit
-      § 4 row) is NOT YET wired — pinned negatively so adding
-      it is forced through this test file.
+  (d) Codex: no model combo (model is picked inside the CLI via
+      /model or ~/.codex/config.toml) and no sudo checkbox — pinned
+      negatively so adding either is forced through this test file.
 
 Manual VM smoke (open dialog for each provider type, observe
 visible fields) — documented; the source-grep + capability-pin
@@ -41,7 +42,7 @@ from bterminal.providers import (
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PROVIDERS = ["claude", "copilot", "aider"]
+PROVIDERS = ["claude", "copilot", "codex"]
 
 
 @pytest.fixture(autouse=True)
@@ -171,62 +172,41 @@ def test_copilot_image_paste_template_uses_default_as_placeholder(reg):
         assert "{path}" in placeholder
 
 
-# ─── Aider schema ──────────────────────────────────────────────────
+# ─── Codex schema ──────────────────────────────────────────────────
 
 
-def test_aider_dialog_schema_is_currently_empty(reg):
-    """Cell (a) — RESERVED state: Aider has no provider-specific
-    schema fields yet. Default base implementation returns [].
-
-    Audit § 4 row planned: model dropdown w/ qwen2.5-coder
-    options + local_endpoint_url override. Once implemented,
-    this test will fire — forcing matrix update."""
-    schema = reg.get("aider").get_dialog_schema()
-    assert schema == [], (
-        f"Aider schema gained fields without matrix update: {schema}"
-    )
+def test_codex_dialog_schema_fields(reg):
+    """Cell (a): Codex renders exactly four checkboxes, in order:
+    resume (`codex resume`), continue (`codex resume --last`),
+    skip_permissions (--dangerously-bypass-approvals-and-sandbox),
+    search (--search)."""
+    schema = reg.get("codex").get_dialog_schema()
+    assert [e[0] for e in schema] == [
+        "resume", "continue", "skip_permissions", "search"]
+    assert all(e[1] == "checkbox" for e in schema)
 
 
-def test_aider_model_dropdown_NOT_YET_exposed_in_dialog(reg):
-    """Negative pin (audit gap): model dropdown for Aider's qwen
-    options is RESERVED. Once added, expected schema entry is
-    `("model", "combo", "Model", ["qwen2.5-coder:0.5b", ...])`.
-    Pin the absence — not the presence — until that lands."""
-    keys = _schema_keys(reg.get("aider"))
-    assert "model" not in keys
+def test_codex_dialog_schema_does_NOT_show_sudo(reg):
+    """Codex's auth lives in the user's ~/.codex — under sudo the CLI
+    would not see it, so supports_sudo=False and no sudo checkbox."""
+    assert reg.get("codex").capabilities.supports_sudo is False
+    assert "sudo" not in _schema_keys(reg.get("codex"))
 
 
-def test_aider_local_endpoint_url_NOT_YET_in_dialog(reg):
-    """Negative pin (audit gap): per-session override of
-    local_endpoint_url planned (#75) but not in schema yet.
-    Pin absence — when added, expected entry:
-    `("local_endpoint_url", "text", "Endpoint URL")`."""
-    keys = _schema_keys(reg.get("aider"))
-    assert "local_endpoint_url" not in keys
+def test_codex_dialog_schema_does_NOT_show_model_or_plan(reg):
+    """Model stays in the CLI (/model); Codex has no plan_mode flag
+    in BT and no image hint template."""
+    keys = _schema_keys(reg.get("codex"))
+    for key in ("model", "plan_mode", "allowed_tools",
+                "image_paste_template"):
+        assert key not in keys, key
 
 
-def test_aider_image_paste_template_NOT_YET_in_dialog(reg):
-    """Negative pin: Aider has _argv_spec.image_paste_template
-    set (#69, used at paste time) but no per-session override
-    Entry in dialog. Pin absence — when added, follows Copilot
-    precedent."""
-    keys = _schema_keys(reg.get("aider"))
-    assert "image_paste_template" not in keys
-
-
-def test_aider_default_model_capability_value(reg):
-    """Cell: capabilities.default_model is set even though no
-    dialog widget surfaces it. Spawn argv falls back to this
-    when session config doesn't carry an explicit model."""
-    cap = reg.get("aider").capabilities.default_model
-    assert cap == "openai/qwen2.5-coder:0.5b"
-
-
-def test_aider_local_endpoint_url_capability_value(reg):
-    """Cell: capabilities.local_endpoint_url set for Aider only
-    (other 2 providers have None) — but no UI widget yet."""
-    cap = reg.get("aider").capabilities.local_endpoint_url
-    assert cap == "http://localhost:11434/v1"
+def test_codex_skip_permissions_label_names_the_real_flag(reg):
+    """The label tells the user exactly which dangerous flag is used."""
+    labels = {e[0]: e[2] for e in reg.get("codex").get_dialog_schema()}
+    assert "--dangerously-bypass-approvals-and-sandbox" in \
+        labels["skip_permissions"]
 
 
 # ─── Cross-provider matrix: schema disjoint properties ─────────────
@@ -280,12 +260,15 @@ def test_schema_keys_are_subset_of_provider_option_keys(provider, reg):
     ("copilot", "granular_permissions", "allowed_tools"),
     ("claude",  "supports_sudo", "sudo"),
     ("claude",  "resume_flag", "resume"),
+    ("codex",   "supports_sudo", "sudo"),
+    ("codex",   "resume_flag", "resume"),
+    ("codex",   "continue_flag", "continue"),
 ])
 def test_capability_gates_schema_field(
         provider, cap_name, expected_key, reg):
     """Combined cell: when capability flag is True, schema
     contains the corresponding key. Pin per known cap→field
-    mapping. 4 (provider, cap, field) cells."""
+    mapping. 7 (provider, cap, field) cells."""
     cap = getattr(reg.get(provider).capabilities, cap_name)
     keys = _schema_keys(reg.get(provider))
     if cap:
@@ -381,7 +364,8 @@ def test_split_provider_options_routes_schema_keys_to_subdict():
         "name": "test", "color": "#000",
         "skip_permissions": True, "plan_mode": False,
         "allowed_tools": "shell", "image_paste_template": "x",
-        "model": "qwen", "sudo": True, "resume": True,
+        "model": "gpt-x", "sudo": True, "resume": True,
+        "continue": True, "search": True,
     }
     result = _split_provider_options_from_data(flat)
     # Top-level: only name, color
@@ -389,7 +373,8 @@ def test_split_provider_options_routes_schema_keys_to_subdict():
     # All schema-routed keys under provider_options
     opts = result["provider_options"]
     for key in ("skip_permissions", "plan_mode", "allowed_tools",
-                "image_paste_template", "model", "sudo", "resume"):
+                "image_paste_template", "model", "sudo", "resume",
+                "continue", "search"):
         assert key in opts
         assert key in _PROVIDER_OPTION_KEYS
 
@@ -415,24 +400,24 @@ AUDIT_DIALOG_MATRIX = [
     ("copilot", "sudo",                  False),
     ("copilot", "resume",                False),
     ("copilot", "model",                 False),
-    # — Aider column (RESERVED — currently all False)
-    ("aider",   "skip_permissions",      False),
-    ("aider",   "sudo",                  False),
-    ("aider",   "resume",                False),
-    ("aider",   "plan_mode",             False),
-    ("aider",   "model",                 False),  # audit gap
-    ("aider",   "image_paste_template",  False),  # audit gap
-    ("aider",   "local_endpoint_url",    False),  # audit gap
+    # — Codex column
+    ("codex",   "resume",                True),
+    ("codex",   "continue",              True),
+    ("codex",   "skip_permissions",      True),
+    ("codex",   "search",                True),
+    ("codex",   "sudo",                  False),
+    ("codex",   "plan_mode",             False),
+    ("codex",   "model",                 False),
+    ("codex",   "image_paste_template",  False),
 ]
 
 
 @pytest.mark.parametrize("provider, field, expected", AUDIT_DIALOG_MATRIX)
 def test_audit_dialog_field_visibility_matrix(
         provider, field, expected, reg):
-    """Combined matrix: 21 cells (3 providers × 7 fields).
+    """Combined matrix: 22 cells (claude 7, copilot 7, codex 8).
     Every audit-listed field is pinned to its expected
-    visibility state per provider — covers happy paths AND
-    audit gaps (Aider's RESERVED rows)."""
+    visibility state per provider."""
     keys = _schema_keys(reg.get(provider))
     actual = field in keys
     assert actual is expected, (

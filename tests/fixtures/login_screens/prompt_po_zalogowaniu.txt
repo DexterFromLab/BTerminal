@@ -1,0 +1,6 @@
+Zalogowano jako programista@operaty.
+
+Poprzednio widziany link (już nieaktualny):
+https://claude.ai/oauth/authorize?client_id=9d1c250a&code=stary
+
+agent@bt1:~/operaty$

@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""btsteward — dyspozytor floty (Wieża Floty F7, ZAD-066): skrypt liczy, model ocenia.
+
+Uruchamiany W ZAKŁADCE BTerminala przez sesję Claude z tożsamością `dyspozytor` (decyzja operatora 2026-09-08:
+żadnych agentów w tle — dyspozytor pracuje jawnie, na abonamencie, jak reszta zespołu). Hub budzi zakładkę DM-em
+przy nowym alarmie i co 2 h; sesja wywołuje:
+
+  btsteward           zdarzenia od poprzedniego wywołania + koperta (cel, ocena budżetu, okna, alarmy otwarte)
+  btsteward --json    tylko JSON koperty
+  btsteward --reset   zapomnij stan (wszystkie otwarte alarmy wrócą jako nowe)
+
+Stan między wywołaniami: ~/.config/bterminal/steward_state.json. Tożsamość z BTERMINAL_* (ustawia BTerminal).
+Wysyłkę robi sesja: `btmsg send architekt "DECYZJA: …"`, `btmsg send operator "[FLEET] …"`, `btmsg post fleet "[FLEET] …"`.
+"""
+import os
+import sys
+from pathlib import Path
+
+_HERE = Path(__file__).resolve().parent
+for _cand in (_HERE.parent, _HERE):
+    if (_cand / "bterminal" / "fleet" / "steward.py").is_file():
+        sys.path.insert(0, str(_cand))
+        break
+from bterminal.fleet import steward  # noqa: E402
+
+
+def main(argv):
+    if argv and argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    if any(a in argv for a in ("--once", "--loop", "--model")):
+        sys.stderr.write("btsteward: tryb pętli z własnym modelem usunięty — dyspozytor pracuje w zakładce BTerminala "
+                         "(uruchom bez argumentów, oceń, odpowiedz przez btmsg)\n")
+        return 2
+    url = os.environ.get("BTERMINAL_COMMS_URL", "")
+    login = os.environ.get("BTERMINAL_AGENT_LOGIN", "")
+    token = os.environ.get("BTERMINAL_AGENT_TOKEN", "")
+    if not url or not login or not token:
+        sys.stderr.write("btsteward: brak BTERMINAL_COMMS_URL / BTERMINAL_AGENT_LOGIN / BTERMINAL_AGENT_TOKEN\n")
+        return 2
+    if "--reset" in argv:
+        try:
+            os.remove(steward.STATE_PATH)
+        except OSError:
+            pass
+    s = steward.Steward(url, login, token)
+    s.state = steward.load_state()
+    ev, payload = steward.events_report(s)
+    steward.save_state(s.state)
+    if "--json" in argv:
+        import json
+        print(json.dumps({"zdarzenia": ev, **payload}, ensure_ascii=False, indent=1, default=str))
+    else:
+        print(steward.format_report(ev, payload))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

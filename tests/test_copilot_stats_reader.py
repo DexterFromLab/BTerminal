@@ -18,7 +18,6 @@ from pathlib import Path
 import pytest
 
 from bterminal.ui.stats import CopilotStatsReader, TokenStats
-from bterminal.ui.stats.copilot import _COPILOT_PRICING_DEFAULT
 
 REPO_ROOT = Path(__file__).parent.parent
 FIXTURE = REPO_ROOT / "tests" / "fixtures" / "copilot_events.jsonl"
@@ -56,14 +55,15 @@ def test_no_log_file_returns_zero_stats(tmp_path):
     assert s.responses == 0
 
 
-def test_cost_falls_back_to_zero_when_no_log(tmp_path):
+def test_cost_is_never_a_dollar_estimate(tmp_path):
+    """Copilot rozlicza żądania premium, nie tokeny — żadnej kwoty w $
+    (wcześniej szacunek po stawkach Sonneta dla dowolnego modelu)."""
     reader = CopilotStatsReader("/tmp/x")
     reader._session_state_dir = str(tmp_path / "no-such-dir")
-    cost = reader.read_session_cost(TokenStats(input=100, output=50))
-    # No log → no shutdown event → fallback to pricing estimate
-    rates = _COPILOT_PRICING_DEFAULT
-    expected = (100 * rates["input"] + 50 * rates["output"]) / 1_000_000
-    assert cost == pytest.approx(expected)
+    assert reader.read_session_cost(TokenStats(input=100, output=50)) == 0.0
+    label, tip = reader.cost_label(TokenStats())
+    assert label == "💰 n/a"
+    assert "premium" in tip
 
 
 # ─── Token accumulation from fixture ────────────────────────────────────────
@@ -97,39 +97,32 @@ def test_records_first_last_ts(tmp_path):
     assert s.first_ts <= s.last_ts
 
 
-# ─── Cost: prefer session.shutdown over pricing estimate ────────────────────
+# ─── Cost: żądania premium z session.shutdown ───────────────────────────────
 
-def test_cost_uses_session_shutdown_model_metrics(tmp_path):
-    """T3.3 fixture's shutdown event reports cost=0.0875; reader returns
-    it verbatim instead of computing from token counts."""
+def test_shutdown_requests_cost_is_premium_requests(tmp_path):
+    """`modelMetrics.<model>.requests.cost` to żądania premium (w
+    prawdziwym Copilot CLI równe totalPremiumRequests), nie dolary."""
     reader, _ = _setup_session_dir(tmp_path, FIXTURE)
     s = reader.read_session_tokens()
-    cost = reader.read_session_cost(s)
-    assert cost == pytest.approx(0.0875)
+    assert s.premium_requests == pytest.approx(0.0875)
+    assert reader.read_session_cost(s) == 0.0
+    label, tip = reader.cost_label(s)
+    assert label == "💰 0.09 premium req."
+    assert "0.09" in tip
 
 
-def test_cost_falls_back_to_pricing_estimate_when_no_shutdown(tmp_path):
-    """Strip shutdown event from full fixture → reader estimates from
-    token counts using Sonnet 4.5 rates."""
+def test_no_shutdown_means_premium_requests_unknown(tmp_path):
     events = [json.loads(line) for line in FIXTURE.read_text().splitlines() if line.strip()]
     events_no_shutdown = [e for e in events if e.get("type") != "session.shutdown"]
     reader, _ = _setup_session_dir(tmp_path, events_no_shutdown)
     s = reader.read_session_tokens()
-    cost = reader.read_session_cost(s)
-    # Estimate: input=2790, output=1230, cache_read=880, cache_write=400
-    rates = _COPILOT_PRICING_DEFAULT
-    expected = (
-        2790 * rates["input"]
-        + 1230 * rates["output"]
-        + 880 * rates["cache_read"]
-        + 400 * rates["cache_write"]
-    ) / 1_000_000
-    assert cost == pytest.approx(expected)
+    assert s.premium_requests is None
+    assert reader.cost_label(s)[0] == "💰 n/a"
 
 
-def test_partial_session_cost_uses_pricing_estimate(tmp_path):
-    """T3.3 partial fixture (no session.shutdown yet) — cost is the
-    pricing-based estimate over its 2 tool.execution_complete events."""
+def test_partial_session_tokens(tmp_path):
+    """T3.3 partial fixture (no session.shutdown yet) — tokens from its
+    2 tool.execution_complete events."""
     reader, _ = _setup_session_dir(tmp_path, FIXTURE_PARTIAL)
     s = reader.read_session_tokens()
     # README.md totals: input=430, output=230, cache_read=40
@@ -138,15 +131,7 @@ def test_partial_session_cost_uses_pricing_estimate(tmp_path):
     assert s.cache_read == 40
     assert s.cache_write == 0
     assert s.responses == 2
-
-    cost = reader.read_session_cost(s)
-    rates = _COPILOT_PRICING_DEFAULT
-    expected = (
-        430 * rates["input"]
-        + 230 * rates["output"]
-        + 40 * rates["cache_read"]
-    ) / 1_000_000
-    assert cost == pytest.approx(expected)
+    assert s.premium_requests is None
 
 
 def test_partial_session_records_active_state(tmp_path):
@@ -162,8 +147,8 @@ def test_partial_session_records_active_state(tmp_path):
     assert "session.shutdown" not in raw
 
 
-def test_cost_sums_multiple_models_in_shutdown(tmp_path):
-    """Real Copilot may have multiple models in modelMetrics. Sum them."""
+def test_premium_requests_sum_models_without_total(tmp_path):
+    """Bez totalPremiumRequests — suma requests.cost wszystkich modeli."""
     events = [
         {"type": "session.start", "timestamp": "2026-05-06T10:00:00Z",
          "data": {"sessionId": "x", "model": "claude-sonnet-4-5"}},
@@ -174,8 +159,8 @@ def test_cost_sums_multiple_models_in_shutdown(tmp_path):
          }}},
     ]
     reader, _ = _setup_session_dir(tmp_path, events)
-    cost = reader.read_session_cost(TokenStats())
-    assert cost == pytest.approx(0.15)
+    s = reader.read_session_tokens()
+    assert s.premium_requests == pytest.approx(0.15)
 
 
 # ─── Robustness: malformed input ────────────────────────────────────────────
@@ -300,3 +285,126 @@ def test_finds_newest_session_when_multiple_present(tmp_path):
     reader._session_state_dir = str(session_state)
     s = reader.read_session_tokens()
     assert s.input == 7  # newest wins
+
+
+# ─── Prawdziwy format Copilot CLI 1.0.4x ────────────────────────────────────
+# Kształt zdarzeń jak w logach Copilot CLI 1.0.44–1.0.49 (treści syntetyczne).
+
+def _real_session(root, name, cwd, *, shutdown=True, via_yaml=True,
+                  outputs=(400, 600), mtime=None):
+    d = root / name
+    d.mkdir(parents=True)
+    events = [{"type": "session.start", "timestamp": "2026-12-01T10:00:00Z",
+               "data": {"sessionId": name, "copilotVersion": "1.0.49",
+                        "context": {"cwd": cwd}}},
+              {"type": "session.model_change", "timestamp": "2026-12-01T10:00:01Z",
+               "data": {"newModel": "gpt-5-mini"}},
+              {"type": "user.message", "timestamp": "2026-12-01T10:00:02Z",
+               "data": {"content": "x"}}]
+    for i, out in enumerate(outputs):
+        events.append({"type": "assistant.message",
+                       "timestamp": f"2026-12-01T10:00:{10 + i:02d}Z",
+                       "data": {"messageId": f"m{i}", "outputTokens": out}})
+        events.append({"type": "tool.execution_complete",
+                       "timestamp": f"2026-12-01T10:00:{20 + i:02d}Z",
+                       "data": {"toolCallId": f"t{i}", "success": True}})
+    events.append({"type": "tool.execution_complete",
+                   "timestamp": "2026-12-01T10:00:40Z",
+                   "data": {"toolCallId": "extra", "success": True}})
+    if shutdown:
+        events.append({"type": "session.shutdown",
+                       "timestamp": "2026-12-01T10:01:00Z",
+                       "data": {"currentModel": "gpt-5-mini",
+                                "totalPremiumRequests": 2,
+                                "modelMetrics": {"gpt-5-mini": {
+                                    "requests": {"count": len(outputs), "cost": 2},
+                                    "usage": {"inputTokens": 30000,
+                                              "outputTokens": sum(outputs),
+                                              "cacheReadTokens": 12000,
+                                              "cacheWriteTokens": 0}}}}})
+    ev = d / "events.jsonl"
+    ev.write_text("\n".join(json.dumps(e) for e in events) + "\n")
+    if via_yaml:
+        (d / "workspace.yaml").write_text(f"id: {name}\ncwd: {cwd}\nname: x\n")
+    if mtime is not None:
+        os.utime(str(ev), (mtime, mtime))
+    return ev
+
+
+def test_real_format_live_session(tmp_path):
+    root = tmp_path / "session-state"
+    _real_session(root, "s1", "/work/proj", shutdown=False)
+    reader = CopilotStatsReader("/work/proj")
+    reader._session_state_dir = str(root)
+    s = reader.read_session_tokens()
+    # Odpowiedzi = assistant.message (2), nie wykonania narzędzi (3).
+    assert s.responses == 2
+    assert s.output == 1000
+    assert s.model == "gpt-5-mini"
+    assert s.premium_requests is None
+
+
+def test_real_format_shutdown_totals(tmp_path):
+    root = tmp_path / "session-state"
+    _real_session(root, "s1", "/work/proj")
+    reader = CopilotStatsReader("/work/proj")
+    reader._session_state_dir = str(root)
+    s = reader.read_session_tokens()
+    # inputTokens obejmuje odczyty z cache (jak w API OpenAI).
+    assert s.input == 18000
+    assert s.cache_read == 12000
+    assert s.output == 1000
+    assert s.responses == 2
+    assert s.premium_requests == 2
+    label, tip = reader.cost_label(s)
+    assert label == "💰 2 premium req."
+    assert reader.read_session_cost(s) == 0.0
+
+
+def test_picks_session_of_tab_project_not_newest_on_disk(tmp_path):
+    """Zgłoszenie: czytnik brał najnowszy log z dysku bez względu na projekt."""
+    root = tmp_path / "session-state"
+    _real_session(root, "moj", "/work/proj", outputs=(5,), mtime=1000.0)
+    _real_session(root, "obcy", "/work/inny", outputs=(9000,), mtime=9000.0)
+    _real_session(root, "obcy2", "/work/inny2", outputs=(7000,), via_yaml=False,
+                  mtime=9500.0)   # katalog tylko w session.start.context.cwd
+    reader = CopilotStatsReader("/work/proj/")
+    reader._session_state_dir = str(root)
+    s = reader.read_session_tokens()
+    assert s.output == 5
+    assert reader._find_log_file().endswith("moj/events.jsonl")
+
+
+def test_no_session_for_project_shows_nothing(tmp_path):
+    root = tmp_path / "session-state"
+    _real_session(root, "obcy", "/work/inny")
+    reader = CopilotStatsReader("/work/proj")
+    reader._session_state_dir = str(root)
+    assert reader._find_log_file() is None
+    assert reader.read_session_tokens().output == 0
+
+
+def test_new_session_in_same_project_replaces_previous(tmp_path):
+    """Ścieżka nie jest zapamiętywana na zawsze — nowa sesja zakładki wygrywa."""
+    root = tmp_path / "session-state"
+    _real_session(root, "a", "/work/proj", outputs=(10,))
+    reader = CopilotStatsReader("/work/proj")
+    reader._session_state_dir = str(root)
+    assert reader.read_session_tokens().output == 10
+    _real_session(root, "b", "/work/proj", outputs=(77,), mtime=reader._start + 60)
+    assert reader.read_session_tokens().output == 77
+
+
+def test_session_cwd_sources(tmp_path):
+    from bterminal.ui.stats.copilot import session_cwd
+    root = tmp_path / "session-state"
+    a = _real_session(root, "a", "/z/yaml")
+    b = _real_session(root, "b", "/z/start", via_yaml=False)
+    c = root / "c"
+    c.mkdir()
+    (c / "events.jsonl").write_text(json.dumps(
+        {"type": "session.start", "data": {"cwd": "/stary/format"}}) + "\n")
+    (c / "workspace.yaml").write_text('cwd: "/z/w cudzysłowie"\n')
+    assert session_cwd(str(a)) == "/z/yaml"
+    assert session_cwd(str(b)) == "/z/start"
+    assert session_cwd(str(c / "events.jsonl")) == "/z/w cudzysłowie"

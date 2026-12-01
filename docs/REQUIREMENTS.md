@@ -11,7 +11,7 @@ testów regresji + abstrakcji multi-CLI.
 - `R<N>.f<n>` — failure mode (jak system reaguje na błąd)
 - `Q:` — **open question** — moje rozumienie wymaga potwierdzenia
 - `[Claude-only]` — obecnie hardcoded pod Claude, do uogólnienia gdy
-  dochodzą Copilot/Aider
+  dochodzą Copilot/Codex
 - `[provider-agnostic]` — działa niezależnie od konkretnego AI CLI
 
 ---
@@ -169,7 +169,7 @@ ograniczone do żywego procesu.
 ### R4: AI CLI session storage *(uogólnione: 2026-05-04)*
 
 **Decyzja:** jeden uniwersalny manager dla wszystkich AI CLI
-(Claude, Copilot, Aider, future). Każda sesja ma pole `provider:` które
+(Claude, Copilot, Codex, future). Każda sesja ma pole `provider:` które
 wybiera implementację z listy zarejestrowanych providerów. Logika
 wspólna domyślnie aktywna; pojedyncze cechy wyłącza się przez
 **capability flags** w konfiguracji providera.
@@ -182,7 +182,7 @@ wspólna domyślnie aktywna; pojedyncze cechy wyłącza się przez
   {
     "id": "<uuid>",
     "name": "string",
-    "provider": "claude" | "copilot" | "aider" | ...,
+    "provider": "claude" | "copilot" | "codex" | ...,
     "project_dir": "/path",
     "prompt": "string",                          // custom intro append
     "color": "#hex" | null,
@@ -235,13 +235,13 @@ jako bundled defaults)
         "stats_bar":          false
       }
     },
-    "aider": {
-      "binary_search_paths": ["~/.local/bin/aider"],
+    "codex": {
+      "binary_search_paths": ["~/.npm-global/bin/codex"],
       "capabilities": {
-        "intro_prompt":       true,    // aider accepts initial prompt
-        "session_log":        false,   // aider .aider.chat.history.md format — TBD
-        "rules_inject":       true,    // via stdin
-        "stats_bar":          false    // aider doesn't expose tokens easily
+        "intro_prompt":       true,    // positional PROMPT (not on `codex resume`)
+        "session_log":        true,    // ~/.codex/sessions/**/rollout-*.jsonl
+        "rules_inject":       true,    // via PTY
+        "stats_bar":          true     // tokens + plan limits from token_count events
       }
     }
   }
@@ -329,7 +329,7 @@ wielu otwartych tabach z różnymi providerami.
   ```json
   "claude":  { "display": { "icon": "✨", "short_label": "Claude",  "color": "#89b4fa" } },
   "copilot": { "display": { "icon": "🤖", "short_label": "Copilot", "color": "#a6e3a1" } },
-  "aider":   { "display": { "icon": "🛠", "short_label": "Aider",   "color": "#f9e2af" } },
+  "codex":   { "display": { "icon": "◎", "short_label": "Codex",   "color": "#cba6f7" } },
   ```
 - R7a.2 — Tab label format: `{icon} {session_name}` (np. `✨ moj-projekt`)
 - R7a.3 — SSH/local mają wbudowane ikony: `🔐` SSH, `💻` local
@@ -377,7 +377,7 @@ provider, brak metadanych)? Default `?` lub generic `🤖`?
 
 ### R8a: AI CLI runtime errors [provider-agnostic] *(decyzja: 2026-05-04)*
 
-**Wymaganie:** błędy zwracane przez subprocess (claude/copilot/aider)
+**Wymaganie:** błędy zwracane przez subprocess (claude/copilot/codex)
 są **traktowane jako output terminala**, BTerminal nie wyświetla
 modal alertów ani nie filtruje stderr.
 
@@ -420,7 +420,7 @@ modal alertów ani nie filtruje stderr.
 - R10.1 — `AICLIProvider` ABC z metodami `binary_path`, `build_argv`,
   `build_intro_prompt`, `session_log_path`, `parse_session_stats`,
   `usage_api`
-- R10.2 — `ClaudeProvider`, `CopilotProvider`, `AiderProvider`
+- R10.2 — `ClaudeProvider`, `CopilotProvider`, `CodexProvider`
   implementują ABC
 - R10.3 — `BTerminalApp` ma `self.providers: dict[str, AICLIProvider]`
 - R10.4 — `claude_config["provider"]` = klucz do providera
@@ -893,7 +893,7 @@ nic nie zapisał)? Obecnie: zwraca `result` z zerami, nie cache'uje.
 - R35.4 — Click → render markdown body w detail pane
 
 **Q35.1:** Skills są **Claude-specific** (`~/.claude/commands/`) czy
-provider-agnostic? Czy Copilot/Aider mają własne skills systems?
+provider-agnostic? Czy Copilot/Codex mają własne skills systems?
 
 ---
 
@@ -1214,6 +1214,83 @@ Loaded chociaż w aktywnej sesji nie jest do niej wstrzykiwany.
 
 ---
 
+### R56: Comms — tożsamość agenta per sesja AI
+**Trigger:** użytkownik wypełnia sekcję "Agent identity (Comms)" w dialogu sesji AI.
+**Behavior:**
+- R56.1 — `agent_identity {login, role, description, token}` zapisywane w `ai_sessions.json`; `AISessionManager.validate_entry` normalizuje brakujące pola.
+- R56.2 — Pusty login = sesja poza Comms (brak rejestracji, brak sekcji w intro, brak env).
+- R56.3 — Przy spawnie zakładki prolog bash eksportuje `BTERMINAL_COMMS_URL`, `BTERMINAL_AGENT_LOGIN`, `BTERMINAL_AGENT_ROLE`, `BTERMINAL_AGENT_TOKEN`, `BTERMINAL_SESSION_ID` (przed prologiem sudo).
+- R56.4 — Token nadany przez hub przy pierwszej rejestracji jest zapisywany do rekordu sesji i reużywany.
+**Acceptance:** `tests/test_comms_identity.py`, `tests/test_spawn_ai_cli.py::test_env_exports_*`.
+**Failure modes:** hub niedostępny → spawn nie jest blokowany, sekcja intro informuje o błędzie (R58.4).
+
+---
+
+### R57: Comms — hub (serwer) w BTerminal
+**Trigger:** `options.comms.mode == "server"` przy starcie aplikacji.
+**Behavior:**
+- R57.1 — `bterminal/comms/server.py` startuje `ThreadingHTTPServer` na `bind:port` (domyślnie `0.0.0.0:7781`) w wątku daemon; błąd bindu logowany, nie blokuje startu.
+- R57.2 — Token admina w `~/.config/bterminal/comms_admin_token` (0600), bez rotacji przy restarcie. Join token w `comms_config`, rotowalny z panelu.
+- R57.3 — Dane w tabelach `comms_*` w `~/.claude-context/context.db` (WAL); retencja 500/parę, 1000/kanał.
+- R57.4 — API agentów text/plain z nagłówkami `X-Agent-Login` + `Bearer <token>`; API admina JSON z `Bearer <admin token>`; `/api/register` z join tokenem (TOFU: nowy login dostaje token, znany login wymaga zgodnego tokenu).
+- R57.5 — `open_registration=0` wyłącza TOFU; konta zakłada operator w panelu.
+**Acceptance:** `tests/test_comms_db.py`, `tests/test_comms_server.py`.
+**Failure modes:** zły token → 401; port zajęty → log `[comms] hub failed to start`.
+
+---
+
+### R58: Comms — onboarding agenta i powiadomienia
+**Trigger:** spawn zakładki z tożsamością przy `comms.mode in (server, client)`.
+**Behavior:**
+- R58.1 — Sekcja `--- Comms ---` w intro promptcie (po custom prompt, przed pluginami): tożsamość, hub, sesja, liczniki, lista dozwolonych rozmówców, pomoc `btmsg`, zasady (inbox po `[COMMS]`, reply zamiast send, `--supersedes`).
+- R58.2 — `CommsNotifier` odpytuje `/api/unread` co 5 s w wątku; nowy zbiór nieprzeczytanych → `[COMMS] …` w slocie idle; powtórka po 10 min.
+- R58.3 — Kolejność w `_on_task_idle_timeout`: reguły → Comms → auto-trigger; jedno wstrzyknięcie na cykl; `record_feed("comms_notify")`.
+- R58.4 — Hub nieosiągalny → sekcja intro z komunikatem o błędzie, brak notifiera, `btmsg` zwraca kod 1.
+- R58.5 — Zamknięcie zakładki → `POST /api/session/end` (best-effort) + stop notifiera.
+**Acceptance:** `tests/test_comms_identity.py::test_build_comms_section_*`, `test_build_notification`; E2E `tools/comms_e2e_scenario.py`.
+
+---
+
+### R59: Comms — grupy, ACL, widoczność
+**Trigger:** operator konfiguruje grupy i macierz ACL w panelu Comms.
+**Behavior:**
+- R59.1 — Każdy agent należy do jednej grupy; wbudowane `default` i `operators`.
+- R59.2 — Polityka domyślna `intra_allow_inter_deny`; jawne wiersze `comms_acl(from,to,allow)` nadpisują; alternatywy `allow`/`deny`.
+- R59.3 — `operator` zawsze może pisać do każdego i odbierać od każdego.
+- R59.4 — Odrzucona wysyłka → 403 + wpis `send_denied` w `comms_audit`.
+- R59.5 — Agent widzi wyłącznie: własny inbox, historię własnych par (domyślnie od startu bieżącej sesji, `--all` całość), kanał własnej grupy, listę dozwolonych rozmówców (`/api/who`).
+- R59.6 — Operator w panelu widzi feed wszystkich wiadomości z filtrami, wątek dowolnej pary, kanały grup, audyt, sesje.
+**Acceptance:** `tests/test_comms_db.py::test_*acl*`, `test_history_scoped_to_current_session`, `tests/test_comms_server.py::test_acl_enforced_over_http`.
+
+---
+
+### R60: btmsg
+**Surface:** `btmsg --help` (instalowany przez `install.sh` obok `ctx`, `tasks`, `consult`)
+- R60.1 — `btmsg who | me | unread`
+- R60.2 — `btmsg send <login> <text> [--reply-to ID] [--supersedes ID]`, `btmsg reply <ID|latest> <text>`
+- R60.3 — `btmsg inbox [--all] [--peek]`, `btmsg history <login> [--all] [-n N]`
+- R60.4 — `btmsg post <text>`, `btmsg read [--all] [--peek]`, `btmsg status <online|busy|free> [note]`, `btmsg end`
+- R60.5 — Kody wyjścia: 0 ok, 1 odmowa serwera (komunikat na stderr), 2 użycie/brak konfiguracji env.
+- R60.6 — Wyjście wyłącznie tekstowe; identyfikatory wiadomości jako 8-znakowe prefiksy w nawiasach.
+
+---
+
+### R61: Comms — widok operatora (chat redesign)
+**Trigger:** Ctrl+Shift+M, przycisk "Otwórz rozmowy" w panelu Comms, dwuklik agenta, `POST /api/comms/view`.
+**Behavior:**
+- R61.1 — Strona notebooka `ui/comms_view.py` z trzema kolumnami: rozmowy (wymaga uwagi / rozmowy / kanały / offline), wątek, karta agenta.
+- R61.2 — Stan dostarczenia per wiadomość: hub (`created_at`), terminal (`notified_at` z `POST /api/notified` wysyłanego przez notifier), inbox (`read_at`), odpowiedź.
+- R61.3 — "Wymaga uwagi": przyjęta bez wstrzyknięcia > 120 s, wstrzyknięta bez odczytu > 600 s, odrzucone wysyłki (403) z ostatniej godziny.
+- R61.4 — Zdarzenia `comms_events` + `GET /api/admin/events?since&wait` (long-poll ≤ 30 s) odświeżają widok bez pełnego przeładowania.
+- R61.5 — Akcje operatora: odpowiedz (reply_to), wycofaj (supersedes), wymuś `[COMMS]` (`/nudge`, notifier wstrzykuje natychmiast), wycisz (`/mute`, notifier nie kolejkuje), broadcast na kanał grupy (`/api/admin/channel/<g>/post`), reset tokenu, otwórz terminal lokalnej zakładki.
+- R61.6 — Pasek Comms pod terminalem agenta (`ui/comms_bar.py`): login, nieprzeczytane z podglądem, `[COMMS]` w kolejce, hub nieosiągalny; klik otwiera wątek.
+**Acceptance:** `tests/test_comms_db.py::test_events_*`, `test_mark_notified_*`, `test_mute_and_nudge`; `tests/test_comms_server.py::test_unread_carries_ids_*`, `test_admin_mute_and_nudge_*`, `test_admin_events_*`; `tests/test_comms_component.py::test_comms_view_opens_renders_and_closes`.
+**Failure modes:** hub niedostępny → nagłówek widoku "hub error", pasek "hub unreachable"; long-poll timeout → "reconnecting…" i ponowna próba po 3 s.
+
+---
+
+
+
 # Open questions — discussion list
 
 ## ✅ Zamknięte (2026-05-04)
@@ -1299,8 +1376,8 @@ będzie pisał.
 
 **Q11.2 → Universal markdown base + per-provider override.**
 `AICLIProvider.build_intro_prompt(sections)` ma default impl (markdown
-`##` joined by `\n\n`). Provider override jeśli format inny (np. Aider
-plain text). Capability `intro_prompt: false` całkowicie wyłącza.
+`##` joined by `\n\n`). Provider override jeśli format inny (np. CLI
+przyjmujące zwykły tekst). Capability `intro_prompt: false` całkowicie wyłącza.
 
 **Q13.1 → Content uniwersalny, format dziedziczy z Q11.2.**
 Tools help opisuje BTerminal CLI (ctx, consult, tasks, memory_wizard,
@@ -1393,7 +1470,6 @@ W `bterminal/ui/panels/skills.py` (SkillsPanel) dopisać komentarz:
 # Wymaga:
 #   1. Capability `user_skills_dir: str | None` w providers.json:
 #      claude → "~/.claude/commands"
-#      aider  → "~/.aider/commands"   (TBD when aider supports)
 #      copilot → null                  (no skill concept)
 #   2. SkillsPanel czyta merged view: bundled + active providers' dirs
 #   3. Refresh button → re-scan wszystkich dirów
@@ -1436,3 +1512,87 @@ Doc gotowy do mapowania `R<N>` → testy + implementację.
 
 **Następny krok:** dyskusja Q1-Q21+ z autorem, korekty wymagań,
 potem mapowanie R<N> → test_name dla każdego.
+
+
+### R62: Comms — kanały nazwane, wątki `[ZAD-nnn]`, wybudzanie na kanał i wzmiankę
+
+**Requirements:**
+- R62.1 — `comms_channels` z `read_groups`/`write_groups`/`wake_groups` (CSV lub `*`) i `require_thread`; ACL kanału jest niezależne od grupy agenta; operator zawsze czyta i pisze.
+- R62.2 — Post na kanał bez uprawnienia zapisu → 403 + wpis audytu `post_denied`; kanał z wymogiem taga odrzuca treść bez `[ZAD-nnn]` → 400.
+- R62.3 — `thread_id` wyciągany serwerowo przy zapisie (kanały i DM); `GET /api/thread/<ZAD>` zwraca tylko to, co agent może widzieć; operator widzi wszystko.
+- R62.4 — `/api/unread` raportuje `wake:` (nieprzeczytane cudze posty na kanałach budzących grupę agenta) i `mention:` (ścisłe `@login` z granicami słowa); autor nie jest budzony własnym postem; odczyt kanału kasuje sygnał.
+- R62.5 — Notifier wstrzykuje jedną linię `[COMMS]` łączącą DM, kanał grupy, kanały budzące i wzmianki wraz z poleceniami `btmsg`.
+- R62.6 — CLI `btmsg channels | post #k | read #k | thread ZAD-nnn`; intro zakładki wypisuje kanały z flagami `[r|rw] [wake]`.
+- R62.7 — Widok operatora pokazuje kanały nazwane obok kanałów grup i pozwala na nie pisać.
+
+**Failure modes:** hub bez kanałów nazwanych (starsza wersja) → `btmsg channels` zwraca 404, intro pomija sekcję kanałów; brak tabel → migracja addytywna przy starcie (`_MIGRATIONS`).
+
+---
+
+### R63: Sesja agenta w kontenerze Docker
+**Trigger:** dialog sesji Claude Code → „Uruchom w kontenerze Docker”; `provider_options.run_mode = "docker"`.
+**Behavior:**
+- R63.1 — Sesja ma tryb uruchomienia `native` (domyślny) albo `docker`; brak klucza `run_mode` znaczy `native`, więc sesje sprzed R63 działają bez zmian w pliku.
+- R63.2 — Ustawienia kontenera w `provider_options.docker`: `image`, `memory`, `cpus`, `network`, `extra_mounts[]`, opcjonalne `command`; puste pole = wartość domyślna (`bterminal/agent:base`, `2g`, `2`, `host`).
+- R63.3 — Polecenie w kontenerze to dokładnie argv z providera (`docker run` jest wyłącznie prefiksem); montowane są `project_dir` → `/work` (rw), dom sesji → `/home/agent` (rw), managed settings roli → `/etc/claude-code/managed-settings.json` (ro), `/etc/localtime` (ro) i `extra_mounts`.
+- R63.4 — Tożsamość agenta (`BTERMINAL_*`) i rola (`OPERATY_ROLA`) jadą do kontenera plikiem `--env-file` o prawach 0600 (nie przez `-e` — token byłby widoczny w `ps` i `docker inspect`), z tej samej mapy, z której tryb natywny buduje `export` (`comms.identity.spawn_env_map`); w `run.log` wartości sekretów są maskowane.
+- R63.5 — Zakładka kontenerowa ma klasę `tab-docker` (zielona ramka 2 px), dopisek „docker” i podpowiedź z obrazem oraz nazwą kontenera; zakładka natywna bez zmian.
+- R63.6 — Zapis sesji sprawdza dockera, demona i obraz; brak któregokolwiek zostawia sesję natywną z komunikatem. Nieudany start kontenera daje komunikat w zakładce i przycisk „Uruchom natywnie”, a wywołanie i kod wyjścia lądują w `~/.config/bterminal/docker/<id>/run.log`.
+- R63.7 — Zamknięcie zakładki zatrzymuje kontener (`docker stop`, karencja 10 s); `--rm` sprząta.
+- R63.8 — Tryb kontenerowy obsługuje wyłącznie provider `claude`; pozostałe wracają do `native`.
+**Failure modes:** brak dockera / demona / obrazu → sesja zostaje natywna (zapis) albo komunikat z przyciskiem (start); obraz bez Claude Code → `docker.command` pozwala wskazać inne polecenie.
+**Acceptance:** `tests/test_docker_runtime.py`, `tests/test_docker_session_wiring.py`, `tests/test_docker_session_component.py` (pomijany bez Dockera), `docs/docker-agent.md`.
+
+---
+
+### R64: Comms — obecność agenta, wybudzanie z potwierdzeniem, odpowiedź w kanale
+**Trigger:** zakładka agenta pracuje (heartbeat), operator klika „Wybudź”, agent odpowiada na post z kanału.
+**Behavior:**
+- R64.1 — Obecność liczy klient hostujący zakładkę: `POST /api/status {source:"heartbeat"}` co 30 s (`comms.heartbeat_sec`), status z `presence_from_signals(alive, last_output_ts, prompt_idle, now)`; zamknięcie zakładki albo koniec procesu wysyła `offline` natychmiast.
+- R64.2 — Hub gasi agentów bez heartbeatu po trzech oknach (domyślnie 90 s) i emituje zdarzenie `status`; restart hubu ustawia wszystkich na `offline` do pierwszego sygnału.
+- R64.3 — `session_end` starej zakładki nie zmienia statusu, gdy agent ma otwartą nowszą sesję.
+- R64.4 — `btmsg status` zapisuje wyłącznie `status_note`; kolor kółka pochodzi z heartbeatu. Format `btmsg who` bez zmian (czyta go Skryba i silnik), z dopiskiem „brak sygnału od …” przy milczących agentach.
+- R64.5 — Kółka obecności to markup Pango z jednego słownika kolorów (`free` zielone, `busy` pomarańczowe, `offline`/`stopped` szare, `online` puste), nie emoji.
+- R64.6 — Wstrzymana koperta `[COMMS]` jest widoczna: pasek Comms pokazuje powód („operator pisze w tej zakładce (n s)”) i przycisk „Dostarcz teraz”, który wstrzykuje mimo strażnika.
+- R64.7 — `POST /api/admin/agents/<login>/wake` zwraca w ≤5 s `delivered` | `no_tab` | `timeout`; wybudzenie omija strażnika pisania, klient potwierdza przez `POST /api/wake/ack`.
+- R64.8 — `POST /api/reply` przyjmuje ID postu z kanału i odpowiada na tym samym kanale z `reply_to`, z zachowaniem ACL zapisu.
+- R64.9 — `GET /api/version` (wersja aplikacji i schematu); widok operatora ostrzega przy rozjeździe wersji i zawsze pokazuje tryb, adres hubu, login, stan połączenia i ostatni błąd; pusta lista przy błędzie pokazuje ten błąd.
+- R64.10 — Koperta `[COMMS]` kończy się instrukcją odpowiedzi (`btmsg reply <ID>`); RULES intro niosą obowiązek meldunku po każdym etapie.
+- R64.11 — `install.sh` na maszynie z `comms.mode="server"` dosiewa kanały nazwane z `defaults/comms_channels.json` idempotentnie; `btmsg` instaluje się razem z pozostałymi narzędziami CLI.
+**Failure modes:** hub bez `/api/version` → ostrzeżenie „zaktualizuj hub”, praca bez zmian; klient bez sieci → agent gaśnie po 90 s; zła nazwa kanału w konfiguracji → pomijana bez przerywania instalacji.
+**Acceptance:** `tests/test_comms_presence.py`, `tests/test_comms_db.py` (heartbeat, wygaszanie, kolejność sesji, dosiew, reply w kanale), `tests/test_comms_server.py` (`/api/version`, wake, reply), `tests/test_typing_guard.py` (wstrzymanie i wymuszenie), `tools/comms_presence_scenario.py`.
+
+
+---
+
+### R65: Sterowanie zdalne zakładkami w sieci lokalnej
+**Trigger:** operator z innej maszyny w LAN woła `btctl` albo `curl` na porcie sterowania.
+**Behavior:**
+- R65.1 — Osobny serwer od `debug_rest`, domyślnie **wyłączony**; konfiguracja w `options.json` `remote_control {enabled, bind, port, token_file, allow_cidrs}` i w Opcjach → „Sterowanie zdalne (LAN)”.
+- R65.2 — Hasło: 64 znaki w pliku 0600, **trwałe** między restartami, przycisk „Wygeneruj” unieważnia stare; nagłówek `Authorization: Bearer`, porównanie stałoczasowe na bajtach.
+- R65.3 — Adres spoza `allow_cidrs` dostaje 403 **przed** sprawdzeniem hasła; pięć błędnych haseł z jednego adresu blokuje go na 10 minut, dobre hasło zeruje licznik, blokada dotyczy jednego adresu.
+- R65.4 — Każde żądanie mutujące trafia do `~/.config/bterminal/remote_control.log` (czas, adres, ścieżka, wynik). Treść `/input` nigdy nie jest logowana — wyłącznie długość.
+- R65.5 — `GET /api/tabs` niesie `session`, `provider`, `run_mode`, `agent_login`, `child_alive`, `state`, `last_output_at`, `docker_container`; `state` z tej samej `presence_from_signals` co obecność agenta, plus `awaiting_login` przy linku logowania bez promptu.
+- R65.6 — `GET /api/sessions`, `POST /api/sessions/{nazwa}/open` (404 na nieznaną nazwę, 409 na już otwartą, `{"force":true}` mimo to), `POST /api/tabs/{idx}/close` (`{"kill":true}` = SIGKILL), `POST /api/tabs/{idx}/restart`.
+- R65.7 — `GET /api/tabs/{idx}/text?lines=N` (domyślnie 200, maks. 5000, nagłówek `X-Tab-State`), `POST /api/tabs/{idx}/input {text, enter}` z pominięciem strażnika pisania i limitem 4 kB.
+- R65.8 — `GET /api/tabs/{idx}/login-url` skleja adres połamany szerokością terminala i zwraca go albo 404 „brak linku logowania na ekranie”.
+- R65.9 — CLI `tools/btctl` (sama biblioteka standardowa, instalowane jak `btmsg`): `tabs`, `sessions`, `open`, `close`, `restart`, `text`, `send`, `login-url`; hosty z `~/.config/bterminal/btctl.json`, hasło z pliku albo `BTCTL_TOKEN`, `--json` dla skryptów.
+**Failure modes:** brak hasła po stronie klienta → błąd użycia (kod 2); serwer nieosiągalny → kod 1 z adresem; nieznana zakładka → 404; port zajęty → BTerminal startuje bez sterowania i pisze o tym na stderr.
+**Acceptance:** `tests/test_remote_control.py`, `tests/test_btctl.py`, `tests/test_remote_control_component.py` (Xvfb), `docs/remote-control.md`.
+
+
+---
+
+### R66: Comms — wygląd komunikatora i avatary agentów
+**Trigger:** operator otwiera rozmowę albo kanał; agent dostaje avatar w panelu.
+**Behavior:**
+- R66.1 — Cudze wiadomości po lewej z avatarem 32 px i nagłówkiem `login HH:MM` (mały, szary), własne po prawej na żółtym tle z samą godziną; kolejne wiadomości tego samego nadawcy sklejone, klasy CSS `comms-msg-left`/`comms-msg-right`/`comms-msg-head`.
+- R66.2 — Separator dnia (`dziś`, `wczoraj`, `dd.mm.rrrr`) i „Wcześniejsze rozmowy” doczytujące historię po kliknięciu.
+- R66.3 — W kanale nadawca po lewej z avatarem i stałym kolorem nazwy z palety ośmiu kolorów (hash loginu); `@login` pogrubiony, `[ZAD-nnn]` klikalny; posty operatora po prawej.
+- R66.4 — Kółko stanu rysowane w rogu avatara z kolorów R64 (`comms-presence-*`), w motywie jasnym i ciemnym; `btmsg who` bez zmian.
+- R66.5 — Czcionka okna rozmowy z `options.json` `comms.font {family, size}` (pusta rodzina = systemowa bezszeryfowa, domyślnie 10 pt), ustawiana w Opcjach → Comms; Enter wysyła, Shift+Enter i Ctrl+Enter robią nową linię.
+- R66.6 — Avatary na hubie (`~/.config/bterminal/comms/avatars/<login>.png`, zapis PNG 64×64, wejście do 512 kB): `GET /api/avatar/<login>` z `ETag`/`304` i `X-Avatar-Source`, `POST`/`DELETE /api/admin/avatar/<login>` dla operatora; zmiana emituje zdarzenie `avatar`.
+- R66.7 — Bez pliku na hubie klient rysuje deterministyczny identikon z `sha256(login)` (siatka 5×5 symetryczna, kolor HSL o stałym nasyceniu i jasności), z cache w pamięci i na dysku.
+- R66.8 — Karta agenta ma avatar 48 px i stan słownie; pasek Comms w zakładce pokazuje avatar 16 px nadawcy ostatniej nieprzeczytanej.
+**Failure modes:** hub bez avatara → identikon; hub nieosiągalny → identikon i brak wyjątku; plik większy niż 512 kB albo nie-base64 → 400 z komunikatem; nieznany agent → 404.
+**Acceptance:** `tests/test_comms_avatars.py`, `tests/test_comms_component.py` (klasy dymków), `docs/comms-architecture.md` sekcja „Wygląd i avatary”.

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  bterminal\n"
 "Report-Msgid-Bugs-To: bartoszczarnota1@gmail.com\n"
-"POT-Creation-Date: 2026-05-16 10:31+0200\n"
+"POT-Creation-Date: 2026-09-02 17:25+0200\n"
 "PO-Revision-Date: 2026-05-05 13:39+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -83,8 +83,8 @@ msgstr "Перевірка оновлень"
 msgid "Connecting to server... ({seconds}s)"
 msgstr "З'єднання з сервером... ({seconds} с)"
 
-#: bterminal/updater.py:131 bterminal/ui/dialogs/options.py:298
-#: bterminal/ui/dialogs/options.py:629 bterminal/ui/dialogs/options.py:809
+#: bterminal/updater.py:131 bterminal/ui/dialogs/options.py:311
+#: bterminal/ui/dialogs/options.py:642 bterminal/ui/dialogs/options.py:822
 msgid "Cancel"
 msgstr "Скасувати"
 
@@ -133,15 +133,37 @@ msgstr "Список змін BTerminal"
 msgid "No errata entries."
 msgstr "Немає записів у списку змін."
 
-#: bterminal/updater.py:568
+#: bterminal/updater.py:618
+msgid "Local changes detected"
+msgstr "Виявлено локальні зміни"
+
+#: bterminal/updater.py:621
+msgid ""
+"The repository has uncommitted local changes that would conflict with the "
+"update.\n"
+"\n"
+"Reset to the upstream version and discard ALL local changes (tracked and "
+"untracked)?\n"
+"\n"
+"This cannot be undone."
+msgstr ""
+"У репозиторії є незафіксовані локальні зміни, які конфліктують з "
+"оновленням.\n"
+"\n"
+"Скинути до віддаленої версії та відкинути ВСІ локальні зміни (відстежувані й "
+"невідстежувані)?\n"
+"\n"
+"Цю дію неможливо скасувати."
+
+#: bterminal/updater.py:645
 msgid "BTerminal update"
 msgstr "Оновлення BTerminal"
 
-#: bterminal/updater.py:577
+#: bterminal/updater.py:654
 msgid "Update in progress…"
 msgstr "Триває оновлення…"
 
-#: bterminal/updater.py:667
+#: bterminal/updater.py:750
 msgid ""
 "The new version of BTerminal could not be installed.\n"
 "\n"
@@ -153,7 +175,7 @@ msgstr ""
 "Попередню версію автоматично відновлено — BTerminal продовжує працювати у "
 "звичайному режимі."
 
-#: bterminal/updater.py:673
+#: bterminal/updater.py:756
 #, python-brace-format
 msgid ""
 "Installation failed and no previous version is available to restore.\n"
@@ -166,11 +188,28 @@ msgstr ""
 "Деталі:\n"
 "{details}"
 
-#: bterminal/ui/terminal_tab.py:661
+#: bterminal/ui/comms_bar.py:37
+msgid "Comms: click to open this agent's conversation (Ctrl+Shift+M)"
+msgstr "Comms: натисніть, щоб відкрити розмову цього агента (Ctrl+Shift+M)"
+
+
+#: bterminal/ui/comms_bar.py:77
+#, python-brace-format
+msgid "{n} new from {who}"
+msgstr "{n} нових від {who}"
+
+
+#: bterminal/ui/comms_bar.py:80
+#, python-brace-format
+msgid "{n} on channel"
+msgstr "{n} у каналі"
+
+
+#: bterminal/ui/terminal_tab.py:696
 msgid "Brakuje modelu lokalnego dla aidera"
 msgstr "Відсутня локальна модель для Aider"
 
-#: bterminal/ui/terminal_tab.py:663
+#: bterminal/ui/terminal_tab.py:698
 #, python-format
 msgid ""
 "Model '%s' nie jest pobrany w Ollamie. Aider wystartuje, ale przy pierwszym "
@@ -179,32 +218,32 @@ msgstr ""
 "Модель '%s' не завантажена в Ollama. Aider запуститься, але при першому "
 "запиті покаже litellm.NotFoundError. Що ви хочете зробити?"
 
-#: bterminal/ui/terminal_tab.py:676
+#: bterminal/ui/terminal_tab.py:711
 msgid "Uruchom wizarda"
 msgstr "Запустити майстер"
 
-#: bterminal/ui/terminal_tab.py:678
+#: bterminal/ui/terminal_tab.py:713
 msgid "Wybierz inny model"
 msgstr "Вибрати іншу модель"
 
-#: bterminal/ui/terminal_tab.py:679
+#: bterminal/ui/terminal_tab.py:714
 msgid "Pomiń (uruchom mimo to)"
 msgstr "Пропустити (запустити все одно)"
 
-#: bterminal/ui/terminal_tab.py:680 bterminal/ui/terminal_tab.py:708
+#: bterminal/ui/terminal_tab.py:715 bterminal/ui/terminal_tab.py:743
 #: bterminal/ui/dialogs/sudo_password.py:50
 msgid "Anuluj"
 msgstr "Скасувати"
 
-#: bterminal/ui/terminal_tab.py:702
+#: bterminal/ui/terminal_tab.py:737
 msgid "Wybierz model lokalny"
 msgstr "Вибрати локальну модель"
 
-#: bterminal/ui/terminal_tab.py:709 bterminal/ui/dialogs/sudo_password.py:51
+#: bterminal/ui/terminal_tab.py:744 bterminal/ui/dialogs/sudo_password.py:51
 msgid "OK"
 msgstr "Гаразд"
 
-#: bterminal/ui/terminal_tab.py:717
+#: bterminal/ui/terminal_tab.py:752
 msgid "Dostępne modele Ollama:"
 msgstr "Доступні моделі Ollama:"
 
@@ -212,6 +251,421 @@ msgstr "Доступні моделі Ollama:"
 #, python-brace-format
 msgid "{app} Sessions"
 msgstr "Сесії {app}"
+
+#: bterminal/ui/comms_view.py:54
+#, python-brace-format
+msgid "{n}s ago"
+msgstr "{n} с тому"
+
+
+#: bterminal/ui/comms_view.py:56
+#, python-brace-format
+msgid "{n} min ago"
+msgstr "{n} хв тому"
+
+
+#: bterminal/ui/comms_view.py:58
+#, python-brace-format
+msgid "{n} h ago"
+msgstr "{n} год тому"
+
+
+#: bterminal/ui/comms_view.py:59
+#, python-brace-format
+msgid "{n} d ago"
+msgstr "{n} д тому"
+
+
+#: bterminal/ui/comms_view.py:115 bterminal/ui/comms_view.py:302
+msgid "live"
+msgstr "наживо"
+
+
+#: bterminal/ui/comms_view.py:118 bterminal/ui/panels/comms.py:213
+#: bterminal/ui/panels/comms.py:351 bterminal/ui/panels/comms.py:484
+#: bterminal/ui/panels/comms.py:574 bterminal/ui/dialogs/options.py:447
+#: bterminal/ui/dialogs/options.py:535
+msgid "Refresh"
+msgstr "Оновити"
+
+#: bterminal/ui/comms_view.py:139
+msgid "search agent or text"
+msgstr "пошук агента або тексту"
+
+
+#: bterminal/ui/comms_view.py:158
+msgid "all history"
+msgstr "уся історія"
+
+
+#: bterminal/ui/comms_view.py:159
+msgid "Default: since the agent's current session started (what btmsg history shows)"
+msgstr "Типово: від початку поточної сесії агента (те, що показує btmsg history)"
+
+
+#: bterminal/ui/comms_view.py:191 bterminal/ui/panels/comms.py:226
+msgid "Send"
+msgstr "Надіслати"
+
+#: bterminal/ui/comms_view.py:192
+msgid "Enter sends, Ctrl+Enter inserts a newline"
+msgstr "Enter надсилає, Ctrl+Enter вставляє новий рядок"
+
+
+#: bterminal/ui/comms_view.py:199
+msgid "↩ Reply"
+msgstr "↩ Відповісти"
+
+
+#: bterminal/ui/comms_view.py:199
+msgid "Reply to the selected message"
+msgstr "Відповісти на вибране повідомлення"
+
+
+#: bterminal/ui/comms_view.py:200
+msgid "⟲ Retract"
+msgstr "⟲ Відкликати"
+
+
+#: bterminal/ui/comms_view.py:200
+msgid "Retract the selected message of yours (supersedes)"
+msgstr "Відкликати вибране власне повідомлення (supersedes)"
+
+
+#: bterminal/ui/comms_view.py:201
+msgid "🔔 Nudge"
+msgstr "🔔 Підштовхнути"
+
+
+#: bterminal/ui/comms_view.py:201
+msgid "Inject [COMMS] into the agent's terminal now"
+msgstr "Вставити [COMMS] у термінал агента зараз"
+
+
+#: bterminal/ui/comms_view.py:202
+msgid "📣 Group"
+msgstr "📣 Група"
+
+
+#: bterminal/ui/comms_view.py:202
+msgid "Broadcast to the selected agent's group channel"
+msgstr "Розіслати в канал групи вибраного агента"
+
+
+#: bterminal/ui/comms_view.py:222
+msgid "Recent events"
+msgstr "Останні події"
+
+
+#: bterminal/ui/comms_view.py:234 bterminal/ui/comms_view.py:793
+msgid "Open terminal"
+msgstr "Відкрити термінал"
+
+
+#: bterminal/ui/comms_view.py:235
+msgid "Mute 30 min"
+msgstr "Заглушити на 30 хв"
+
+
+#: bterminal/ui/comms_view.py:236
+msgid "Unmute"
+msgstr "Зняти заглушення"
+
+
+#: bterminal/ui/comms_view.py:237 bterminal/ui/panels/comms.py:216
+msgid "Reset token"
+msgstr "Скинути токен"
+
+#: bterminal/ui/comms_view.py:261
+#, python-brace-format
+msgid "hub error: {msg}"
+msgstr "помилка хаба: {msg}"
+
+
+#: bterminal/ui/comms_view.py:262
+msgid "offline"
+msgstr "офлайн"
+
+
+#: bterminal/ui/comms_view.py:268
+msgid "Comms is off or the admin token is missing (File → Options → Comms)."
+msgstr "Comms вимкнено або відсутній токен адміністратора (Файл → Параметри → Comms)."
+
+
+#: bterminal/ui/comms_view.py:301
+#, python-brace-format
+msgid "hub {url} · {n} online"
+msgstr "хаб {url} · {n} онлайн"
+
+
+#: bterminal/ui/comms_view.py:332
+msgid "reconnecting…"
+msgstr "повторне підключення…"
+
+
+#: bterminal/ui/comms_view.py:370
+#, python-brace-format
+msgid "⏳ accepted, never injected · sent {t}"
+msgstr "⏳ прийнято, не вставлено · надіслано {t}"
+
+
+#: bterminal/ui/comms_view.py:373
+#, python-brace-format
+msgid "👀 injected, still unread · injected {t}"
+msgstr "👀 вставлено, досі не прочитано · вставлено {t}"
+
+
+#: bterminal/ui/comms_view.py:432
+msgid "NEEDS ATTENTION"
+msgstr "ПОТРЕБУЄ УВАГИ"
+
+
+#: bterminal/ui/comms_view.py:437
+msgid "CONVERSATIONS"
+msgstr "РОЗМОВИ"
+
+
+#: bterminal/ui/comms_view.py:453
+#, python-brace-format
+msgid "{role} · no messages yet"
+msgstr "{role} · повідомлень ще немає"
+
+
+#: bterminal/ui/comms_view.py:456
+msgid "CHANNELS"
+msgstr "КАНАЛИ"
+
+
+#: bterminal/ui/comms_view.py:461
+#, python-brace-format
+msgid "{n} member(s) · empty"
+msgstr "учасників: {n} · порожньо"
+
+
+#: bterminal/ui/comms_view.py:467
+msgid "OFFLINE"
+msgstr "ОФЛАЙН"
+
+
+#: bterminal/ui/comms_view.py:470
+#, python-brace-format
+msgid "last seen {t}"
+msgstr "був(ла) {t}"
+
+
+#: bterminal/ui/comms_view.py:531 bterminal/ui/comms_view.py:532
+#, python-brace-format
+msgid "✓ hub {t}"
+msgstr "✓ хаб {t}"
+
+
+#: bterminal/ui/comms_view.py:534
+#, python-brace-format
+msgid "✓ terminal {t}"
+msgstr "✓ термінал {t}"
+
+
+#: bterminal/ui/comms_view.py:536
+msgid "⏳ terminal"
+msgstr "⏳ термінал"
+
+
+#: bterminal/ui/comms_view.py:538
+#, python-brace-format
+msgid "✓ inbox {t}"
+msgstr "✓ inbox {t}"
+
+
+#: bterminal/ui/comms_view.py:540
+#, python-brace-format
+msgid "⏳ inbox — unread for {t}"
+msgstr "⏳ inbox — не прочитано {t}"
+
+
+#: bterminal/ui/comms_view.py:543
+msgid "↩ replied"
+msgstr "↩ відповіли"
+
+
+#: bterminal/ui/comms_view.py:550
+msgid "Pick a conversation"
+msgstr "Оберіть розмову"
+
+
+#: bterminal/ui/comms_view.py:560
+#, python-brace-format
+msgid "group channel · members: {m}"
+msgstr "канал групи · учасники: {m}"
+
+
+#: bterminal/ui/comms_view.py:567
+#, python-brace-format
+msgid "{role} · group {g} · {host} · {n} messages"
+msgstr "{role} · група {g} · {host} · повідомлень: {n}"
+
+
+#: bterminal/ui/comms_view.py:588
+#, python-brace-format
+msgid "replaces {t}"
+msgstr "замінює {t}"
+
+
+#: bterminal/ui/comms_view.py:637
+msgid "Group channel. Use 📣 Group to broadcast as operator."
+msgstr "Канал групи. Використайте 📣 Група, щоб розіслати як оператор."
+
+
+#: bterminal/ui/comms_view.py:648
+#, python-brace-format
+msgid "status: {s}"
+msgstr "статус: {s}"
+
+
+#: bterminal/ui/comms_view.py:649
+#, python-brace-format
+msgid "host: {h}"
+msgstr "хост: {h}"
+
+
+#: bterminal/ui/comms_view.py:650
+#, python-brace-format
+msgid "last seen: {t}"
+msgstr "був(ла): {t}"
+
+
+#: bterminal/ui/comms_view.py:651
+#, python-brace-format
+msgid "muted until: {t}"
+msgstr "заглушено до: {t}"
+
+
+#: bterminal/ui/comms_view.py:651
+msgid "not muted"
+msgstr "не заглушено"
+
+
+#: bterminal/ui/comms_view.py:652
+#, python-brace-format
+msgid "unread from hub view: {n}"
+msgstr "непрочитаних за даними хаба: {n}"
+
+
+#: bterminal/ui/comms_view.py:654
+#, python-brace-format
+msgid "can message: {p}"
+msgstr "може писати: {p}"
+
+
+#: bterminal/ui/comms_view.py:666
+msgid "(no events yet)"
+msgstr "(подій ще немає)"
+
+
+#: bterminal/ui/comms_view.py:683
+#, python-brace-format
+msgid "read {n} message(s)"
+msgstr "прочитано {n} повід."
+
+
+#: bterminal/ui/comms_view.py:685
+#, python-brace-format
+msgid "[COMMS] injected ({n})"
+msgstr "[COMMS] вставлено ({n})"
+
+
+#: bterminal/ui/comms_view.py:687
+msgid "registered (new)"
+msgstr "зареєстровано (новий)"
+
+
+#: bterminal/ui/comms_view.py:687
+msgid "re-registered"
+msgstr "перереєстровано"
+
+
+#: bterminal/ui/comms_view.py:689
+#, python-brace-format
+msgid "session started on {h}"
+msgstr "сесію розпочато на {h}"
+
+
+#: bterminal/ui/comms_view.py:691
+msgid "session ended"
+msgstr "сесію завершено"
+
+
+#: bterminal/ui/comms_view.py:695
+#, python-brace-format
+msgid "status {s}"
+msgstr "статус {s}"
+
+
+#: bterminal/ui/comms_view.py:697
+#, python-brace-format
+msgid "muted until {t}"
+msgstr "заглушено до {t}"
+
+
+#: bterminal/ui/comms_view.py:697
+msgid "unmuted"
+msgstr "заглушення знято"
+
+
+#: bterminal/ui/comms_view.py:699
+msgid "nudged by operator"
+msgstr "підштовхнуто оператором"
+
+
+#: bterminal/ui/comms_view.py:749
+#, python-brace-format
+msgid "Replying to {who}: {t}"
+msgstr "Відповідь для {who}: {t}"
+
+
+#: bterminal/ui/comms_view.py:755
+msgid "Retract"
+msgstr "Відкликати"
+
+
+#: bterminal/ui/comms_view.py:755
+msgid "Select one of your own messages first."
+msgstr "Спершу виберіть одне зі своїх повідомлень."
+
+
+#: bterminal/ui/comms_view.py:759
+#, python-brace-format
+msgid "Retracting: {t} — type the correction and send"
+msgstr "Відкликання: {t} — введіть виправлення та надішліть"
+
+
+#: bterminal/ui/comms_view.py:776
+msgid "Broadcast"
+msgstr "Розіслати"
+
+
+#: bterminal/ui/comms_view.py:776
+msgid "Type the message first; it goes to the agent's group channel."
+msgstr "Спершу введіть повідомлення; воно піде в канал групи агента."
+
+
+#: bterminal/ui/comms_view.py:793
+#, python-brace-format
+msgid "{login} runs on {host}, not in this BTerminal."
+msgstr "{login} працює на {host}, не в цьому BTerminal."
+
+
+#: bterminal/ui/comms_view.py:816 bterminal/ui/panels/comms.py:308
+msgid "Token reset"
+msgstr "Токен скинуто"
+
+#: bterminal/ui/comms_view.py:816 bterminal/ui/panels/comms.py:309
+#, python-brace-format
+msgid ""
+"New token for {login}:\n"
+"{token}"
+msgstr ""
+"Новий токен для {login}:\n"
+"{token}"
 
 #: bterminal/ui/panels/git.py:373
 #, python-brace-format
@@ -224,6 +678,253 @@ msgstr[2] "{n} файлів"
 #: bterminal/ui/panels/git.py:382
 msgid "Working tree clean"
 msgstr "Робоче дерево чисте"
+
+#: bterminal/ui/panels/comms.py:87
+#, python-brace-format
+msgid "Hub error: {msg}"
+msgstr "Помилка хаба: {msg}"
+
+#: bterminal/ui/panels/comms.py:103
+msgid "join token (server mode)"
+msgstr "токен приєднання (режим сервера)"
+
+#: bterminal/ui/panels/comms.py:105
+msgid "Copy"
+msgstr "Копіювати"
+
+#: bterminal/ui/panels/comms.py:106
+msgid "Copy join token to clipboard"
+msgstr "Скопіювати токен приєднання в буфер обміну"
+
+#: bterminal/ui/panels/comms.py:114
+msgid "admin token of the remote hub (client mode)"
+msgstr "токен адміністратора віддаленого хаба (режим клієнта)"
+
+#: bterminal/ui/panels/comms.py:118
+msgid "Connect"
+msgstr "Підключити"
+
+#: bterminal/ui/panels/comms.py:123
+msgid "💬 Open conversations (Ctrl+Shift+M)"
+msgstr "💬 Відкрити розмови (Ctrl+Shift+M)"
+
+
+#: bterminal/ui/panels/comms.py:125
+msgid "Full-width conversation view with delivery state per message"
+msgstr "Повноекранний вигляд розмов зі станом доставки кожного повідомлення"
+
+
+#: bterminal/ui/panels/comms.py:154
+msgid "Comms is off. Enable it in File → Options → Comms."
+msgstr "Comms вимкнено. Увімкніть його у Файл → Параметри → Comms."
+
+#: bterminal/ui/panels/comms.py:159
+#, python-brace-format
+msgid "Hub running here: {url}"
+msgstr "Хаб запущено тут: {url}"
+
+#: bterminal/ui/panels/comms.py:163
+#, python-brace-format
+msgid "Remote hub: {url}"
+msgstr "Віддалений хаб: {url}"
+
+#: bterminal/ui/panels/comms.py:202 bterminal/ui/panels/comms.py:572
+msgid "Login"
+msgstr "Логін"
+
+#: bterminal/ui/panels/comms.py:202
+msgid "Role"
+msgstr "Роль"
+
+#: bterminal/ui/panels/comms.py:202 bterminal/ui/panels/comms.py:347
+msgid "Group"
+msgstr "Група"
+
+#: bterminal/ui/panels/comms.py:202
+msgid "Status"
+msgstr "Статус"
+
+#: bterminal/ui/panels/comms.py:202
+msgid "Unread"
+msgstr "Непрочитані"
+
+#: bterminal/ui/panels/comms.py:202 bterminal/ui/panels/comms.py:347
+msgid "Description"
+msgstr "Опис"
+
+#: bterminal/ui/panels/comms.py:214
+msgid "New…"
+msgstr "Новий…"
+
+#: bterminal/ui/panels/comms.py:215
+msgid "Edit…"
+msgstr "Редагувати…"
+
+#: bterminal/ui/panels/comms.py:217 bterminal/ui/dialogs/options.py:526
+msgid "Delete"
+msgstr "Видалити"
+
+#: bterminal/ui/panels/comms.py:223
+msgid "message to selected agent (as operator)"
+msgstr "повідомлення вибраному агенту (як оператор)"
+
+#: bterminal/ui/panels/comms.py:228
+msgid "Agents"
+msgstr "Агенти"
+
+#: bterminal/ui/panels/comms.py:262 bterminal/ui/dialogs/claude_code.py:195
+msgid "Login:"
+msgstr "Логін:"
+
+#: bterminal/ui/panels/comms.py:262 bterminal/ui/dialogs/claude_code.py:195
+msgid "Role:"
+msgstr "Роль:"
+
+#: bterminal/ui/panels/comms.py:263 bterminal/ui/panels/comms.py:448
+#: bterminal/ui/dialogs/claude_code.py:195
+msgid "Description:"
+msgstr "Опис:"
+
+#: bterminal/ui/panels/comms.py:263
+msgid "Group:"
+msgstr "Група:"
+
+#: bterminal/ui/panels/comms.py:275
+msgid "New agent"
+msgstr "Новий агент"
+
+#: bterminal/ui/panels/comms.py:281
+msgid "Agent created"
+msgstr "Агента створено"
+
+#: bterminal/ui/panels/comms.py:282
+#, python-brace-format
+msgid ""
+"Login: {login}\n"
+"Token (give it to the agent's session):\n"
+"{token}"
+msgstr ""
+"Логін: {login}\n"
+"Токен (вкажіть його в сесії агента):\n"
+"{token}"
+
+#: bterminal/ui/panels/comms.py:293
+msgid "Edit agent"
+msgstr "Редагувати агента"
+
+#: bterminal/ui/panels/comms.py:320
+#, python-brace-format
+msgid "Delete agent {login} and all its messages?"
+msgstr "Видалити агента {login} і всі його повідомлення?"
+
+#: bterminal/ui/panels/comms.py:347
+msgid "Members"
+msgstr "Учасники"
+
+#: bterminal/ui/panels/comms.py:352
+msgid "New group…"
+msgstr "Нова група…"
+
+#: bterminal/ui/panels/comms.py:353
+msgid "Delete group"
+msgstr "Видалити групу"
+
+#: bterminal/ui/panels/comms.py:357
+msgid "Default policy:"
+msgstr "Типова політика:"
+
+#: bterminal/ui/panels/comms.py:359
+msgid "allow inside group, deny between groups"
+msgstr "дозволити всередині групи, заборонити між групами"
+
+#: bterminal/ui/panels/comms.py:360
+msgid "allow everything"
+msgstr "дозволити все"
+
+#: bterminal/ui/panels/comms.py:361
+msgid "deny everything"
+msgstr "заборонити все"
+
+#: bterminal/ui/panels/comms.py:366
+msgid "ACL matrix: row = sender group, column = recipient group"
+msgstr "Матриця ACL: рядок = група відправника, стовпець = група одержувача"
+
+#: bterminal/ui/panels/comms.py:374
+msgid "Groups & ACL"
+msgstr "Групи та ACL"
+
+#: bterminal/ui/panels/comms.py:441
+msgid "New group"
+msgstr "Нова група"
+
+#: bterminal/ui/panels/comms.py:446
+msgid "Name:"
+msgstr "Назва:"
+
+#: bterminal/ui/panels/comms.py:476
+msgid "agent"
+msgstr "агент"
+
+#: bterminal/ui/panels/comms.py:479
+msgid "text contains"
+msgstr "текст містить"
+
+#: bterminal/ui/panels/comms.py:489
+msgid "group channel (e.g. default)"
+msgstr "канал групи (напр. default)"
+
+#: bterminal/ui/panels/comms.py:492
+msgid "Show channel"
+msgstr "Показати канал"
+
+#: bterminal/ui/panels/comms.py:493
+msgid "auto 5s"
+msgstr "авто 5 с"
+
+#: bterminal/ui/panels/comms.py:499 bterminal/ui/panels/comms.py:572
+msgid "Time"
+msgstr "Час"
+
+#: bterminal/ui/panels/comms.py:499
+msgid "From"
+msgstr "Від"
+
+#: bterminal/ui/panels/comms.py:499
+msgid "To"
+msgstr "Кому"
+
+#: bterminal/ui/panels/comms.py:499
+msgid "Flags"
+msgstr "Прапорці"
+
+#: bterminal/ui/panels/comms.py:499
+msgid "Message"
+msgstr "Повідомлення"
+
+#: bterminal/ui/panels/comms.py:502
+msgid "Monitor"
+msgstr "Монітор"
+
+#: bterminal/ui/panels/comms.py:548
+#, python-brace-format
+msgid "Thread {a} ↔ {b}"
+msgstr "Гілка {a} ↔ {b}"
+
+#: bterminal/ui/panels/comms.py:548
+msgid "(empty)"
+msgstr "(порожньо)"
+
+#: bterminal/ui/panels/comms.py:572
+msgid "Action"
+msgstr "Дія"
+
+#: bterminal/ui/panels/comms.py:572
+msgid "Detail"
+msgstr "Подробиці"
+
+#: bterminal/ui/panels/comms.py:575
+msgid "Audit"
+msgstr "Аудит"
 
 #: bterminal/ui/dialogs/options.py:128
 msgid "Appearance"
@@ -292,77 +993,73 @@ msgstr ""
 "Автоматично додавати підказку зору при вставленні зображень у сеанси Copilot"
 
 #: bterminal/ui/dialogs/options.py:258
+msgid "Comms (agent messenger)"
+msgstr "Comms (месенджер агентів)"
+
+#: bterminal/ui/dialogs/options.py:269
 msgid "AI Providers"
 msgstr "Постачальники ШІ"
 
-#: bterminal/ui/dialogs/options.py:276
+#: bterminal/ui/dialogs/options.py:287
 msgid "Local Models (Ollama)"
 msgstr "Локальні моделі (Ollama)"
 
-#: bterminal/ui/dialogs/options.py:299
+#: bterminal/ui/dialogs/options.py:312
 msgid "Save"
 msgstr "Зберегти"
 
-#: bterminal/ui/dialogs/options.py:432
+#: bterminal/ui/dialogs/options.py:445
 msgid "Start daemon"
 msgstr "Запустити демон"
 
-#: bterminal/ui/dialogs/options.py:433
+#: bterminal/ui/dialogs/options.py:446
 msgid "Stop daemon"
 msgstr "Зупинити демон"
 
-#: bterminal/ui/dialogs/options.py:434 bterminal/ui/dialogs/options.py:522
-msgid "Refresh"
-msgstr "Оновити"
-
-#: bterminal/ui/dialogs/options.py:454
+#: bterminal/ui/dialogs/options.py:467
 msgid "Recommendations for this machine:"
 msgstr "Рекомендації для цієї машини:"
 
-#: bterminal/ui/dialogs/options.py:487
+#: bterminal/ui/dialogs/options.py:500
 msgid "Installed models:"
 msgstr "Встановлені моделі:"
 
-#: bterminal/ui/dialogs/options.py:509
+#: bterminal/ui/dialogs/options.py:522
 msgid "Pull…"
 msgstr "Завантажити…"
 
-#: bterminal/ui/dialogs/options.py:513
-msgid "Delete"
-msgstr "Видалити"
-
-#: bterminal/ui/dialogs/options.py:517
+#: bterminal/ui/dialogs/options.py:530
 msgid "Set as default for…"
 msgstr "Встановити за замовчуванням для…"
 
-#: bterminal/ui/dialogs/options.py:625
+#: bterminal/ui/dialogs/options.py:638
 msgid "Pull Ollama model"
 msgstr "Завантажити модель Ollama"
 
-#: bterminal/ui/dialogs/options.py:630
+#: bterminal/ui/dialogs/options.py:643
 msgid "Pull"
 msgstr "Завантажити"
 
-#: bterminal/ui/dialogs/options.py:642
+#: bterminal/ui/dialogs/options.py:655
 msgid "Pick a model from the list below or type a custom tag."
 msgstr "Виберіть модель зі списку нижче або введіть власний тег."
 
-#: bterminal/ui/dialogs/options.py:644
+#: bterminal/ui/dialogs/options.py:657
 msgid "Note: models below 3B parameters often fail with Aider's edit format."
 msgstr ""
 "Примітка: моделі з менш ніж 3 млрд параметрів часто не працюють з форматом "
 "редагування Aider."
 
-#: bterminal/ui/dialogs/options.py:676
+#: bterminal/ui/dialogs/options.py:689
 msgid "Browse all models on ollama.com →"
 msgstr "Переглянути всі моделі на ollama.com →"
 
-#: bterminal/ui/dialogs/options.py:696
+#: bterminal/ui/dialogs/options.py:709
 #, python-brace-format
 msgid "{name} has only {size}B parameters"
 msgstr "У {name} лише {size} млрд параметрів"
 
-#: bterminal/ui/dialogs/options.py:699
+#: bterminal/ui/dialogs/options.py:712
 msgid ""
 "Models below 3B parameters often fail to follow Aider's edit format and "
 "produce empty or repeated responses. Are you sure you want to pull this "
@@ -372,17 +1069,81 @@ msgstr ""
 "редагування Aider і генерують порожні або повторювані відповіді. Ви "
 "впевнені, що хочете завантажити цю модель?"
 
-#: bterminal/ui/dialogs/options.py:740
+#: bterminal/ui/dialogs/options.py:753
 msgid "Model pulled"
 msgstr "Модель завантажено"
 
-#: bterminal/ui/dialogs/options.py:740
+#: bterminal/ui/dialogs/options.py:753
 msgid "Pull failed"
 msgstr "Помилка завантаження"
 
-#: bterminal/ui/dialogs/options.py:810
+#: bterminal/ui/dialogs/options.py:823
 msgid "Apply"
 msgstr "Застосувати"
+
+#: bterminal/ui/dialogs/options.py:866
+msgid "Mode:"
+msgstr "Режим:"
+
+#: bterminal/ui/dialogs/options.py:868
+msgid "Off"
+msgstr "Вимкнено"
+
+#: bterminal/ui/dialogs/options.py:869
+msgid "Server (this BTerminal is the hub)"
+msgstr "Сервер (цей BTerminal є хабом)"
+
+#: bterminal/ui/dialogs/options.py:870
+msgid "Client (connect to a hub)"
+msgstr "Клієнт (підключення до хаба)"
+
+#: bterminal/ui/dialogs/options.py:876
+msgid "Server bind address:"
+msgstr "Адреса прослуховування сервера:"
+
+#: bterminal/ui/dialogs/options.py:883
+msgid "Server port:"
+msgstr "Порт сервера:"
+
+#: bterminal/ui/dialogs/options.py:890
+msgid "Hub URL (client mode):"
+msgstr "URL хаба (режим клієнта):"
+
+#: bterminal/ui/dialogs/options.py:897
+msgid "Join token (client mode):"
+msgstr "Токен приєднання (режим клієнта):"
+
+#: bterminal/ui/dialogs/options.py:905
+msgid ""
+"Changing the mode takes effect after restarting BTerminal. In server mode "
+"the join token is shown in the Comms panel."
+msgstr ""
+"Зміна режиму набуває чинності після перезапуску BTerminal. У режимі сервера "
+"токен приєднання показано на панелі Comms."
+
+#: bterminal/ui/dialogs/claude_code.py:183
+msgid "Agent identity (Comms):"
+msgstr "Ідентичність агента (Comms):"
+
+#: bterminal/ui/dialogs/claude_code.py:186
+msgid ""
+"Login registers this tab on the Comms hub so other agents can message it. "
+"Leave empty to keep the session out of Comms."
+msgstr ""
+"Логін реєструє цю вкладку на хабі Comms, щоб інші агенти могли їй писати. "
+"Залиште порожнім, щоб сесія не брала участі в Comms."
+
+#: bterminal/ui/dialogs/claude_code.py:198
+msgid "e.g. backend-dev (unique on the hub)"
+msgstr "напр. backend-dev (унікальний на хабі)"
+
+#: bterminal/ui/dialogs/claude_code.py:204
+msgid "role shown to other agents"
+msgstr "роль, яку бачать інші агенти"
+
+#: bterminal/ui/dialogs/claude_code.py:207
+msgid "one line: what this agent works on"
+msgstr "один рядок: над чим працює цей агент"
 
 #: bterminal/ui/dialogs/sudo_password.py:44
 msgid "BTerminal — sudo"
@@ -409,55 +1170,59 @@ msgstr ""
 "Контекст проєкту ще не зібрано. Збирайте контекст під час роботи й "
 "зберігайте важливі знахідки: ctx set <project> <key> <value>"
 
-#: bterminal/app.py:199 bterminal/app.py:231 bterminal/app.py:472
+#: bterminal/app.py:205 bterminal/app.py:241 bterminal/app.py:506
 msgid "Sessions"
 msgstr "Сесії"
 
-#: bterminal/app.py:202 bterminal/app.py:231 bterminal/app.py:473
+#: bterminal/app.py:208 bterminal/app.py:241 bterminal/app.py:507
 msgid "Ctx"
 msgstr "Ctx"
 
-#: bterminal/app.py:205 bterminal/app.py:232 bterminal/app.py:474
+#: bterminal/app.py:211 bterminal/app.py:242 bterminal/app.py:508
 msgid "Consult"
 msgstr "Consult"
 
-#: bterminal/app.py:208 bterminal/app.py:232 bterminal/app.py:475
+#: bterminal/app.py:214 bterminal/app.py:242 bterminal/app.py:509
 msgid "Tasks"
 msgstr "Завдання"
 
-#: bterminal/app.py:211 bterminal/app.py:233
+#: bterminal/app.py:217 bterminal/app.py:243
 msgid "Memory"
 msgstr "Пам'ять"
 
-#: bterminal/app.py:214 bterminal/app.py:233
+#: bterminal/app.py:220 bterminal/app.py:243
 msgid "Skills"
 msgstr "Skills"
 
-#: bterminal/app.py:217 bterminal/app.py:234
+#: bterminal/app.py:223 bterminal/app.py:244
 msgid "Files"
 msgstr "Файли"
 
-#: bterminal/app.py:220 bterminal/app.py:234 bterminal/app.py:476
+#: bterminal/app.py:226 bterminal/app.py:244 bterminal/app.py:510
 msgid "Plugins"
 msgstr "Плагіни"
 
-#: bterminal/app.py:252
+#: bterminal/app.py:230 bterminal/app.py:245
+msgid "Comms"
+msgstr "Comms"
+
+#: bterminal/app.py:263
 msgid "Hide sidebar (Ctrl+B)"
 msgstr "Сховати бічну панель (Ctrl+B)"
 
-#: bterminal/app.py:329
+#: bterminal/app.py:340
 msgid "Show sidebar (Ctrl+B)"
 msgstr "Показати бічну панель (Ctrl+B)"
 
-#: bterminal/app.py:339
+#: bterminal/app.py:350
 msgid "Toggle light/dark theme"
 msgstr "Світла/темна тема"
 
-#: bterminal/app.py:345
+#: bterminal/app.py:356
 msgid "Show Git panel (Ctrl+G)"
 msgstr "Показати панель Git (Ctrl+G)"
 
-#: bterminal/app.py:394
+#: bterminal/app.py:407
 #, python-brace-format
 msgid ""
 "The file ~/.config/bterminal/options.json was corrupted — default settings "
@@ -470,79 +1235,84 @@ msgstr ""
 "\n"
 "Причина: {exc_type}: {exc}"
 
-#: bterminal/app.py:456
+#: bterminal/app.py:490
 msgid "New local tab"
 msgstr "Нова локальна вкладка"
 
-#: bterminal/app.py:457
+#: bterminal/app.py:491
 msgid "New SSH session…"
 msgstr "Нова сесія SSH…"
 
-#: bterminal/app.py:458
+#: bterminal/app.py:492
 msgid "New AI session…"
 msgstr "Новий сеанс ШІ…"
 
-#: bterminal/app.py:460
+#: bterminal/app.py:494
 msgid "Options…"
 msgstr "Параметри…"
 
-#: bterminal/app.py:462
+#: bterminal/app.py:496
 msgid "Quit"
 msgstr "Вийти"
 
-#: bterminal/app.py:463
+#: bterminal/app.py:497
 msgid "File"
 msgstr "Файл"
 
-#: bterminal/app.py:467
+#: bterminal/app.py:501
 msgid "Toggle sidebar (Ctrl+B)"
 msgstr "Бічна панель (Ctrl+B)"
 
-#: bterminal/app.py:468
+#: bterminal/app.py:502
 msgid "Toggle Git panel (Ctrl+G)"
 msgstr "Панель Git (Ctrl+G)"
 
-#: bterminal/app.py:469
+#: bterminal/app.py:503
 msgid "Toggle theme ☀/🌙"
 msgstr "Змінити тему ☀/🌙"
 
-#: bterminal/app.py:485
+#: bterminal/app.py:519
 msgid "View"
 msgstr "Перегляд"
 
-#: bterminal/app.py:489
+#: bterminal/app.py:523
 msgid "Check for updates"
 msgstr "Перевірити оновлення"
 
-#: bterminal/app.py:490
+#: bterminal/app.py:524
 msgid "Errata…"
 msgstr "Список змін…"
 
-#: bterminal/app.py:493
+#: bterminal/app.py:527
 msgid "Diagnostics…"
 msgstr "Діагностика…"
 
-#: bterminal/app.py:500
+#: bterminal/app.py:534
 msgid "Install dependencies…"
 msgstr "Встановити залежності…"
 
-#: bterminal/app.py:509
+#: bterminal/app.py:543
 msgid "Configure local model (aider)…"
 msgstr "Налаштувати локальну модель (aider)…"
 
-#: bterminal/app.py:521
+#: bterminal/app.py:555
 msgid "Set sudo password…"
 msgstr "Set sudo password…"
 
-#: bterminal/app.py:525
+#: bterminal/app.py:559
 msgid "Clear sudo password"
 msgstr "Clear sudo password"
 
-#: bterminal/app.py:534
+#: bterminal/app.py:568
 msgid "Tools"
 msgstr "Інструменти"
 
-#: bterminal/app.py:825
+#: bterminal/app.py:768
+msgid "Agent conversations (Comms)"
+msgstr "Розмови агентів (Comms)"
+
+
+#: bterminal/app.py:896
 msgid ""
 "tools/aider_setup_wizard nie znaleziony. Uruchom install.sh aby "
 "zaktualizować instalację."
@@ -550,9 +1320,2060 @@ msgstr ""
 "tools/aider_setup_wizard не знайдено. Запустіть install.sh, щоб оновити "
 "інсталяцію."
 
-#: bterminal/app.py:1663
+#: bterminal/app.py:1766
 msgid "Hasło sudo wyczyszczone z pamięci"
 msgstr "Hasło sudo wyczyszczone z pamięci"
 
 #~ msgid "New Claude Code session…"
 #~ msgstr "Нова сесія Claude Code…"
+
+#: bterminal/providers/__init__.py
+#, python-format
+msgid "Provider '%s' was removed from BTerminal. Edit this session and pick another AI CLI (Claude Code, Copilot or Codex)."
+msgstr "Провайдера '%s' вилучено з BTerminal. Змініть цей сеанс і виберіть інший AI CLI (Claude Code, Copilot або Codex)."
+
+#: bterminal/ui/stats/claude.py
+msgid "Estimate at Anthropic API prices (price list of {date}). On a Pro/Max plan this is the API-equivalent value of the usage, not your bill."
+msgstr "Оцінка за цінами API Anthropic (прайс-лист від {date}). На тарифі Pro/Max це вартість використання в цінах API, а не ваш рахунок."
+
+#: bterminal/ui/stats/widget.py
+msgid "Includes {n} subagent(s): {tok} tokens, {resp} responses, {cost}"
+msgstr "У тому числі субагенти ({n}): {tok} токенів, {resp} відповідей, {cost}"
+
+#: bterminal/ui/stats/widget.py
+msgid "API responses in the main session"
+msgstr "Відповіді API в основній сесії"
+
+#: bterminal/ui/stats/widget.py
+msgid "Subagents: {n} more responses"
+msgstr "Субагенти: ще {n} відповідей"
+
+#: bterminal/ui/stats/widget.py
+msgid "Input tokens (incl. cache writes)"
+msgstr "Вхідні токени (включно із записом у кеш)"
+
+#: bterminal/ui/stats/widget.py
+msgid "Output tokens"
+msgstr "Вихідні токени"
+
+#: bterminal/ui/stats/widget.py
+msgid "Estimated cost"
+msgstr "Орієнтовна вартість"
+
+#: bterminal/ui/stats/widget.py
+msgid "Approximate price (model missing from the price list): {models}"
+msgstr "Приблизна ціна (моделі немає в прайс-листі): {models}"
+
+#: bterminal/ui/stats/copilot.py
+msgid "GitHub Copilot bills premium requests, not tokens."
+msgstr "GitHub Copilot тарифікує преміум-запити, а не токени."
+
+#: bterminal/ui/stats/copilot.py
+msgid "The number of premium requests appears when the session ends."
+msgstr "Кількість преміум-запитів з'явиться після завершення сесії."
+
+#: bterminal/ui/stats/copilot.py
+msgid "{n} premium req."
+msgstr "{n} преміум-запит."
+
+#: bterminal/ui/stats/copilot.py
+msgid "Premium requests in this session: {n}"
+msgstr "Преміум-запити в цій сесії: {n}"
+
+#: bterminal/app.py:1107
+msgid "Select the AI session in the sidebar to run in a container."
+msgstr "Виберіть на бічній панелі сесію ШІ, яку слід запустити в контейнері."
+
+#: bterminal/app.py:1305
+msgid "Cannot locate install.sh — set ~/.config/bterminal/repo_path."
+msgstr "Не вдається знайти install.sh — укажіть ~/.config/bterminal/repo_path."
+
+#: bterminal/app.py:1333
+msgid "BTerminal — Diagnostics"
+msgstr "BTerminal — Діагностика"
+
+#: bterminal/app.py:1346
+#, python-brace-format
+msgid "Features disabled by missing tools: {n}"
+msgstr "Функції, вимкнені через відсутні інструменти: {n}"
+
+#: bterminal/app.py:143
+#, python-brace-format
+msgid "Docker container: {name}\nImage: {image} · working directory /work"
+msgstr "Контейнер Docker: {name}\nОбраз: {image} · робочий каталог /work"
+
+#: bterminal/app.py:148
+msgid "(one-off)"
+msgstr "(одноразово)"
+
+#: bterminal/app.py:872
+msgid "memory_wizard not found. Run install.sh first."
+msgstr "memory_wizard не знайдено. Спочатку запустіть install.sh."
+
+#: bterminal/ctx/dialogs.py:106
+msgid "<small>⚠ Case matters! \"<tt>MyProject</tt>\" ≠ \"<tt>myproject</tt>\". The name must match exactly in all commands.</small>"
+msgstr "<small>⚠ Регістр має значення! \"<tt>MyProject</tt>\" ≠ \"<tt>myproject</tt>\". Назва має точно збігатися в усіх командах.</small>"
+
+#: bterminal/ctx/dialogs.py:113
+msgid "Directory:"
+msgstr "Каталог:"
+
+#: bterminal/ctx/dialogs.py:120
+msgid "Project name:"
+msgstr "Назва проєкту:"
+
+#: bterminal/ctx/dialogs.py:138
+msgid "Add the <b>first context entry</b>. Claude reads these at the start of each session to understand the project.\n\nExamples:\n  Key: <tt>repo</tt>  Value: <tt>GitHub: .../MyRepo, branch: main</tt>\n  Key: <tt>stack</tt>  Value: <tt>Python 3.12, Flask, PostgreSQL</tt>"
+msgstr "Додайте <b>перший запис контексту</b>. Claude читає їх на початку кожної сесії, щоб зрозуміти проєкт.\n\nПриклади:\n  Ключ: <tt>repo</tt>  Значення: <tt>GitHub: .../MyRepo, branch: main</tt>\n  Ключ: <tt>stack</tt>  Значення: <tt>Python 3.12, Flask, PostgreSQL</tt>"
+
+#: bterminal/ctx/dialogs.py:148
+msgid "Key:"
+msgstr "Ключ:"
+
+#: bterminal/ctx/dialogs.py:154
+msgid "Value:"
+msgstr "Значення:"
+
+#: bterminal/ctx/dialogs.py:178
+msgid "Review and confirm. The following actions will be performed:"
+msgstr "Перевірте й підтвердіть. Буде виконано такі дії:"
+
+#: bterminal/ctx/dialogs.py:194
+msgid "Step 1 of 3: Project registration"
+msgstr "Крок 1 з 3: реєстрація проєкту"
+
+#: bterminal/ctx/dialogs.py:195
+msgid "Step 2 of 3: First context entry"
+msgstr "Крок 2 з 3: перший запис контексту"
+
+#: bterminal/ctx/dialogs.py:196
+msgid "Step 3 of 3: Confirm and create"
+msgstr "Крок 3 з 3: підтвердження та створення"
+
+#: bterminal/ctx/dialogs.py:220
+#, python-brace-format
+msgid "register project <b>{name}</b>"
+msgstr "реєстрація проєкту <b>{name}</b>"
+
+#: bterminal/ctx/dialogs.py:224
+#, python-brace-format
+msgid "add entry <b>{key}</b>"
+msgstr "додавання запису <b>{key}</b>"
+
+#: bterminal/ctx/dialogs.py:227
+msgid "Create <tt>CLAUDE.md</tt> in project directory"
+msgstr "Створення <tt>CLAUDE.md</tt> у каталозі проєкту"
+
+#: bterminal/ctx/dialogs.py:229
+msgid "(will be skipped if file already exists)"
+msgstr "(буде пропущено, якщо файл уже існує)"
+
+#: bterminal/ctx/dialogs.py:238
+msgid "<span foreground=\"red\">Project name is required.</span>"
+msgstr "<span foreground=\"red\">Укажіть назву проєкту.</span>"
+
+#: bterminal/ctx/dialogs.py:244
+msgid "<span foreground=\"red\">Description is required.</span>"
+msgstr "<span foreground=\"red\">Укажіть опис.</span>"
+
+#: bterminal/ctx/dialogs.py:255
+msgid "<span foreground=\"red\">Key is required. E.g. \"repo\", \"stack\", \"notes\".</span>"
+msgstr "<span foreground=\"red\">Укажіть ключ. Наприклад, \"repo\", \"stack\", \"notes\".</span>"
+
+#: bterminal/ctx/dialogs.py:262
+msgid "<span foreground=\"red\">Value is required. Describe something about the project.</span>"
+msgstr "<span foreground=\"red\">Укажіть значення. Опишіть щось про проєкт.</span>"
+
+#: bterminal/ctx/dialogs.py:287
+#, python-brace-format
+msgid "ctx init failed: {error}"
+msgstr "помилка ctx init: {error}"
+
+#: bterminal/ctx/dialogs.py:294
+msgid "<span foreground=\"red\">ctx command not found.</span>"
+msgstr "<span foreground=\"red\">Команду ctx не знайдено.</span>"
+
+#: bterminal/ctx/dialogs.py:307
+#, python-brace-format
+msgid "ctx set failed: {error}"
+msgstr "помилка ctx set: {error}"
+
+#: bterminal/ctx/dialogs.py:419
+msgid "New Project"
+msgstr "Новий проєкт"
+
+#: bterminal/ctx/dialogs.py:452
+msgid "(optional) path to project directory"
+msgstr "(необов'язково) шлях до каталогу проєкту"
+
+#: bterminal/ctx/dialogs.py:454
+msgid "Browse…"
+msgstr "Огляд…"
+
+#: bterminal/ctx/dialogs.py:463
+msgid "Select directory"
+msgstr "Виберіть каталог"
+
+#: bterminal/ctx/dialogs.py:48
+msgid "Ctx — New Project Setup"
+msgstr "Ctx — налаштування нового проєкту"
+
+#: bterminal/ctx/dialogs.py:523
+msgid "Key"
+msgstr "Ключ"
+
+#: bterminal/ctx/dialogs.py:529
+msgid "Value"
+msgstr "Значення"
+
+#: bterminal/ctx/dialogs.py:540
+msgid "Add"
+msgstr "Додати"
+
+#: bterminal/ctx/dialogs.py:540
+msgid "Edit"
+msgstr "Редагувати"
+
+#: bterminal/ctx/dialogs.py:577
+msgid "Add entry"
+msgstr "Додати запис"
+
+#: bterminal/ctx/dialogs.py:595
+msgid "Edit entry"
+msgstr "Редагувати запис"
+
+#: bterminal/ctx/dialogs.py:622
+#, python-brace-format
+msgid "Delete entry \"{key}\"?"
+msgstr "Видалити запис \"{key}\"?"
+
+#: bterminal/ctx/dialogs.py:85
+msgid "← Back"
+msgstr "← Назад"
+
+#: bterminal/ctx/dialogs.py:86
+msgid "Next →"
+msgstr "Далі →"
+
+#: bterminal/ctx/dialogs.py:87
+msgid "✓ Create"
+msgstr "✓ Створити"
+
+#: bterminal/ctx/dialogs.py:97
+msgid "Register the project in the ctx database.\nThe <b>project name</b> is used in all ctx commands (e.g. <tt>ctx get MyProject</tt>).\n<b>Description</b> helps Claude understand the project purpose."
+msgstr "Зареєструйте проєкт у базі ctx.\n<b>Назва проєкту</b> використовується в усіх командах ctx (наприклад, <tt>ctx get MyProject</tt>).\n<b>Опис</b> допомагає Claude зрозуміти призначення проєкту."
+
+#: bterminal/ctx/import_export.py:124
+#, python-brace-format
+msgid "Summaries ({n})"
+msgstr "Підсумки ({n})"
+
+#: bterminal/ctx/import_export.py:143
+msgid "Shared"
+msgstr "Спільні"
+
+#: bterminal/ctx/import_export.py:291
+msgid "Import Context"
+msgstr "Імпорт контексту"
+
+#: bterminal/ctx/import_export.py:298
+msgid "Import"
+msgstr "Імпортувати"
+
+#: bterminal/ctx/import_export.py:310
+msgid "File:"
+msgstr "Файл:"
+
+#: bterminal/ctx/import_export.py:312
+msgid "Select JSON file…"
+msgstr "Виберіть файл JSON…"
+
+#: bterminal/ctx/import_export.py:358
+msgid "Overwrite existing entries"
+msgstr "Перезаписати наявні записи"
+
+#: bterminal/ctx/import_export.py:366
+msgid "Select context file"
+msgstr "Виберіть файл контексту"
+
+#: bterminal/ctx/import_export.py:40
+msgid "Export Context"
+msgstr "Експорт контексту"
+
+#: bterminal/ctx/import_export.py:401
+#, python-brace-format
+msgid "Failed to load file: {error}"
+msgstr "Не вдалося завантажити файл: {error}"
+
+#: bterminal/ctx/import_export.py:47
+msgid "Export"
+msgstr "Експортувати"
+
+#: bterminal/ctx/import_export.py:60
+msgid "Deselect All"
+msgstr "Зняти виділення з усіх"
+
+#: bterminal/providers/claude.py:278
+msgid "Resume last session (--resume)"
+msgstr "Відновити останню сесію (--resume)"
+
+#: bterminal/providers/claude.py:280
+msgid "Skip permission prompts (--dangerously-skip-permissions)"
+msgstr "Пропускати запити дозволів (--dangerously-skip-permissions)"
+
+#: bterminal/providers/claude.py:281
+msgid "Use sudo askpass"
+msgstr "Використовувати sudo askpass"
+
+#: bterminal/providers/codex.py:159
+msgid "Resume — pick a session (codex resume)"
+msgstr "Відновити — вибрати сесію (codex resume)"
+
+#: bterminal/providers/codex.py:161
+msgid "Continue the most recent session (codex resume --last)"
+msgstr "Продовжити останню сесію (codex resume --last)"
+
+#: bterminal/providers/codex.py:163
+msgid "Bypass approvals and sandbox (--dangerously-bypass-approvals-and-sandbox)"
+msgstr "Обійти підтвердження й пісочницю (--dangerously-bypass-approvals-and-sandbox)"
+
+#: bterminal/providers/codex.py:165
+msgid "Enable web search (--search)"
+msgstr "Увімкнути вебпошук (--search)"
+
+#: bterminal/providers/copilot.py:439
+msgid "Yolo mode (--yolo / --allow-all)"
+msgstr "Режим yolo (--yolo / --allow-all)"
+
+#: bterminal/providers/copilot.py:444
+msgid "Start in plan mode (--plan, read-only planning)"
+msgstr "Запустити в режимі планування (--plan, лише читання)"
+
+#: bterminal/providers/copilot.py:450
+msgid "Allowed tools (one rule per line):"
+msgstr "Дозволені інструменти (одне правило на рядок):"
+
+#: bterminal/providers/copilot.py:462
+msgid "Image paste template (optional):"
+msgstr "Шаблон вставлення зображення (необов'язково):"
+
+#: bterminal/ui/dialogs/ai_session.py:223
+msgid "Edit AI Session"
+msgstr "Редагувати сесію ШІ"
+
+#: bterminal/ui/dialogs/ai_session.py:223
+msgid "Add AI Session"
+msgstr "Додати сесію ШІ"
+
+#: bterminal/ui/dialogs/ai_session.py:251
+msgid "AI Provider:"
+msgstr "Постачальник ШІ:"
+
+#: bterminal/ui/dialogs/claude_code.py:150
+msgid "Folder:"
+msgstr "Тека:"
+
+#: bterminal/ui/dialogs/claude_code.py:150
+msgid "Project dir:"
+msgstr "Каталог проєкту:"
+
+#: bterminal/ui/dialogs/claude_code.py:165
+msgid "(optional) folder for grouping"
+msgstr "(необов'язково) тека для групування"
+
+#: bterminal/ui/dialogs/claude_code.py:170
+msgid "path to project directory (required)"
+msgstr "шлях до каталогу проєкту (обов'язково)"
+
+#: bterminal/ui/dialogs/claude_code.py:219
+msgid "Run with sudo (asks for password)"
+msgstr "Запускати через sudo (запитає пароль)"
+
+#: bterminal/ui/dialogs/claude_code.py:229
+msgid "Skip permissions (--dangerously-skip-permissions)"
+msgstr "Пропустити дозволи (--dangerously-skip-permissions)"
+
+#: bterminal/ui/dialogs/claude_code.py:235
+msgid "Run in a Docker container"
+msgstr "Запустити в контейнері Docker"
+
+#: bterminal/ui/dialogs/claude_code.py:237
+msgid "The session starts in an isolated container: the project directory is mounted at /work and the agent configuration lives in the session directory on the host."
+msgstr "Сесія запускається в ізольованому контейнері: каталог проєкту змонтовано в /work, а конфігурація агента зберігається в каталозі сесії на хості."
+
+#: bterminal/ui/dialogs/claude_code.py:243
+msgid "Image:"
+msgstr "Образ:"
+
+#: bterminal/ui/dialogs/claude_code.py:243
+msgid "Memory:"
+msgstr "Пам'ять:"
+
+#: bterminal/ui/dialogs/claude_code.py:243
+msgid "CPU:"
+msgstr "ЦП:"
+
+#: bterminal/ui/dialogs/claude_code.py:261
+msgid "Custom prompt (optional, appended after standard intro):"
+msgstr "Власний промпт (необов'язково, додається після стандартного вступу):"
+
+#: bterminal/ui/dialogs/claude_code.py:275
+msgid "Plugins for this project:"
+msgstr "Плагіни для цього проєкту:"
+
+#: bterminal/ui/dialogs/claude_code.py:279
+msgid "Untick plugins that should not be injected into this session's intro prompt. Saved per project — reopening this session respects the choice."
+msgstr "Зніміть позначку з плагінів, які не слід додавати до вступного промпту цієї сесії. Зберігається для проєкту — під час повторного відкриття сесії вибір збережеться."
+
+#: bterminal/ui/dialogs/claude_code.py:311
+msgid "(no plugins or sidecar manifests available)"
+msgstr "(немає доступних плагінів або маніфестів sidecar)"
+
+#: bterminal/ui/dialogs/claude_code.py:416
+msgid "The session stays native — you can turn container mode back on once the condition is met."
+msgstr "Сесія залишається нативною — режим контейнера можна знову ввімкнути, коли умову буде виконано."
+
+#: bterminal/ui/dialogs/claude_code.py:428
+msgid "Name is required."
+msgstr "Укажіть назву."
+
+#: bterminal/ui/dialogs/claude_code.py:441
+#, python-brace-format
+msgid "Session name '{name}' is already in use. Choose a unique name."
+msgstr "Назва сесії '{name}' вже використовується. Виберіть унікальну назву."
+
+#: bterminal/ui/dialogs/claude_code.py:446
+msgid "Project directory is required."
+msgstr "Укажіть каталог проєкту."
+
+#: bterminal/ui/dialogs/claude_code.py:449
+#, python-brace-format
+msgid "Directory does not exist:\n{path}"
+msgstr "Каталог не існує:\n{path}"
+
+#: bterminal/ui/dialogs/claude_code.py:464
+msgid "Select project directory"
+msgstr "Виберіть каталог проєкту"
+
+#: bterminal/ui/dialogs/claude_code.py:490
+#, python-brace-format
+msgid "Ctx project \"<b>{name}</b>\" is registered"
+msgstr "Проєкт ctx \"<b>{name}</b>\" зареєстровано"
+
+#: bterminal/ui/dialogs/claude_code.py:496
+msgid "<small>ℹ New project — ctx wizard will guide you after save</small>"
+msgstr "<small>ℹ Новий проєкт — після збереження вас проведе майстер ctx</small>"
+
+#: bterminal/ui/dialogs/claude_code.py:95
+msgid "Edit Claude Session"
+msgstr "Редагувати сесію Claude"
+
+#: bterminal/ui/dialogs/claude_code.py:95
+msgid "Add Claude Session"
+msgstr "Додати сесію Claude"
+
+#: bterminal/ui/dialogs/options.py:332
+msgid "<small>Untick a provider to hide it from the <b>Add AI Session</b> dropdown. Existing sessions keep working — only new-session UI filters.</small>"
+msgstr "<small>Зніміть позначку з постачальника, щоб приховати його зі списку <b>Додати сесію ШІ</b>. Наявні сесії працюватимуть і далі — фільтрується лише інтерфейс нових сесій.</small>"
+
+#: bterminal/ui/dialogs/options.py:358
+msgid "<small><span foreground=\"orange\">⚠ binary not found on $PATH</span></small>"
+msgstr "<small><span foreground=\"orange\">⚠ виконуваний файл не знайдено в $PATH</span></small>"
+
+#: bterminal/ui/dialogs/options.py:368
+msgid "<small><i>Disabling every provider leaves the dropdown empty — at least one must stay ticked.</i></small>"
+msgstr "<small><i>Якщо вимкнути всіх постачальників, список стане порожнім — принаймні один має залишатися позначеним.</i></small>"
+
+#: bterminal/ui/dialogs/options.py:42
+msgid "BTerminal Options"
+msgstr "Параметри BTerminal"
+
+#: bterminal/ui/dialogs/sessions.py:116
+msgid "Host is required."
+msgstr "Укажіть хост."
+
+#: bterminal/ui/dialogs/sessions.py:119
+msgid "Username is required."
+msgstr "Укажіть ім'я користувача."
+
+#: bterminal/ui/dialogs/sessions.py:148
+msgid "Text to send"
+msgstr "Текст для надсилання"
+
+#: bterminal/ui/dialogs/sessions.py:200
+msgid "Edit Macro"
+msgstr "Редагувати макрос"
+
+#: bterminal/ui/dialogs/sessions.py:200
+msgid "Add Macro"
+msgstr "Додати макрос"
+
+#: bterminal/ui/dialogs/sessions.py:226
+msgid "Steps:"
+msgstr "Кроки:"
+
+#: bterminal/ui/dialogs/sessions.py:240
+msgid "Add Step"
+msgstr "Додати крок"
+
+#: bterminal/ui/dialogs/sessions.py:241
+msgid "Remove"
+msgstr "Вилучити"
+
+#: bterminal/ui/dialogs/sessions.py:242
+msgid "Move Up"
+msgstr "Вгору"
+
+#: bterminal/ui/dialogs/sessions.py:243
+msgid "Move Down"
+msgstr "Вниз"
+
+#: bterminal/ui/dialogs/sessions.py:252
+msgid "Quick add:"
+msgstr "Швидке додавання:"
+
+#: bterminal/ui/dialogs/sessions.py:264
+msgid "+ Delay"
+msgstr "+ Затримка"
+
+#: bterminal/ui/dialogs/sessions.py:335
+msgid "Macro name is required."
+msgstr "Укажіть назву макросу."
+
+#: bterminal/ui/dialogs/sessions.py:338
+msgid "At least one step is required."
+msgstr "Потрібен принаймні один крок."
+
+#: bterminal/ui/dialogs/sessions.py:39
+msgid "Edit Session"
+msgstr "Редагувати сесію"
+
+#: bterminal/ui/dialogs/sessions.py:39
+msgid "Add Session"
+msgstr "Додати сесію"
+
+#: bterminal/ui/dialogs/sessions.py:60
+msgid "Host:"
+msgstr "Хост:"
+
+#: bterminal/ui/dialogs/sessions.py:60
+msgid "Username:"
+msgstr "Користувач:"
+
+#: bterminal/ui/dialogs/sessions.py:60
+msgid "SSH Key:"
+msgstr "Ключ SSH:"
+
+#: bterminal/ui/dialogs/sessions.py:71
+msgid "(optional) path to private key"
+msgstr "(необов'язково) шлях до приватного ключа"
+
+#: bterminal/ui/panels/consult.py:137
+msgid "Set Default"
+msgstr "Зробити типовим"
+
+#: bterminal/ui/panels/consult.py:172
+msgid "Multi-Agent Debate"
+msgstr "Дебати кількох агентів"
+
+#: bterminal/ui/panels/consult.py:194
+msgid "[CC] Claude Opus  (fixed)"
+msgstr "[CC] Claude Opus  (фіксовано)"
+
+#: bterminal/ui/panels/consult.py:210
+msgid "Rounds:"
+msgstr "Раунди:"
+
+#: bterminal/ui/panels/consult.py:216
+msgid "Single pass"
+msgstr "Один прохід"
+
+#: bterminal/ui/panels/consult.py:241
+msgid "Override path or pick from dropdown"
+msgstr "Введіть шлях або виберіть зі списку"
+
+#: bterminal/ui/panels/consult.py:244
+msgid "Browse"
+msgstr "Огляд"
+
+#: bterminal/ui/panels/consult.py:255
+msgid "Problem:"
+msgstr "Задача:"
+
+#: bterminal/ui/panels/consult.py:279
+msgid "Save tribunal settings for selected project"
+msgstr "Зберегти налаштування трибуналу для вибраного проєкту"
+
+#: bterminal/ui/panels/consult.py:283
+msgid "Run Debate"
+msgstr "Почати дебати"
+
+#: bterminal/ui/panels/consult.py:314
+msgid "Default:"
+msgstr "Типово:"
+
+#: bterminal/ui/panels/consult.py:388
+msgid "Add Model"
+msgstr "Додати модель"
+
+#: bterminal/ui/panels/consult.py:401
+msgid "Model ID (e.g. google/gemini-2.5-pro):"
+msgstr "ID моделі (наприклад, google/gemini-2.5-pro):"
+
+#: bterminal/ui/panels/consult.py:408
+msgid "Display Name:"
+msgstr "Назва для показу:"
+
+#: bterminal/ui/panels/consult.py:412
+msgid "Model Name"
+msgstr "Назва моделі"
+
+#: bterminal/ui/panels/consult.py:442
+msgid "(none)"
+msgstr "(немає)"
+
+#: bterminal/ui/panels/consult.py:481
+msgid "Select a project directory first."
+msgstr "Спочатку виберіть каталог проєкту."
+
+#: bterminal/ui/panels/consult.py:534
+msgid "Enter a problem statement first."
+msgstr "Спочатку введіть формулювання задачі."
+
+#: bterminal/ui/panels/consult.py:554
+msgid "Select a model for Advocate and Critic."
+msgstr "Виберіть модель для Адвоката й Критика."
+
+#: bterminal/ui/panels/consult.py:56
+msgid "API Key:"
+msgstr "Ключ API:"
+
+#: bterminal/ui/panels/consult.py:569
+msgid "Set an API key first (needed for OpenRouter models)."
+msgstr "Спочатку задайте ключ API (потрібен для моделей OpenRouter)."
+
+#: bterminal/ui/panels/consult.py:613
+msgid "Tribunal"
+msgstr "Трибунал"
+
+#: bterminal/ui/panels/consult.py:641
+msgid "Set an API key first."
+msgstr "Спочатку задайте ключ API."
+
+#: bterminal/ui/panels/consult.py:648
+msgid "Fetching..."
+msgstr "Завантаження..."
+
+#: bterminal/ui/dialogs/options.py:514
+msgid "Show"
+msgstr "Показати"
+
+#: bterminal/ui/panels/consult.py:669
+msgid "Fetch Models from OpenRouter"
+msgstr "Завантажити моделі з OpenRouter"
+
+#: bterminal/ui/panels/consult.py:676
+#, python-brace-format
+msgid "Fetch failed: {error}"
+msgstr "Помилка завантаження: {error}"
+
+#: bterminal/ui/panels/consult.py:684
+msgid "Select Models from OpenRouter"
+msgstr "Вибір моделей з OpenRouter"
+
+#: bterminal/ui/panels/consult.py:691
+msgid "Add Selected"
+msgstr "Додати вибрані"
+
+#: bterminal/ui/panels/consult.py:699
+msgid "Filter models..."
+msgstr "Фільтр моделей..."
+
+#: bterminal/ui/panels/consult.py:709
+#, python-brace-format
+msgid "Models available: {n}. Check the ones to add."
+msgstr "Доступно моделей: {n}. Позначте ті, які слід додати."
+
+#: bterminal/ui/panels/consult.py:729
+#, python-brace-format
+msgid "{input} / {output} per 1M tokens"
+msgstr "{input} / {output} за 1M токенів"
+
+#: bterminal/ui/panels/consult.py:765
+msgid "Model"
+msgstr "Модель"
+
+#: bterminal/ui/panels/consult.py:777
+msgid "Price"
+msgstr "Ціна"
+
+#: bterminal/ui/panels/ctx_manager.py:127
+msgid "Add ▾"
+msgstr "Додати ▾"
+
+#: bterminal/ui/panels/ctx_manager.py:133
+msgid "New Entry"
+msgstr "Новий запис"
+
+#: bterminal/ui/panels/ctx_manager.py:136
+msgid "Add Image"
+msgstr "Додати зображення"
+
+#: bterminal/ui/panels/ctx_manager.py:157
+msgid "More actions"
+msgstr "Інші дії"
+
+#: bterminal/ui/panels/ctx_manager.py:159
+msgid "Export…"
+msgstr "Експорт…"
+
+#: bterminal/ui/panels/ctx_manager.py:162
+msgid "Import…"
+msgstr "Імпорт…"
+
+#: bterminal/ui/panels/ctx_manager.py:328
+msgid "<b>🔗 Shared</b>"
+msgstr "<b>🔗 Спільні</b>"
+
+#: bterminal/ui/panels/ctx_manager.py:330
+msgid "Shared context entries available to all projects."
+msgstr "Спільні записи контексту, доступні всім проєктам."
+
+#: bterminal/ui/panels/ctx_manager.py:350
+#, python-brace-format
+msgid "Dir: {path}"
+msgstr "Каталог: {path}"
+
+#: bterminal/ui/panels/ctx_manager.py:355
+#, python-brace-format
+msgid "Entries: {n}"
+msgstr "Записів: {n}"
+
+#: bterminal/ui/panels/ctx_manager.py:361
+#, python-brace-format
+msgid "Images: {n}"
+msgstr "Зображень: {n}"
+
+#: bterminal/ui/panels/ctx_manager.py:371
+#, python-brace-format
+msgid "Last summary ({date})"
+msgstr "Останній підсумок ({date})"
+
+#: bterminal/ui/panels/ctx_manager.py:381
+msgid "Introductory prompt"
+msgstr "Вступний промпт"
+
+#: bterminal/ui/panels/ctx_manager.py:415
+msgid "Image file not found."
+msgstr "Файл зображення не знайдено."
+
+#: bterminal/ui/panels/ctx_manager.py:431
+msgid "Failed to load image."
+msgstr "Не вдалося завантажити зображення."
+
+#: bterminal/ui/panels/ctx_manager.py:452
+msgid "Add Entry"
+msgstr "Додати запис"
+
+#: bterminal/ui/panels/ctx_manager.py:460
+msgid "Paste Image from Clipboard"
+msgstr "Вставити зображення з буфера обміну"
+
+#: bterminal/ui/panels/ctx_manager.py:469
+msgid "Edit Project"
+msgstr "Редагувати проєкт"
+
+#: bterminal/ui/panels/ctx_manager.py:475
+msgid "Delete Project"
+msgstr "Видалити проєкт"
+
+#: bterminal/ui/panels/ctx_manager.py:479
+msgid "Delete Image"
+msgstr "Видалити зображення"
+
+#: bterminal/ui/panels/ctx_manager.py:485
+msgid "Edit Entry"
+msgstr "Редагувати запис"
+
+#: bterminal/ui/panels/ctx_manager.py:489
+msgid "Delete Entry"
+msgstr "Видалити запис"
+
+#: bterminal/ui/panels/ctx_manager.py:513
+#, python-brace-format
+msgid "Add entry to {project}"
+msgstr "Додати запис до {project}"
+
+#: bterminal/ui/panels/ctx_manager.py:575
+#, python-brace-format
+msgid "Edit: {key}"
+msgstr "Редагування: {key}"
+
+#: bterminal/ui/panels/ctx_manager.py:601
+#, python-brace-format
+msgid "Edit shared: {key}"
+msgstr "Редагування спільного запису: {key}"
+
+#: bterminal/ui/panels/ctx_manager.py:635
+#, python-brace-format
+msgid "Delete entry \"{key}\" from {project}?"
+msgstr "Видалити запис \"{key}\" з {project}?"
+
+#: bterminal/ui/panels/ctx_manager.py:657
+#, python-brace-format
+msgid "Delete project \"{project}\" and all its entries?"
+msgstr "Видалити проєкт \"{project}\" і всі його записи?"
+
+#: bterminal/ui/panels/ctx_manager.py:673
+#, python-brace-format
+msgid "Add image to {project}"
+msgstr "Додати зображення до {project}"
+
+#: bterminal/ui/panels/ctx_manager.py:716
+#, python-brace-format
+msgid "Delete image from {project}?"
+msgstr "Видалити зображення з {project}?"
+
+#: bterminal/ui/panels/ctx_manager.py:758
+msgid "Save export file"
+msgstr "Зберегти файл експорту"
+
+#: bterminal/ui/panels/ctx_manager.py:783
+#, python-brace-format
+msgid "Failed to save: {error}"
+msgstr "Не вдалося зберегти: {error}"
+
+#: bterminal/ui/panels/files.py:122
+msgid "Refresh file tree"
+msgstr "Оновити дерево файлів"
+
+#: bterminal/ui/panels/files.py:184
+msgid "— Active tab —"
+msgstr "— Активна вкладка —"
+
+#: bterminal/ui/panels/files.py:204
+msgid "(tab)"
+msgstr "(вкладка)"
+
+#: bterminal/ui/panels/files.py:317
+msgid "meld not found.\nInstall it: sudo apt install meld"
+msgstr "meld не знайдено.\nВстановіть: sudo apt install meld"
+
+#: bterminal/ui/panels/files.py:322
+#, python-brace-format
+msgid "Failed to open meld:\n{error}"
+msgstr "Не вдалося відкрити meld:\n{error}"
+
+#: bterminal/ui/panels/files.py:362
+msgid "Diff with commit"
+msgstr "Порівняти з комітом"
+
+#: bterminal/ui/panels/files.py:365
+msgid "Open Meld"
+msgstr "Відкрити Meld"
+
+#: bterminal/ui/panels/files.py:372
+#, python-brace-format
+msgid "File: {path}"
+msgstr "Файл: {path}"
+
+#: bterminal/ui/panels/files.py:378
+msgid "Compare with:"
+msgstr "Порівняти з:"
+
+#: bterminal/ui/panels/files.py:384
+msgid "HEAD (last commit)"
+msgstr "HEAD (останній коміт)"
+
+#: bterminal/ui/panels/files.py:398
+msgid "Or enter commit hash / branch:"
+msgstr "Або введіть хеш коміту / гілку:"
+
+#: bterminal/ui/panels/files.py:403
+msgid "e.g. a1b2c3d  or  main  or  HEAD~5"
+msgstr "наприклад, a1b2c3d  або  main  або  HEAD~5"
+
+#: bterminal/ui/panels/files.py:412
+msgid "(not a git repository)"
+msgstr "(не репозиторій git)"
+
+#: bterminal/ui/panels/files.py:431
+msgid "File is not in a git repository."
+msgstr "Файл не перебуває в репозиторії git."
+
+#: bterminal/ui/panels/files.py:441
+#, python-brace-format
+msgid "git show failed:\n{error}"
+msgstr "git show завершився з помилкою:\n{error}"
+
+#: bterminal/ui/panels/files.py:444
+#, python-brace-format
+msgid "git show error:\n{error}"
+msgstr "Помилка git show:\n{error}"
+
+#: bterminal/ui/panels/files.py:492
+msgid "Open in Meld"
+msgstr "Відкрити в Meld"
+
+#: bterminal/ui/panels/files.py:494
+msgid "Diff with commit…"
+msgstr "Порівняти з комітом…"
+
+#: bterminal/ui/panels/files.py:497
+msgid "Open With ▸"
+msgstr "Відкрити за допомогою ▸"
+
+#: bterminal/ui/panels/files.py:502
+msgid "Copy Path"
+msgstr "Копіювати шлях"
+
+#: bterminal/ui/panels/files.py:503
+msgid "Copy Relative Path"
+msgstr "Копіювати відносний шлях"
+
+#: bterminal/ui/panels/files.py:504
+msgid "Copy Name"
+msgstr "Копіювати назву"
+
+#: bterminal/ui/panels/files.py:507
+msgid "Paste Path to Terminal"
+msgstr "Вставити шлях у термінал"
+
+#: bterminal/ui/panels/files.py:516
+msgid "Default App"
+msgstr "Типова програма"
+
+#: bterminal/ui/panels/files.py:525
+msgid "File Manager"
+msgstr "Файловий менеджер"
+
+#: bterminal/ui/panels/files.py:533
+msgid "Custom…"
+msgstr "Інше…"
+
+#: bterminal/ui/panels/files.py:544
+#, python-brace-format
+msgid "Command not found: {command}"
+msgstr "Команду не знайдено: {command}"
+
+#: bterminal/ui/panels/files.py:548
+msgid "Open With"
+msgstr "Відкрити за допомогою"
+
+#: bterminal/ui/panels/files.py:556
+#, python-brace-format
+msgid "Command to open:\n{name}"
+msgstr "Команда для відкриття:\n{name}"
+
+#: bterminal/ui/panels/files.py:561
+msgid "e.g. code, gedit, idea, vim"
+msgstr "наприклад, code, gedit, idea, vim"
+
+#: bterminal/ui/panels/git.py:109
+msgid "Branch"
+msgstr "Гілка"
+
+#: bterminal/ui/panels/git.py:143
+msgid "Changes"
+msgstr "Зміни"
+
+#: bterminal/ui/panels/git.py:150
+msgid "Stash"
+msgstr "Stash"
+
+#: bterminal/ui/panels/git.py:159
+msgid "Set up Git LFS"
+msgstr "Налаштувати Git LFS"
+
+#: bterminal/ui/panels/git.py:165
+msgid "LFS / Binary"
+msgstr "LFS / Двійкові"
+
+#: bterminal/ui/panels/git.py:172
+msgid "Activity"
+msgstr "Активність"
+
+#: bterminal/ui/panels/git.py:187
+msgid "Log"
+msgstr "Журнал"
+
+#: bterminal/ui/panels/git.py:259
+#, python-brace-format
+msgid "Not a git repo:\n{path}"
+msgstr "Не репозиторій git:\n{path}"
+
+#: bterminal/ui/panels/git.py:262
+msgid "No project selected.\nOpen a Claude Code session\nwith project dir."
+msgstr "Проєкт не вибрано.\nВідкрийте сесію Claude Code\nз каталогом проєкту."
+
+#: bterminal/ui/panels/git.py:302
+#, python-brace-format
+msgid "up to date with {upstream}"
+msgstr "актуально щодо {upstream}"
+
+#: bterminal/ui/panels/git.py:402
+msgid "(no commits)"
+msgstr "(немає комітів)"
+
+#: bterminal/ui/panels/git.py:456
+#, python-brace-format
+msgid "LFS tracking: {patterns}"
+msgstr "Відстежується LFS: {patterns}"
+
+#: bterminal/ui/panels/git.py:483
+#, python-brace-format
+msgid "Binary files tracked: {n}"
+msgstr "Відстежуваних двійкових файлів: {n}"
+
+#: bterminal/ui/panels/git.py:488
+#, python-brace-format
+msgid "+{n} more"
+msgstr "ще +{n}"
+
+#: bterminal/ui/panels/git.py:491
+msgid "Git LFS: not installed"
+msgstr "Git LFS: не встановлено"
+
+#: bterminal/ui/panels/git.py:494
+msgid "Git LFS: not configured (recommended)"
+msgstr "Git LFS: не налаштовано (рекомендовано)"
+
+#: bterminal/ui/panels/git.py:497
+msgid "Git LFS: active"
+msgstr "Git LFS: активний"
+
+#: bterminal/ui/panels/git.py:500
+msgid "Git LFS: not needed"
+msgstr "Git LFS: не потрібен"
+
+#: bterminal/ui/panels/git.py:503
+msgid "No binary issues"
+msgstr "Проблем із двійковими файлами немає"
+
+#: bterminal/ui/panels/git.py:513
+#, python-brace-format
+msgid "Commits in the last 7 days: {n}"
+msgstr "Комітів за останні 7 днів: {n}"
+
+#: bterminal/ui/panels/git.py:515
+#, python-brace-format
+msgid "Commits in the last 30 days: {n}"
+msgstr "Комітів за останні 30 днів: {n}"
+
+#: bterminal/ui/panels/git.py:517
+#, python-brace-format
+msgid "Commits in total: {n}"
+msgstr "Усього комітів: {n}"
+
+#: bterminal/ui/panels/git.py:523
+msgid "Authors (30 days):"
+msgstr "Автори (30 днів):"
+
+#: bterminal/ui/panels/git.py:532
+#, python-brace-format
+msgid "Tags (total: {n}):"
+msgstr "Теги (усього: {n}):"
+
+#: bterminal/ui/panels/git.py:536
+msgid "No activity data"
+msgstr "Немає даних про активність"
+
+#: bterminal/ui/panels/git.py:603
+msgid "Initialize git repository?"
+msgstr "Ініціалізувати репозиторій git?"
+
+#: bterminal/ui/panels/git.py:605
+#, python-brace-format
+msgid "This will run 'git init' in:\n{path}"
+msgstr "Буде виконано 'git init' у:\n{path}"
+
+#: bterminal/ui/panels/git.py:61
+msgid "Hide Git panel (Ctrl+G)"
+msgstr "Сховати панель Git (Ctrl+G)"
+
+#: bterminal/ui/panels/git.py:71
+msgid "Refresh (F5)"
+msgstr "Оновити (F5)"
+
+#: bterminal/ui/panels/memory.py:106
+msgid "prompts"
+msgstr "промптів"
+
+#: bterminal/ui/panels/memory.py:110
+msgid "Refresh CTX every:"
+msgstr "Оновлювати CTX кожні:"
+
+#: bterminal/ui/panels/memory.py:134
+msgid "Rules"
+msgstr "Правила"
+
+#: bterminal/ui/panels/memory.py:159
+msgid "Rule"
+msgstr "Правило"
+
+#: bterminal/ui/panels/memory.py:173
+msgid "New rule…"
+msgstr "Нове правило…"
+
+#: bterminal/ui/panels/memory.py:191
+msgid "Session Logs"
+msgstr "Журнали сесій"
+
+#: bterminal/ui/panels/memory.py:214
+msgid "Collect & View"
+msgstr "Зібрати й показати"
+
+#: bterminal/ui/panels/memory.py:218
+msgid "↑ double-click to view"
+msgstr "↑ двічі клацніть для перегляду"
+
+#: bterminal/ui/panels/memory.py:227
+msgid "Change History"
+msgstr "Історія змін"
+
+#: bterminal/ui/panels/memory.py:261
+msgid "Auto-configure Wizard"
+msgstr "Майстер автоналаштування"
+
+#: bterminal/ui/panels/memory.py:269
+msgid "Analyzes project context and proposes rules automatically."
+msgstr "Аналізує контекст проєкту й автоматично пропонує правила."
+
+#: bterminal/ui/panels/memory.py:275
+msgid "▶ Run Memory Wizard"
+msgstr "▶ Запустити майстер пам'яті"
+
+#: bterminal/ui/panels/memory.py:474
+msgid "✓ Saved"
+msgstr "✓ Збережено"
+
+#: bterminal/ui/panels/memory.py:534
+#, python-brace-format
+msgid "Session log: {name}"
+msgstr "Журнал сесії: {name}"
+
+#: bterminal/ui/panels/memory.py:572
+msgid "Collect log"
+msgstr "Зібрати журнал"
+
+#: bterminal/ui/panels/memory.py:573
+msgid "Switch to an active Claude Code tab first."
+msgstr "Спочатку перейдіть на активну вкладку Claude Code."
+
+#: bterminal/ui/panels/memory.py:579
+msgid "Collecting…"
+msgstr "Збирання…"
+
+#: bterminal/ui/panels/memory.py:617
+#, python-brace-format
+msgid "Logs: {n}"
+msgstr "Журналів: {n}"
+
+#: bterminal/ui/panels/memory.py:623
+msgid "✗ no logs found"
+msgstr "✗ журнали не знайдено"
+
+#: bterminal/ui/panels/memory.py:648
+msgid "(no history yet)"
+msgstr "(історії поки немає)"
+
+#: bterminal/ui/panels/memory.py:650
+#, python-brace-format
+msgid "Error: {error}"
+msgstr "Помилка: {error}"
+
+#: bterminal/ui/panels/memory.py:656
+msgid "Select a project first."
+msgstr "Спочатку виберіть проєкт."
+
+#: bterminal/ui/panels/memory.py:67
+msgid "Project:"
+msgstr "Проєкт:"
+
+#: bterminal/ui/panels/memory.py:75
+msgid "Refresh project list"
+msgstr "Оновити список проєктів"
+
+#: bterminal/ui/panels/memory.py:91
+msgid "Injection Config"
+msgstr "Налаштування впровадження"
+
+#: bterminal/ui/panels/memory.py:99
+msgid "Inject rules every:"
+msgstr "Впроваджувати правила кожні:"
+
+#: bterminal/ui/panels/plugin_manager.py:109
+msgid "Select a plugin to see details"
+msgstr "Виберіть плагін, щоб побачити подробиці"
+
+#: bterminal/ui/panels/plugin_manager.py:125
+msgid "Add File"
+msgstr "Додати файл"
+
+#: bterminal/ui/panels/plugin_manager.py:130
+msgid "Add Folder"
+msgstr "Додати теку"
+
+#: bterminal/ui/panels/plugin_manager.py:214
+#, python-brace-format
+msgid "<small>Scope: <b>{name}</b> (per project)</small>"
+msgstr "<small>Область: <b>{name}</b> (для проєкту)</small>"
+
+#: bterminal/ui/panels/plugin_manager.py:217
+msgid "<small>Scope: <b>global</b></small>"
+msgstr "<small>Область: <b>глобальна</b></small>"
+
+#: bterminal/ui/panels/plugin_manager.py:284
+#, python-brace-format
+msgid "Version: {value}"
+msgstr "Версія: {value}"
+
+#: bterminal/ui/panels/plugin_manager.py:286
+#, python-brace-format
+msgid "Author: {value}"
+msgstr "Автор: {value}"
+
+#: bterminal/ui/panels/plugin_manager.py:287
+#, python-brace-format
+msgid "Status: {value}"
+msgstr "Стан: {value}"
+
+#: bterminal/ui/panels/plugin_manager.py:288
+#, python-brace-format
+msgid "Module: {value}"
+msgstr "Модуль: {value}"
+
+#: bterminal/ui/panels/plugin_manager.py:357
+#, python-brace-format
+msgid "Plugin \"{name}\" toggle failed:\n{error}"
+msgstr "Не вдалося перемкнути плагін \"{name}\":\n{error}"
+
+#: bterminal/ui/panels/plugin_manager.py:367
+msgid "Add Plugin File"
+msgstr "Додати файл плагіна"
+
+#: bterminal/ui/panels/plugin_manager.py:384
+msgid "Add Plugin Folder"
+msgstr "Додати теку плагіна"
+
+#: bterminal/ui/panels/plugin_manager.py:409
+#, python-brace-format
+msgid "Failed to add plugin: {error}"
+msgstr "Не вдалося додати плагін: {error}"
+
+#: bterminal/ui/panels/plugin_manager.py:425
+#, python-brace-format
+msgid "Remove plugin \"{name}\"?\nThis will delete the plugin files."
+msgstr "Вилучити плагін \"{name}\"?\nФайли плагіна буде видалено."
+
+#: bterminal/ui/panels/plugin_manager.py:69
+msgid "Name"
+msgstr "Назва"
+
+#: bterminal/ui/panels/plugin_manager.py:75
+msgid "Ver"
+msgstr "Верс."
+
+#: bterminal/ui/panels/plugin_manager.py:83
+msgid "Author"
+msgstr "Автор"
+
+#: bterminal/ui/panels/skills.py:118
+msgid "Move ↕"
+msgstr "Перемістити ↕"
+
+#: bterminal/ui/panels/skills.py:120
+msgid "Move between global and project"
+msgstr "Перемістити між глобальними та проєктними"
+
+#: bterminal/ui/panels/skills.py:131
+msgid "+ New skill"
+msgstr "+ Нова навичка"
+
+#: bterminal/ui/panels/skills.py:138
+msgid "Refresh list"
+msgstr "Оновити список"
+
+#: bterminal/ui/panels/skills.py:216
+#, python-brace-format
+msgid "global: {path}"
+msgstr "глобальні: {path}"
+
+#: bterminal/ui/panels/skills.py:217
+#, python-brace-format
+msgid "project: {path}"
+msgstr "проєкт: {path}"
+
+#: bterminal/ui/panels/skills.py:240
+#, python-brace-format
+msgid "Error reading file: {error}"
+msgstr "Помилка читання файлу: {error}"
+
+#: bterminal/ui/panels/skills.py:275
+msgid "No active Claude Code tab with a project directory."
+msgstr "Немає активної вкладки Claude Code з каталогом проєкту."
+
+#: bterminal/ui/panels/skills.py:277
+msgid "project"
+msgstr "проєкт"
+
+#: bterminal/ui/panels/skills.py:280
+msgid "global"
+msgstr "глобальні"
+
+#: bterminal/ui/panels/skills.py:286
+msgid "Move skill"
+msgstr "Перемістити навичку"
+
+#: bterminal/ui/panels/skills.py:287
+#, python-brace-format
+msgid "/{name} already exists in {location}."
+msgstr "/{name} вже існує (розташування: {location})."
+
+#: bterminal/ui/panels/skills.py:295
+#, python-brace-format
+msgid "Move failed: {error}"
+msgstr "Не вдалося перемістити: {error}"
+
+#: bterminal/ui/panels/skills.py:310
+#, python-brace-format
+msgid "Delete /{name}?"
+msgstr "Видалити /{name}?"
+
+#: bterminal/ui/panels/skills.py:321
+#, python-brace-format
+msgid "Delete failed: {error}"
+msgstr "Не вдалося видалити: {error}"
+
+#: bterminal/ui/panels/skills.py:329
+msgid "New skill"
+msgstr "Нова навичка"
+
+#: bterminal/ui/panels/skills.py:354
+msgid "Location:"
+msgstr "Розташування:"
+
+#: bterminal/ui/panels/skills.py:355
+msgid "Global"
+msgstr "Глобальний"
+
+#: bterminal/ui/panels/skills.py:356
+msgid "Project"
+msgstr "Проєкт"
+
+#: bterminal/ui/panels/skills.py:86
+msgid "Scope"
+msgstr "Область"
+
+#: bterminal/ui/panels/skills.py:92
+msgid "Skill"
+msgstr "Навичка"
+
+#: bterminal/ui/panels/tasks.py:129
+msgid "Task"
+msgstr "Завдання"
+
+#: bterminal/ui/panels/tasks.py:142
+msgid "↑  Move up"
+msgstr "↑  Вгору"
+
+#: bterminal/ui/panels/tasks.py:144
+msgid "Move selected task up"
+msgstr "Перемістити вибране завдання вгору"
+
+#: bterminal/ui/panels/tasks.py:148
+msgid "↓  Move down"
+msgstr "↓  Вниз"
+
+#: bterminal/ui/panels/tasks.py:150
+msgid "Move selected task down"
+msgstr "Перемістити вибране завдання вниз"
+
+#: bterminal/ui/panels/tasks.py:168
+msgid "▶ Start"
+msgstr "▶ Запуск"
+
+#: bterminal/ui/panels/tasks.py:173
+msgid "■ Stop"
+msgstr "■ Стоп"
+
+#: bterminal/ui/panels/tasks.py:205
+msgid "Clear done tasks"
+msgstr "Очистити виконані завдання"
+
+#: bterminal/ui/panels/tasks.py:209
+msgid "Reset all to open"
+msgstr "Скинути всі до відкритих"
+
+#: bterminal/ui/panels/tasks.py:283
+msgid "Auto-trigger: ON"
+msgstr "Автозапуск: УВІМК"
+
+#: bterminal/ui/panels/tasks.py:288
+msgid "Auto-trigger: OFF"
+msgstr "Автозапуск: ВИМК"
+
+#: bterminal/ui/panels/tasks.py:597
+msgid "Add Task"
+msgstr "Додати завдання"
+
+#: bterminal/ui/panels/tasks.py:610
+msgid "Task ID (optional):"
+msgstr "ID завдання (необов'язково):"
+
+#: bterminal/ui/panels/tasks.py:614
+msgid "auto"
+msgstr "автоматично"
+
+#: bterminal/ui/panels/tasks.py:678
+msgid "Edit Task"
+msgstr "Редагувати завдання"
+
+#: bterminal/ui/panels/tasks.py:689
+#, python-brace-format
+msgid "Edit task {task_id}:"
+msgstr "Редагувати завдання {task_id}:"
+
+#: bterminal/ui/sidebar.py:1056
+#, python-brace-format
+msgid "Command '{command}' not found."
+msgstr "Команду '{command}' не знайдено."
+
+#: bterminal/ui/sidebar.py:1062
+msgid "Open with custom command"
+msgstr "Відкрити власною командою"
+
+#: bterminal/ui/sidebar.py:1073
+#, python-brace-format
+msgid "Command to run in:\n{path}"
+msgstr "Команда для запуску в:\n{path}"
+
+#: bterminal/ui/sidebar.py:1078
+msgid "e.g. idea, nautilus, kitty"
+msgstr "наприклад, idea, nautilus, kitty"
+
+#: bterminal/ui/sidebar.py:1156
+msgid "New session in Docker…"
+msgstr "Нова сесія в Docker…"
+
+#: bterminal/ui/sidebar.py:1158
+msgid "Opens the new session dialog with container mode selected."
+msgstr "Відкриває діалог нової сесії з вибраним режимом контейнера."
+
+#: bterminal/ui/sidebar.py:1162
+msgid "Last session in Docker"
+msgstr "Остання сесія в Docker"
+
+#: bterminal/ui/sidebar.py:1166
+msgid "No session has been opened in this BTerminal yet."
+msgstr "У цьому BTerminal ще не відкривалася жодна сесія."
+
+#: bterminal/ui/sidebar.py:1171
+#, python-brace-format
+msgid "{name} in a container — one-off."
+msgstr "{name} у контейнері — одноразово."
+
+#: bterminal/ui/sidebar.py:1218
+#, python-brace-format
+msgid "Delete AI session \"{name}\"?"
+msgstr "Видалити сесію ШІ \"{name}\"?"
+
+#: bterminal/ui/sidebar.py:1232
+#, python-brace-format
+msgid "Also delete ctx project \"{name}\"?"
+msgstr "Видалити також проєкт ctx \"{name}\"?"
+
+#: bterminal/ui/sidebar.py:1235
+msgid "This will remove all context entries for this project from the ctx database."
+msgstr "Усі записи контексту цього проєкту буде видалено з бази ctx."
+
+#: bterminal/ui/sidebar.py:242
+msgid "SSH Session"
+msgstr "Сесія SSH"
+
+#: bterminal/ui/sidebar.py:245
+msgid "Local Terminal"
+msgstr "Локальний термінал"
+
+#: bterminal/ui/sidebar.py:250
+msgid "AI Session"
+msgstr "Сесія ШІ"
+
+#: bterminal/ui/sidebar.py:309
+#, python-brace-format
+msgid "Macro: {name}"
+msgstr "Макрос: {name}"
+
+#: bterminal/ui/sidebar.py:535
+msgid "New folder…"
+msgstr "Нова тека…"
+
+#: bterminal/ui/sidebar.py:542
+msgid "Remove from folder"
+msgstr "Вилучити з теки"
+
+#: bterminal/ui/sidebar.py:571
+msgid "Run"
+msgstr "Запустити"
+
+#: bterminal/ui/sidebar.py:593
+msgid "Rename folder…"
+msgstr "Перейменувати теку…"
+
+#: bterminal/ui/sidebar.py:599
+msgid "Ungroup all"
+msgstr "Розгрупувати все"
+
+#: bterminal/ui/sidebar.py:625
+msgid "Resume last session"
+msgstr "Відновити останню сесію"
+
+#: bterminal/ui/sidebar.py:649
+msgid "Run natively"
+msgstr "Запустити нативно"
+
+#: bterminal/ui/sidebar.py:651
+msgid "Run this session outside the container just this once — session settings stay unchanged."
+msgstr "Запустити цю сесію поза контейнером лише цього разу — налаштування сесії не зміняться."
+
+#: bterminal/ui/sidebar.py:666
+msgid "Run as ▸"
+msgstr "Запустити як ▸"
+
+#: bterminal/ui/sidebar.py:691
+msgid "Edit ctx…"
+msgstr "Редагувати ctx…"
+
+#: bterminal/ui/sidebar.py:698
+msgid "Open with ▸"
+msgstr "Відкрити за допомогою ▸"
+
+#: bterminal/ui/sidebar.py:705
+msgid "Move to folder ▸"
+msgstr "Перемістити в теку ▸"
+
+#: bterminal/ui/sidebar.py:735
+msgid "Add Macro..."
+msgstr "Додати макрос..."
+
+#: bterminal/ui/sidebar.py:851
+#, python-brace-format
+msgid "Delete session \"{name}\"?"
+msgstr "Видалити сесію \"{name}\"?"
+
+#: bterminal/ui/sidebar.py:87
+msgid "Run this session in a container just this once — session settings stay unchanged."
+msgstr "Запустити цю сесію в контейнері лише цього разу — налаштування сесії не зміняться."
+
+#: bterminal/ui/sidebar.py:871
+msgid "New folder"
+msgstr "Нова тека"
+
+#: bterminal/ui/sidebar.py:884
+msgid "Folder name:"
+msgstr "Назва теки:"
+
+#: bterminal/ui/sidebar.py:899
+msgid "Rename folder"
+msgstr "Перейменувати теку"
+
+#: bterminal/ui/sidebar.py:912
+msgid "New name:"
+msgstr "Нова назва:"
+
+#: bterminal/ui/sidebar.py:997
+#, python-brace-format
+msgid "Delete macro \"{name}\"?"
+msgstr "Видалити макрос \"{name}\"?"
+
+#: bterminal/ui/stats/widget.py:123
+msgid "Session duration"
+msgstr "Тривалість сесії"
+
+#: bterminal/ui/stats/widget.py:125
+msgid "Prompts sent"
+msgstr "Надіслано промптів"
+
+#: bterminal/ui/stats/widget.py:127
+msgid "Responses received"
+msgstr "Отримано відповідей"
+
+#: bterminal/ui/stats/widget.py:133
+msgid "Cache hit rate — % of input tokens served from cache"
+msgstr "Влучання в кеш — % вхідних токенів із кешу"
+
+#: bterminal/ui/stats/widget.py:137
+msgid "Tokens per hour (throughput)"
+msgstr "Токенів за годину (пропускна здатність)"
+
+#: bterminal/ui/stats/widget.py:139
+msgid "Model used"
+msgstr "Використана модель"
+
+#: bterminal/ui/stats/widget.py:141
+msgid "Plan usage: current session (5h window)"
+msgstr "Використання плану: поточна сесія (вікно 5 год)"
+
+#: bterminal/ui/stats/widget.py:143
+msgid "Plan usage: weekly (7d window)"
+msgstr "Використання плану: тижневе (вікно 7 днів)"
+
+#: bterminal/ui/stats/widget.py:257
+#, python-brace-format
+msgid "{window}: {pct}% used"
+msgstr "{window}: використано {pct}%"
+
+#: bterminal/ui/stats/widget.py:259
+#, python-brace-format
+msgid "resets in {time}"
+msgstr "скидання через {time}"
+
+#: bterminal/ui/terminal_tab.py:101
+#, python-brace-format
+msgid "Local terminal: {name}"
+msgstr "Локальний термінал: {name}"
+
+#: bterminal/ui/terminal_tab.py:108
+msgid "AI session"
+msgstr "Сесія ШІ"
+
+#: bterminal/ui/terminal_tab.py:1997
+msgid "Save Image to Project"
+msgstr "Зберегти зображення в проєкт"
+
+#: bterminal/ui/terminal_tab.py:2009
+msgid "Select project for image:"
+msgstr "Виберіть проєкт для зображення:"
+
+#: bterminal/ui/terminal_tab.py:2069
+msgid "Paste Image to Project"
+msgstr "Вставити зображення в проєкт"
+
+#: bterminal/ui/terminal_tab.py:2081
+msgid "Select project:"
+msgstr "Виберіть проєкт:"
+
+#: bterminal/ui/terminal_tab.py:816
+msgid "The container did not start"
+msgstr "Контейнер не запустився"
+
+#: bterminal/ui/terminal_tab.py:821
+msgid "The same session without a container, on this machine"
+msgstr "Та сама сесія без контейнера, на цій машині"
+
+#: bterminal/updater.py:294
+msgid "Cannot read LICENSE.md (neither remote nor local). Update aborted."
+msgstr "Не вдається прочитати LICENSE.md (ні віддалений, ні локальний). Оновлення перервано."
+
+#: bterminal/ctx/import_export.py:58
+msgid "Select All"
+msgstr "Вибрати все"
+
+#: bterminal/ui/dialogs/options.py:280
+msgid "Remote control (LAN)"
+msgstr "Віддалене керування (LAN)"
+
+#: bterminal/ui/dialogs/options.py:448
+msgid "Messenger font:"
+msgstr "Шрифт месенджера:"
+
+#: bterminal/ui/dialogs/options.py:456
+msgid "Font family and size of the conversation window; “Sans” = the system sans-serif font"
+msgstr "Шрифт і розмір тексту у вікні розмови; «Sans» = системний шрифт без зарубок"
+
+#: bterminal/ui/dialogs/options.py:487
+msgid "Allow controlling tabs from the local network"
+msgstr "Дозволити керування вкладками з локальної мережі"
+
+#: bterminal/ui/dialogs/options.py:492
+msgid "Listen address:"
+msgstr "Адреса прослуховування:"
+
+#: bterminal/ui/dialogs/options.py:499
+msgid "Port:"
+msgstr "Порт:"
+
+#: bterminal/ui/dialogs/options.py:506
+msgid "Password:"
+msgstr "Пароль:"
+
+#: bterminal/ui/dialogs/options.py:518
+msgid "Generate"
+msgstr "Згенерувати"
+
+#: bterminal/ui/dialogs/options.py:519
+msgid "New password; the old one stops working on all clients"
+msgstr "Новий пароль; старий перестане працювати на всіх клієнтах"
+
+#: bterminal/ui/dialogs/options.py:527
+msgid "The connection uses unencrypted HTTP, so only addresses from the local network are let in. Never expose this port to the internet — the password gives full control over the tabs. The change takes effect after restarting BTerminal. Client: tools/btctl."
+msgstr "З'єднання йде через HTTP без шифрування, тому допускаються лише адреси з локальної мережі. Ніколи не відкривайте цей порт в інтернет — пароль дає повний контроль над вкладками. Зміна набуде чинності після перезапуску BTerminal. Клієнт: tools/btctl."
+
+#: bterminal/ui/terminal_tab.py:1212
+msgid "Paste"
+msgstr "Вставити"
+
+#: bterminal/ui/terminal_tab.py:1237
+msgid "Paste Image"
+msgstr "Вставити зображення"
+
+#: bterminal/ui/terminal_tab.py:1308
+msgid "Could not copy — click the window and try again."
+msgstr "Не вдалося скопіювати — клацніть у вікні й спробуйте ще раз."
+
+#: bterminal/ui/terminal_tab.py:1316
+msgid "No login URL on screen."
+msgstr "На екрані немає адреси для входу."
+
+#: bterminal/ui/terminal_tab.py:1322
+msgid "Login URL copied."
+msgstr "Адресу для входу скопійовано."
+
+#: bterminal/ui/terminal_tab.py:1351
+msgid "Login URL on screen"
+msgstr "На екрані є адреса для входу"
+
+#: bterminal/ui/terminal_tab.py:1354
+msgid "Copy login URL"
+msgstr "Копіювати адресу для входу"
+
+#: bterminal/ui/terminal_tab.py:1355
+msgid "Copies the full URL, unwrapped"
+msgstr "Копіює повну адресу без перенесень рядків"
+
+#: bterminal/ui/panels/files.py
+msgid "Open"
+msgstr "Відкрити"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last 24 hours"
+msgstr "Останні 24 години"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last 7 days"
+msgstr "Останні 7 днів"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last 30 days"
+msgstr "Останні 30 днів"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last 90 days"
+msgstr "Останні 90 днів"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "All history"
+msgstr "Уся історія"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Main session"
+msgstr "Основна сесія"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Subagent (no type)"
+msgstr "Субагент (без типу)"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Codex history comes from its session logs. Claude reports only the current state, so BTerminal records a sample every 5 minutes while it is running — gaps mean BTerminal was closed."
+msgstr "Історія Codex береться з його журналів сесій. Claude повідомляє лише поточний стан, тому BTerminal зберігає вимір кожні 5 хвилин, поки він працює; прогалини означають, що BTerminal був закритий."
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "No limit data in this period"
+msgstr "Немає даних про ліміти за цей період"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "No usage in this period"
+msgstr "Немає використання за цей період"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "All agents"
+msgstr "Усі агенти"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Read new entries from the session logs"
+msgstr "Прочитати нові записи з журналів сесій"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Estimate at API list prices — the API-equivalent value of the usage, not your bill."
+msgstr "Оцінка за прайс-листом API — вартість використання в цінах API, а не ваш рахунок."
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "No plan limit data yet."
+msgstr "Даних про ліміти тарифу ще немає."
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Agent usage"
+msgstr "Використання агентів"
+
+#: bterminal/app.py
+msgid "Agent usage…"
+msgstr "Використання агентів…"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Tokens"
+msgstr "Токени"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "input + cache writes + output"
+msgstr "ввід + запис у кеш + вивід"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Cache reads"
+msgstr "Читання з кешу"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "cheap re-reads of the context"
+msgstr "дешеве повторне читання контексту"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Cost"
+msgstr "Вартість"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "at API prices"
+msgstr "за цінами API"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Tokens per hour"
+msgstr "Токенів на годину"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "per active hour"
+msgstr "на годину активності"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "main sessions"
+msgstr "основні сесії"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Responses"
+msgstr "Відповіді"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "model requests"
+msgstr "запити до моделі"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Premium requests"
+msgstr "Преміум-запити"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Charts need the python3-gi-cairo package."
+msgstr "Для графіків потрібен пакет python3-gi-cairo."
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Reading session logs…"
+msgstr "Читання журналів сесій…"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Computing…"
+msgstr "Обчислення…"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Bars: tokens per hour"
+msgstr "Стовпці: токени за годину"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Bars: tokens per day"
+msgstr "Стовпці: токени за день"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "5 h"
+msgstr "5 год"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "7 days"
+msgstr "7 днів"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Period:"
+msgstr "Період:"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Agent:"
+msgstr "Агент:"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Plan limits"
+msgstr "Ліміти тарифу"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Tokens over time"
+msgstr "Токени в часі"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "tok/h"
+msgstr "ток/год"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last activity"
+msgstr "Остання активність"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Projects"
+msgstr "Проєкти"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Agent"
+msgstr "Агент"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Input"
+msgstr "Ввід"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Output"
+msgstr "Вивід"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Cache writes"
+msgstr "Запис у кеш"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Models"
+msgstr "Моделі"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Agent type"
+msgstr "Тип агента"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Runs"
+msgstr "Запуски"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Share of tokens"
+msgstr "Частка токенів"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Subagents"
+msgstr "Субагенти"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Error: {message}"
+msgstr "Помилка: {message}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Active hours in the period: {n}"
+msgstr "Годин активності за період: {n}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Updated {time}"
+msgstr "Оновлено о {time}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Reading session logs: {done} of {total} files"
+msgstr "Читання журналів сесій: {done} з {total} файлів"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "{model} — price estimated from a similar model"
+msgstr "{model} — ціну оцінено за схожою моделлю"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Subagent runs are counted separately from the main sessions that started them."
+msgstr "Запуски субагентів рахуються окремо від основних сесій, які їх запустили."
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Main sessions (without subagents)"
+msgstr "Основні сесії (без субагентів)"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Claude history since {date}."
+msgstr "Історія Claude з {date}."
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Input: {n}"
+msgstr "Ввід: {n}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Cache writes: {n}"
+msgstr "Запис у кеш: {n}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Output: {n}"
+msgstr "Вивід: {n}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Costs are estimates at API list prices (price list of {date}, editable in Options → Model prices). On a subscription plan (Claude Pro/Max, ChatGPT) this is the API-equivalent value, not your bill. Copilot is billed in premium requests."
+msgstr "Вартість — оцінка за прайс-листом API (прайс-лист від {date}, можна змінити в Параметри → Ціни моделей). За передплати (Claude Pro/Max, ChatGPT) це вартість у цінах API, а не ваш рахунок. Copilot тарифікується преміум-запитами."
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "(resets in {time})"
+msgstr "(скидання через {time})"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Built-in prices for the selected model (a model you added yourself is removed)"
+msgstr "Вбудовані ціни для вибраної моделі (додану вами модель буде видалено)"
+
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Cache read"
+msgstr "Читання кешу"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Cache write (short)"
+msgstr "Запис у кеш (короткий)"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Cache write (long)"
+msgstr "Запис у кеш (довгий)"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Add model…"
+msgstr "Додати модель…"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Restore selected"
+msgstr "Відновити вибрану"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Restore all defaults"
+msgstr "Відновити всі типові значення"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Add model"
+msgstr "Додати модель"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Prices in USD per 1 million tokens, used to estimate costs in the tab bar and in Tools → Agent usage. Built-in price list of {date}; your changes are saved in {path} and bold rows differ from the built-in list. Short / long cache write: Claude 5 min / 1 h, OpenAI 30 min / 12 h."
+msgstr "Ціни в USD за 1 мільйон токенів; використовуються для оцінки вартості на панелі вкладки та в Інструменти → Використання агентів. Вбудований прайс-лист від {date}; ваші зміни зберігаються в {path}, жирні рядки відрізняються від вбудованого прайс-листа. Короткий / довгий запис у кеш: Claude 5 хв / 1 год, OpenAI 30 хв / 12 год."
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "{model} — added by you"
+msgstr "{model} — додано вами"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Model ID exactly as in the logs (e.g. gpt-6.3-sol):"
+msgstr "ID моделі точно як у журналах (наприклад, gpt-6.3-sol):"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Starting prices are copied from the closest known model."
+msgstr "Початкові ціни копіюються з найближчої відомої моделі."
+
+#: bterminal/ui/dialogs/options.py
+msgid "Model prices"
+msgstr "Ціни моделей"
+
+#: bterminal/ui/dialogs/options.py
+msgid "Could not save model prices: {error}"
+msgstr "Не вдалося зберегти ціни моделей: {error}"
+
+#: bterminal/ui/stats/codex.py
+msgid "Estimate at OpenAI API prices (price list of {date}). When Codex is signed in with ChatGPT, usage is covered by the plan — this is the API-equivalent value, not your bill."
+msgstr "Оцінка за цінами OpenAI API (прайс-лист від {date}). Якщо Codex увійшов через ChatGPT, використання покривається тарифом — це вартість у цінах API, а не ваш рахунок."
+
+#: bterminal/docker_runtime.py
+msgid "Container mode is currently available only for Claude Code (session: {provider})."
+msgstr "Режим контейнера поки доступний лише для Claude Code (сесія: {provider})."
+
+#: bterminal/docker_runtime.py
+msgid "The docker command was not found. Install Docker or keep the session native."
+msgstr "Команду docker не знайдено. Установіть Docker або залиште сесію нативною."
+
+#: bterminal/docker_runtime.py
+msgid "Docker is installed, but the daemon is not responding (check: docker info)."
+msgstr "Docker встановлено, але демон не відповідає (перевірте: docker info)."
+
+#: bterminal/docker_runtime.py
+msgid "Image {image} not found. Build it with docker/agent/build.sh or choose another image in the session settings."
+msgstr "Образ {image} не знайдено. Зберіть його командою docker/agent/build.sh або виберіть інший образ у налаштуваннях сесії."

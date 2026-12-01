@@ -21,7 +21,7 @@ edit, delete, run_as, mark_done}, pin observable behavior:
 Decision branches (parametrized cells):
   • saved=claude × {open,edit,delete,run_as} → 4 cells
   • saved=copilot × {open,edit,delete,run_as} → 4 cells
-  • saved=aider  × {open,edit,delete,run_as} → 4 cells
+  • saved=codex  × {open,edit,delete,run_as} → 4 cells
   • run_as cross product: 3 saved × 2 targets = 6 cells
   • mark_done × 3 providers → 3 negative pins
 
@@ -54,7 +54,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SIDEBAR = REPO_ROOT / "bterminal" / "ui" / "sidebar.py"
 DEBUG_REST = REPO_ROOT / "bterminal" / "debug_rest.py"
 APP_PY = REPO_ROOT / "bterminal" / "app.py"
-PROVIDERS = ["claude", "copilot", "aider"]
+PROVIDERS = ["claude", "copilot", "codex"]
 
 
 @pytest.fixture(autouse=True)
@@ -106,9 +106,8 @@ def test_sidebar_context_menu_has_required_action_labels():
     src = SIDEBAR.read_text()
     # Connect (= open). Sidebar uses "Connect" label for the
     # session-row equivalent, while AI-row uses spawn-tab logic.
-    assert 'label="Edit"' in src
-    assert 'label="Delete"' in src
-    assert 'label="Run as ▸"' in src
+    for label in ("Edit", "Delete", "Run as ▸"):
+        assert f'label=_("{label}")' in src or f'label="{label}"' in src
     assert "Edit ctx" in src  # Edit-context is the closest to mark_done
 
 
@@ -147,9 +146,9 @@ def test_mark_done_NOT_handled_in_rest_context_menu_route():
 
 
 @pytest.mark.parametrize("saved_provider, expected_others", [
-    ("claude",  {"copilot", "aider"}),
-    ("copilot", {"claude", "aider"}),
-    ("aider",   {"claude", "copilot"}),
+    ("claude",  {"copilot", "codex"}),
+    ("copilot", {"claude", "codex"}),
+    ("codex",   {"claude", "copilot"}),
 ])
 def test_build_run_as_menu_items_excludes_saved_provider(
         saved_provider, expected_others, reg):
@@ -169,7 +168,7 @@ def test_build_run_as_handles_unknown_saved_provider(reg):
     session = {"provider": "future-cli-2030", "name": "test"}
     items = build_run_as_menu_items(session, reg)
     names = {n for n, _label in items}
-    assert names == {"claude", "copilot", "aider"}
+    assert names == {"claude", "copilot", "codex"}
 
 
 def test_build_run_as_returns_label_strings(reg):
@@ -188,11 +187,11 @@ def test_build_run_as_returns_label_strings(reg):
 
 @pytest.mark.parametrize("saved, target", [
     ("claude",  "copilot"),
-    ("claude",  "aider"),
+    ("claude",  "codex"),
     ("copilot", "claude"),
-    ("copilot", "aider"),
-    ("aider",   "claude"),
-    ("aider",   "copilot"),
+    ("copilot", "codex"),
+    ("codex",   "claude"),
+    ("codex",   "copilot"),
 ])
 def test_run_as_cross_product_target_present_in_menu(
         saved, target, reg):
@@ -209,14 +208,14 @@ def test_run_as_cross_product_target_present_in_menu(
 @pytest.mark.parametrize("provider, expects_supported", [
     ("claude",  True),   # resume_flag=True
     ("copilot", True),   # resume_flag=True
-    ("aider",   True),   # resume_flag=True (--restore-chat-history)
+    ("codex",   True),   # resume_flag=True (codex resume)
 ])
 def test_session_supports_resume_per_provider(
         provider, expects_supported, reg):
     """Cell: session_supports_resume_menu reflects the
     capability flag. Resume is the gated-by-capability arm of
     the dispatch graph. All 3 bundled providers expose
-    resume_flag=True (Aider via --restore-chat-history)."""
+    resume_flag=True (Codex via `codex resume`)."""
     session = {"provider": provider}
     actual = session_supports_resume_menu(session, reg)
     assert actual is expects_supported
@@ -254,8 +253,8 @@ def test_edit_action_preserves_provider_field(
 
 @pytest.mark.parametrize("from_p, to_p", [
     ("claude", "copilot"),
-    ("copilot", "aider"),
-    ("aider", "claude"),
+    ("copilot", "codex"),
+    ("codex", "claude"),
 ])
 def test_edit_can_change_provider_explicitly(
         from_p, to_p, tmp_sessions):
@@ -298,7 +297,7 @@ def test_delete_action_removes_session_per_provider(
 def test_open_action_dispatches_via_provider_strict_match():
     """Pin: the REST 'open' equivalent (POST /api/tabs/ai/{p})
     enforces strict (name, provider) matching. Without strict
-    match, opening a saved Aider session via the Claude REST
+    match, opening a saved Codex session via the Claude REST
     path would silently spawn under the wrong provider."""
     src = DEBUG_REST.read_text()
     handler_idx = src.find("def _open_ai_tab_by_name")
@@ -410,7 +409,7 @@ def test_rest_context_menu_blocks_self_target_run_as():
 
 def test_rest_context_menu_resume_gated_on_capability():
     """Pin: resume action checks session_supports_resume_menu
-    BEFORE spawning. Aider hits 400 since resume_flag=False."""
+    BEFORE spawning. A provider with resume_flag=False hits 400."""
     src = DEBUG_REST.read_text()
     handler_idx = src.find("def _route_post_sidebar_context_menu")
     body_end = src.find("\n\ndef ", handler_idx)

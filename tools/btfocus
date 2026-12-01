@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""btfocus — hooki fokusu agenta dla Claude Code (Wieża Floty F3, ZAD-063).
+
+  btfocus prompt   hook UserPromptSubmit: na stdout JSON z `additionalContext` (cel tygodnia,
+                   wątek agenta, prośba o linię [FOKUS: …]); stdin = payload hooka (ignorowany)
+  btfocus stop     hook Stop: czyta `transcript_path` z payloadu na stdin, wyciąga linię
+                   [FOKUS: …] z ostatniej odpowiedzi i zgłasza hubowi POST /api/fleet/focus;
+                   przy przekroczonym budżecie tury (max_turn_tokens z hubu) blokuje z instrukcją
+  btfocus tool     hook PreToolUse: w turze budzika ([COMMS]/[Budzik]/[Poczta]) odrzuca piąte narzędzie
+                   (wake_budget_tools) i każdy zapis (Edit/Write, git commit/push, deploy, restart)
+
+Hook nigdy nie blokuje sesji: każdy błąd (brak hubu, brak tożsamości, zły JSON) kończy się
+kodem 0 i pustym wynikiem, z jedną linią na stderr. Tożsamość ze środowiska sesji
+(BTERMINAL_COMMS_URL, BTERMINAL_AGENT_LOGIN, BTERMINAL_AGENT_TOKEN, BTERMINAL_SESSION_ID).
+Cel jest buforowany w pliku na 60 s, żeby tura nie kosztowała żądania do hubu.
+"""
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+for _cand in (os.path.dirname(_HERE), _HERE):
+    if os.path.isfile(os.path.join(_cand, "bterminal", "comms", "focus.py")):
+        sys.path.insert(0, _cand)
+        break
+try:
+    from bterminal.comms import focus
+except Exception:            # noqa: BLE001 — instalacja bez pakietu: minimum wbudowane
+    focus = None
+
+CACHE_TTL = 60.0
+
+
+def _env():
+    return (os.environ.get("BTERMINAL_COMMS_URL", "").rstrip("/"),
+            os.environ.get("BTERMINAL_AGENT_LOGIN", ""),
+            os.environ.get("BTERMINAL_AGENT_TOKEN", ""),
+            os.environ.get("BTERMINAL_SESSION_ID", ""))
+
+
+def _request(method, path, body=None, timeout=4.0):
+    url, login, token, _ = _env()
+    if not url or not login or not token:
+        raise RuntimeError("brak tożsamości BTERMINAL_* w środowisku")
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url + path, data=data, method=method,
+                                 headers={"Authorization": f"Bearer {token}", "X-Agent-Login": login,
+                                          "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", errors="replace")
+
+
+def _cache_path():
+    _, login, _, _ = _env()
+    base = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+    return os.path.join(base, f"btfocus-goal-{login or 'agent'}.json")
+
+
+def _me_lines():
+    """Cel i wątek z `/api/me` (jedno żądanie), z buforem 60 s."""
+    p = _cache_path()
+    try:
+        st = os.stat(p)
+        if time.time() - st.st_mtime < CACHE_TTL:
+            with open(p, encoding="utf-8") as fh:
+                return json.load(fh)
+    except (OSError, ValueError):
+        pass
+    tekst = _request("GET", "/api/me")
+    pola = dict(l.split(": ", 1) for l in tekst.splitlines() if ": " in l)
+    dane = {"goal": pola.get("goal", ""), "thread": pola.get("thread", ""), "zad": pola.get("zad", ""),
+            "max_turn_tokens": pola.get("max_turn_tokens", "0"), "wake_budget_tools": pola.get("wake_budget_tools", "4")}
+    try:
+        tmp = f"{p}.{os.getpid()}"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(dane, fh)
+        os.replace(tmp, p)
+    except OSError:
+        pass
+    return dane
+
+
+def _wake_path():
+    _, login, _, _ = _env()
+    base = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+    return os.path.join(base, f"btfocus-wake-{login or 'agent'}.json")
+
+
+def _wake_load():
+    try:
+        with open(_wake_path(), encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return None
+
+
+def _wake_save(state):
+    try:
+        with open(_wake_path(), "w", encoding="utf-8") as fh:
+            json.dump(state, fh)
+    except OSError:
+        pass
+
+
+def _wake_clear():
+    try:
+        os.remove(_wake_path())
+    except OSError:
+        pass
+
+
+def cmd_prompt():
+    try:
+        payload = json.load(sys.stdin)
+    except ValueError:
+        payload = {}
+    prompt = str(payload.get("prompt") or "")
+    if focus is not None and focus.is_wake_prompt(prompt):
+        _wake_save({"used": 0, "since": time.time()})       # tura budzika: liczymy narzędzia
+    else:
+        _wake_clear()
+    try:
+        dane = _me_lines()
+    except Exception as exc:                       # noqa: BLE001
+        sys.stderr.write(f"btfocus: bez celu ({exc})\n")
+        return 0
+    zad = [z.strip() for z in (dane.get("zad") or "").split(",") if z.strip()]
+    if focus is not None:
+        ctx = focus.prompt_context(dane.get("goal") or "", dane.get("thread") or None, zad)
+    else:
+        ctx = "[WIEŻA FLOTY] Cel tygodnia: " + (dane.get("goal") or "(nieustawiony)") + \
+              "\nZacznij odpowiedź od linii: [FOKUS: główny|poboczny] [ZAD-nnn]"
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
+                                             "additionalContext": ctx}}, ensure_ascii=False))
+    return 0
+
+
+def cmd_stop():
+    try:
+        payload = json.load(sys.stdin)
+    except ValueError:
+        payload = {}
+    sciezka = str(payload.get("transcript_path") or "")
+    tekst = focus.last_assistant_text(sciezka) if (focus is not None and sciezka) else ""
+    watek, zad = focus.parse_focus(tekst) if focus is not None else ("nieznany", None)
+    _, _, _, sid = _env()
+    _wake_clear()
+    try:
+        _request("POST", "/api/fleet/focus", {"session_id": payload.get("session_id") or sid,
+                                              "thread": watek, "zad": zad})
+    except Exception as exc:                       # noqa: BLE001
+        sys.stderr.write(f"btfocus: nie zgłoszono fokusu ({exc})\n")
+    # Budżet tury (F2): blokada tylko raz — gdy hook już blokował, `stop_hook_active` jest True.
+    if focus is not None and sciezka and not payload.get("stop_hook_active"):
+        try:
+            limit = int((_me_lines().get("max_turn_tokens") or "0"))
+        except Exception:                          # noqa: BLE001
+            limit = 0
+        out_tok = int((focus.last_assistant_usage(sciezka) or {}).get("output_tokens") or 0)
+        powod = focus.budget_decision(out_tok, limit)
+        if powod:
+            print(json.dumps({"decision": "block", "reason": powod}, ensure_ascii=False))
+    return 0
+
+
+def cmd_tool():
+    try:
+        payload = json.load(sys.stdin)
+    except ValueError:
+        payload = {}
+    state = _wake_load()
+    if not state or focus is None:
+        return 0                                   # zwykła tura: bez ograniczeń
+    try:
+        budget = int(_me_lines().get("wake_budget_tools") or 4)
+    except Exception:                              # noqa: BLE001
+        budget = 4
+    ok, powod = focus.wake_tool_allowed(str(payload.get("tool_name") or ""), payload.get("tool_input") or {},
+                                        int(state.get("used") or 0), budget)
+    state["used"] = int(state.get("used") or 0) + 1
+    _wake_save(state)
+    if not ok:
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                                 "permissionDecisionReason": powod}}, ensure_ascii=False))
+    return 0
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    if argv[0] == "prompt":
+        return cmd_prompt()
+    if argv[0] == "stop":
+        return cmd_stop()
+    if argv[0] == "tool":
+        return cmd_tool()
+    sys.stderr.write(f"btfocus: nieznane polecenie {argv[0]}\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

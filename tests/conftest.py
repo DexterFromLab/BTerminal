@@ -36,6 +36,29 @@ QUIT_TIMEOUT_SEC = 2.0
 TERMINATE_TIMEOUT_SEC = 5.0
 
 
+@pytest.fixture(autouse=True)
+def _never_write_real_options(tmp_path_factory, monkeypatch):
+    """Żaden test nie zapisuje ~/.config/bterminal/options.json.
+
+    PRB-010: uruchomienie zestawu testów potrafiło nadpisać prawdziwe
+    ustawienia użytkownika (m.in. comms.mode) — testy wołające
+    `_save_options` bez podmiany ścieżki pisały wprost do jego konfiguracji.
+    Kopiujemy plik użytkownika do katalogu tymczasowego i kierujemy zapisy
+    tam; test, który sam podmienia OPTIONS_FILE, nadpisuje ten wybór.
+    """
+    from bterminal import config as _config
+
+    sandbox = tmp_path_factory.mktemp("options") / "options.json"
+    try:
+        real = Path(_config.OPTIONS_FILE)
+        if real.is_file():
+            sandbox.write_bytes(real.read_bytes())
+    except OSError:
+        pass
+    monkeypatch.setattr(_config, "OPTIONS_FILE", str(sandbox))
+    yield
+
+
 @dataclass
 class BTerminalClient:
     """Test-scope handle to a running BTerminal --debug-rest process."""
@@ -354,4 +377,31 @@ def bterminal_process():
             stderr_handle.close()
         except Exception:  # noqa: BLE001
             pass
+        # R66 (ZAD-038): `xvfb-run` bywa zabity, zanim dopadnie swoje dziecko,
+        # i wtedy `python3 -m bterminal` zostaje sierotą z ppid 1 (na maszynie
+        # zebrało się ich kilkanaście po nieudanych testach). Sprzątamy po
+        # sobie nawet wtedy, gdy test padł w połowie.
+        _reap_orphans(home)
         shutil.rmtree(home, ignore_errors=True)
+
+
+def _reap_orphans(home: str) -> None:
+    """Ubija procesy BTerminala, które zostały po tym teście (dopasowanie po HOME)."""
+    try:
+        pids = [int(p.name) for p in Path("/proc").iterdir() if p.name.isdigit()]
+    except OSError:
+        return
+    for pid in pids:
+        try:
+            cmdline = Path(f"/proc/{pid}/cmdline").read_bytes().decode("utf-8", "replace")
+            if "bterminal" not in cmdline and "Xvfb" not in cmdline:
+                continue
+            environ = Path(f"/proc/{pid}/environ").read_bytes().decode("utf-8", "replace")
+        except OSError:
+            continue
+        if f"HOME={home}" not in environ:
+            continue
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            continue

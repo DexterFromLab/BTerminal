@@ -110,8 +110,7 @@ def test_compute_intro_uses_long_label_for_copilot(monkeypatch):
 
 def test_compute_intro_unknown_provider_falls_back_to_claude(monkeypatch):
     """tab with an unknown future provider name → header falls back to
-    'Claude' (graceful, no crash). Pre-#3 used 'aider' as the unknown
-    name; aider is now bundled, so this scenario uses a future name."""
+    'Claude' (graceful, no crash)."""
     monkeypatch.setattr(
         "bterminal.ctx.helpers._resolve_ctx_project_name",
         lambda d: "myproject",

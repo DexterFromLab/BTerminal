@@ -82,8 +82,9 @@ def test_bootstrap_returns_empty_for_empty_string():
 
 def test_bootstrap_mirrors_to_provider_files(tmp_path):
     """Pin: after CLAUDE.md is written, ensure_context_files_for_all_providers
-    mirrors it. With the default registry (claude/copilot/aider) we
-    expect AGENTS.md + AIDER.md to be created as symlinks (or copies)."""
+    mirrors it. With the default registry (claude/copilot/codex) we
+    expect AGENTS.md (shared by Copilot and Codex) to be created as a
+    symlink (or copy)."""
     from bterminal.ctx.helpers import bootstrap_provider_context_files
 
     bootstrap_provider_context_files(str(tmp_path))
@@ -92,7 +93,7 @@ def test_bootstrap_mirrors_to_provider_files(tmp_path):
     # At least one provider mirror should be present (depending on
     # which providers are registered in the test process). Check that
     # the helper's return dict covers the expected filenames.
-    assert (tmp_path / "AGENTS.md").exists() or (tmp_path / "AIDER.md").exists(), (
+    assert (tmp_path / "AGENTS.md").exists(), (
         f"no provider mirror created; tmp_path contents: {files}"
     )
 

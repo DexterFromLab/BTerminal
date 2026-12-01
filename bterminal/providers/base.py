@@ -19,7 +19,8 @@ Per docs/cli-provider-abstraction-implementation-plan.md task T1.1.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+import sys
+from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any, Optional
 
@@ -107,11 +108,24 @@ class ProviderCapabilities:
     context_file_cumulative: bool = False
     ready_marker: Optional[str] = None
     default_model: Optional[str] = None
-    # Task #3 (#75 in audit doc): set when the provider relies on a
-    # local LLM daemon (Ollama / llama.cpp serve / vLLM) and BT should
-    # surface it in the InstallerWizard #77 + OptionsDialog #79 model
-    # manager. None means "no local backend involved" (Claude/Copilot).
-    local_endpoint_url: Optional[str] = None
+
+    @classmethod
+    def from_config(cls, raw: dict, provider: str = "?") -> "ProviderCapabilities":
+        """Jak `cls(**raw)`, ale nieznane klucze pomija z ostrzeżeniem.
+
+        Pole usunięte z BTerminala (np. `local_endpoint_url` po wycofaniu
+        aidera), które zostało w `~/.config/bterminal/providers.json`
+        użytkownika, nie może wyrzucać całego providera z rejestru.
+        """
+        known = {f.name for f in fields(cls)}
+        unknown = sorted(set(raw) - known)
+        if unknown:
+            print(
+                f"[bterminal] WARN: provider '{provider}': ignoring unknown "
+                f"capabilities {unknown}",
+                file=sys.stderr,
+            )
+        return cls(**{k: v for k, v in raw.items() if k in known})
 
 
 @dataclass
@@ -132,7 +146,7 @@ class SessionStats:
 
 
 class AIProvider(ABC):
-    """Abstract base for AI CLI providers (claude, copilot, aider, ...).
+    """Abstract base for AI CLI providers (claude, copilot, codex, ...).
 
     Concrete subclasses must populate `name`, `display`, `capabilities`
     (and optionally `pricing`) and implement the abstract methods.
@@ -178,14 +192,14 @@ class AIProvider(ABC):
     def inject_intro_prompt(self, terminal: Any, intro_prompt: str) -> None:
         """Deliver the intro prompt for providers that can't take it via argv.
 
-        Default: no-op — Claude / Copilot already appended `intro_prompt`
-        to argv in `build_argv`, so the CLI sees it on stdin before its
-        first prompt iteration.
+        Default: no-op — Claude / Copilot / Codex already appended
+        `intro_prompt` to argv in `build_argv`, so the CLI sees it as its
+        first message.
 
-        Aider has no `--message-init` flag, so AiderProvider overrides
-        this to schedule a delayed `terminal.feed_child(...)` via GLib —
-        the PTY needs ~2s to settle past aider's banner before it
-        accepts piped input cleanly (BUG#27).
+        Hook for plugin providers whose CLI has no "initial prompt"
+        argument: override to schedule a delayed `terminal.feed_child(...)`.
+        Not called when the prompt was already queued for PTY delivery
+        (PRB-003: prompt over the execve limit).
         """
         return None
 

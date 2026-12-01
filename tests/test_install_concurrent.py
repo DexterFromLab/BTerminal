@@ -79,17 +79,28 @@ def test_install_sh_lock_acquisition_after_wizard_short_circuit():
     )
 
 
+def _contention_block() -> str:
+    """Treść bloku `if ! flock -n 9; then … fi` (bez końcowego `fi`).
+
+    Wcześniej testy brały sztywne okno 500–600 znaków za `flock -n 9`
+    i przestały działać, gdy komunikat o blokadzie się wydłużył.
+    """
+    src = INSTALL_SH.read_text()
+    start = src.find("flock -n 9")
+    assert start >= 0, "install.sh missing flock -n 9"
+    end = src.find("\nfi\n", start)
+    assert end > start, "unterminated flock contention block"
+    return src[start:end]
+
+
 def test_install_sh_lock_contention_exits_with_distinct_code():
     """Pin: lock-contention exit code is 7 (distinct from 1, 130,
     other failure modes). The GUI installer + scripted automation
     can branch on this to display 'another install running' rather
     than 'install failed'."""
-    src = INSTALL_SH.read_text()
-    flock_idx = src.find("flock -n 9")
-    # Look at next 200 chars for the exit code
-    after = src[flock_idx:flock_idx + 500]
-    assert "exit 7" in after, (
-        f"lock-contention path missing 'exit 7': {after[:300]!r}"
+    block = _contention_block()
+    assert block.rstrip().endswith("exit 7"), (
+        f"lock-contention path missing 'exit 7': {block[-300:]!r}"
     )
 
 
@@ -122,8 +133,10 @@ def test_install_sh_writes_pid_to_lockfile_for_diagnostics():
     identify which process is blocking. Pin the contract."""
     src = INSTALL_SH.read_text()
     flock_idx = src.find("flock -n 9")
-    after = src[flock_idx:flock_idx + 600]
-    assert 'echo "$$" >' in after, (
+    block_end = flock_idx + len(_contention_block())
+    # Zaraz po bloku `if ! flock …; then … fi` (pierwsza instrukcja).
+    after = src[block_end:block_end + 400]
+    assert 'echo "$$" > "$INSTALL_LOCKFILE"' in after, (
         "lock holder PID not stashed for diagnostics"
     )
 
@@ -296,40 +309,46 @@ def test_third_invocation_during_two_way_race(tmp_path):
 
 
 def test_real_install_sh_acquires_lock_when_invoked(tmp_path):
-    """Spawn the REAL install.sh (with --headless to short-circuit
-    the wizard + heavy install paths). It should acquire the lock
-    before failing on any missing-deps issues — verify by running
-    a second instance immediately after.
+    """The REAL install.sh takes the lock and records its PID in it.
 
-    The first instance fails fast (no SCRIPT_DIR, no defaults/) and
-    releases the lock; the second can then acquire it. We verify
-    the LOCKFILE state, not full install behavior."""
+    Dawniej test uruchamiał cały instalator (npm, sieć; timeout 90 s) i
+    oczekiwał pliku blokady PO wyjściu — a install.sh od pułapki EXIT
+    sam go usuwa. Teraz: start w tle z HOME w tmp, czekamy, aż plik
+    blokady zawiera PID procesu (zaraz po `flock`), i przerywamy
+    instalator SIGTERM-em, zanim dojdzie do instalowania czegokolwiek.
+    """
     lockfile = tmp_path / "install.lock"
-
-    # Set HOME + INSTALL_LOCKFILE to a tmp scope so we don't
-    # interfere with a real BT install
     env = {k: v for k, v in os.environ.items()
            if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
     env["HOME"] = str(tmp_path)
     env["INSTALL_LOCKFILE"] = str(lockfile)
-
-    # First run — will fail fast on missing apt/etc, but should
-    # nevertheless touch the lockfile (proving lock acquisition
-    # happens before the failure). Timeout generous (90 s) because
-    # under full pytest sweep load the install.sh probe steps
-    # (npm/git/python --version checks) can be sluggish.
-    result = subprocess.run(
+    proc = subprocess.Popen(
         ["bash", str(INSTALL_SH), "--headless", "--no-sudo"],
-        cwd=str(tmp_path), env=env,
-        capture_output=True, text=True, timeout=90,
+        cwd=str(tmp_path), env=env, stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL, start_new_session=True,
     )
-    # Either succeeded (rare in headless env) OR failed AFTER
-    # creating the lockfile
-    assert lockfile.exists(), (
-        f"install.sh didn't touch lockfile — flock acquisition "
-        f"didn't happen. stdout: {result.stdout[-500:]!r}\n"
-        f"stderr: {result.stderr[-500:]!r}"
-    )
+    try:
+        deadline = time.monotonic() + 30
+        holder = ""
+        while time.monotonic() < deadline and proc.poll() is None:
+            try:
+                holder = lockfile.read_text().strip()
+            except OSError:
+                holder = ""
+            if holder == str(proc.pid):
+                break
+            time.sleep(0.05)
+        assert holder == str(proc.pid), (
+            f"install.sh didn't record its PID in the lockfile "
+            f"(got {holder!r}, rc={proc.poll()})")
+    finally:
+        if proc.poll() is None:
+            os.killpg(proc.pid, signal.SIGTERM)
+            try:
+                proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait()
 
 
 # ─── Pin: BACKUP_DIR creation only happens for the lock holder ──────────

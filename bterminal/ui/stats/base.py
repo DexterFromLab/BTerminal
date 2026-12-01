@@ -22,6 +22,11 @@ from datetime import datetime
 from typing import Optional
 
 
+def format_usd(usd: float) -> str:
+    """`~$0.0123` poniżej dolara, `~$12.34` powyżej (to zawsze szacunek)."""
+    return f"~${usd:.4f}" if usd < 1 else f"~${usd:,.2f}"
+
+
 @dataclass
 class TokenStats:
     """Accumulated session tokens — provider-agnostic shape.
@@ -39,6 +44,19 @@ class TokenStats:
     model: str = ""
     first_ts: Optional[datetime] = None
     last_ts: Optional[datetime] = None
+    #: Koszt policzony przez czytnik dla każdej odpowiedzi osobno (według
+    #: jej modelu). None → `read_session_cost` liczy go z sum i `model`.
+    cost_usd: Optional[float] = None
+    #: Subagenci sesji (Claude Code: Task/Agent, workflowy). Ich tokeny SĄ
+    #: już wliczone w pola wyżej; tu tylko rozbicie do podpowiedzi paska.
+    subagents: int = 0
+    subagent_tokens: int = 0
+    subagent_responses: int = 0
+    subagent_cost: float = 0.0
+    #: Modele bez pozycji w cenniku — wycenione w przybliżeniu.
+    approx_models: list = field(default_factory=list)
+    #: Żądania premium (GitHub Copilot) — None, gdy nieznane.
+    premium_requests: Optional[float] = None
 
 
 @dataclass
@@ -85,9 +103,43 @@ class AbstractStatsReader(ABC):
         """
         return 0.0
 
+    def set_process_getter(self, getter) -> None:
+        """Zakładka podaje funkcję zwracającą PID swojego procesu (albo None).
+
+        Czytniki, które to umieją (Claude: `~/.claude/sessions/<pid>.json`),
+        wiążą się z sesją TEGO procesu zamiast zgadywać po plikach.
+        """
+        self._process_getter = getter
+
+    def _process_pid(self):
+        getter = getattr(self, "_process_getter", None)
+        if getter is None:
+            return None
+        try:
+            pid = getter()
+        except Exception:
+            return None
+        return pid if isinstance(pid, int) and pid > 1 else None
+
+    def cost_note(self) -> str:
+        """Dopisek do podpowiedzi kosztu (skąd ceny, czym jest kwota).
+
+        Default: "" — brak dopisku.
+        """
+        return ""
+
+    def cost_label(self, stats: TokenStats):
+        """Własny tekst pola kosztu: `(etykieta, podpowiedź)` albo None.
+
+        Default: None — pasek pokazuje kwotę w $. Copilot zastępuje ją
+        liczbą żądań premium (tak się rozlicza).
+        """
+        return None
+
 
 __all__ = [
     "AbstractStatsReader",
     "PlanUsage",
     "TokenStats",
+    "format_usd",
 ]

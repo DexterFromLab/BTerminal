@@ -1,8 +1,8 @@
 """Dispatch matrix: every capability flag × every provider × every UI path
 (#63 / #135, audit § 2 decision graph + § 5 coverage table).
 
-The bundled capability matrix has 26 fields × 3 providers × 6
-UI paths = 468 cells. Most cells are "doesn't apply" (the
+The bundled capability matrix has 25 fields × 3 providers × 6
+UI paths = 450 cells. Most cells are "doesn't apply" (the
 capability isn't observable on that path). This file pins the
 observable subset:
 
@@ -14,7 +14,7 @@ Per cell we assert ONE of:
   - The dispatch helper returns True iff the capability is True
     (capability gate semantics).
   - The dispatch helper returns the capability's typed value
-    (e.g. context_file → "AIDER.md" string).
+    (e.g. context_file → "AGENTS.md" string).
   - The capability is invisible on that path (skip cell — no
     assertion).
 
@@ -56,7 +56,7 @@ from bterminal.ui.stats import (
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PROVIDERS = ["claude", "copilot", "aider"]
+PROVIDERS = ["claude", "copilot", "codex"]
 UI_PATHS = ["sidebar", "dialog", "rest", "intro_prompt",
             "paste", "rules_inject"]
 
@@ -87,8 +87,8 @@ def _ai_cfg(provider: str, project_dir: str = "/tmp/matrix-test") -> dict:
 # ─── Source-of-truth: capability fields enumerated ─────────────────────
 
 
-def test_capability_dataclass_has_26_fields_we_audit():
-    """Pin: ProviderCapabilities has the 26 fields the dispatch
+def test_capability_dataclass_has_25_fields_we_audit():
+    """Pin: ProviderCapabilities has the 25 fields the dispatch
     matrix audits. A new field landing without matrix coverage
     would slip past — pin so adding caps forces explicit
     decision about which path observes them."""
@@ -104,7 +104,7 @@ def test_capability_dataclass_has_26_fields_we_audit():
         "stats_bar", "stats_bar_no_plan_usage",
         "plan_mode", "autopilot", "mcp_support",
         "context_file", "context_file_cumulative",
-        "ready_marker", "default_model", "local_endpoint_url",
+        "ready_marker", "default_model",
     }
     actual = set(fields)
     assert expected.issubset(actual), (
@@ -139,11 +139,11 @@ def test_required_capability_flags_true_for_all_three_providers(
 @pytest.mark.parametrize("provider, expected", [
     ("claude", "system.stop"),
     ("copilot", None),
-    ("aider", None),
+    ("codex", None),
 ])
 def test_ready_marker_per_provider(provider, expected, reg):
     """Cell: cap=ready_marker × provider=X. Claude has a
-    structured 'system.stop' marker; Copilot/Aider rely on VTE
+    structured 'system.stop' marker; Copilot/Codex rely on VTE
     silence (None). Pin all three."""
     assert reg.get(provider).capabilities.ready_marker == expected
 
@@ -151,7 +151,7 @@ def test_ready_marker_per_provider(provider, expected, reg):
 @pytest.mark.parametrize("provider, expected", [
     ("claude", "CLAUDE.md"),
     ("copilot", "AGENTS.md"),
-    ("aider", "AIDER.md"),
+    ("codex", "AGENTS.md"),
 ])
 def test_context_file_per_provider(provider, expected, reg):
     """Cell: cap=context_file × provider=X. The auto-symlink
@@ -160,25 +160,12 @@ def test_context_file_per_provider(provider, expected, reg):
     assert reg.get(provider).capabilities.context_file == expected
 
 
-@pytest.mark.parametrize("provider, has_local_endpoint", [
-    ("claude", False),
-    ("copilot", False),
-    ("aider", True),
-])
-def test_local_endpoint_url_only_for_aider(
-        provider, has_local_endpoint, reg):
-    """Cell: cap=local_endpoint_url × provider=X. Only Aider
-    declares a local LLM endpoint. Pin so a refactor that adds
-    it to Claude/Copilot is forced to explain why."""
-    val = reg.get(provider).capabilities.local_endpoint_url
-    if has_local_endpoint:
-        assert val and val.startswith("http"), (
-            f"aider.local_endpoint_url not a URL: {val!r}"
-        )
-    else:
-        assert val is None, (
-            f"{provider} unexpectedly has local_endpoint_url={val!r}"
-        )
+def test_local_endpoint_url_capability_removed():
+    """Pole `local_endpoint_url` istniało tylko dla aidera (Ollama).
+    Po usunięciu aidera nie ma go w dataclassie — pin, żeby nie wróciło
+    bez providera, który by go używał."""
+    names = {f.name for f in dataclasses.fields(ProviderCapabilities)}
+    assert "local_endpoint_url" not in names
 
 
 # ─── Capability × dispatch helper × provider matrix ───────────────────
@@ -235,8 +222,8 @@ def test_stats_widget_options_hide_plan_usage_dispatch(
 def test_stats_widget_options_cost_unavailable_dispatch(
         provider, reg):
     """Cell: cap=cost_in_log × ui=stats_bar. cost_unavailable
-    is the INVERSE — True when cost_in_log is False (Aider's
-    case, #94)."""
+    is the INVERSE — True when cost_in_log is False (Codex's
+    case: tokens in the log, no USD)."""
     cap = reg.get(provider).capabilities.cost_in_log
     opts = stats_widget_options_for_ai_config(_ai_cfg(provider), reg)
     assert opts["cost_unavailable"] == (not cap)
@@ -251,10 +238,10 @@ def test_image_paste_template_capability_dispatch(provider, reg):
     `_argv_spec` (defaults.json:argv.image_paste_template), not
     capabilities — but observable through paste dispatch.
 
-    Claude has `null` (vision native); Copilot/Aider have hint
-    templates with `{path}`."""
+    Claude has `null` (vision native) and Codex `null` (bare path);
+    Copilot has a hint template with `{path}`."""
     template = reg.get(provider)._argv_spec.get("image_paste_template")
-    if provider == "claude":
+    if provider in ("claude", "codex"):
         assert template is None
     else:
         assert isinstance(template, str)
@@ -273,7 +260,7 @@ def test_intro_prompt_mode_per_provider(provider, reg):
     expected = {
         "claude": "positional",
         "copilot": "flag",
-        "aider": "stdin_feed",
+        "codex": "positional",
     }
     assert mode == expected[provider], (
         f"{provider} intro_prompt_mode = {mode!r} "
@@ -288,8 +275,7 @@ def test_intro_prompt_mode_per_provider(provider, reg):
 def test_display_metadata_visible_to_sidebar(provider, reg):
     """Cell: cap=display × ui=sidebar. Each provider exposes
     icon + label + color through `provider.display`. Sidebar
-    renders these for the Aider beaver / Copilot bot / Claude
-    sparkle."""
+    renders these for the Codex / Copilot bot / Claude sparkle."""
     display = reg.get(provider).display
     assert display.icon
     assert display.short_label
@@ -369,40 +355,40 @@ def test_required_caps_all_observable_via_dispatch_helpers(
 
 
 DIVERGENCE_MATRIX = [
-    # (cap, claude, copilot, aider, why)
+    # (cap, claude, copilot, codex, why)
     ("usage_api",        True,  False, False,
-     "Aider local LLM, Copilot has no public API"),
+     "Copilot has no public API; Codex limits come from its session log"),
     ("cost_in_log",      True,  True,  False,
-     "Aider dispatches off-process via Ollama"),
-    ("mcp_support",      True,  False, False,
-     "Aider + Copilot don't speak MCP"),
+     "Codex session log carries tokens, not USD"),
+    ("mcp_support",      True,  False, True,
+     "Copilot doesn't speak MCP (in BT's config)"),
     ("supports_sudo",    True,  False, False,
-     "Only Claude is sudo-aware"),
-    ("continue_flag",    True,  True,  False,
-     "Aider has only --restore-chat-history"),
+     "Only Claude is sudo-aware (Codex auth lives in ~/.codex)"),
+    ("continue_flag",    True,  True,  True,
+     "Codex: `codex resume --last`"),
     ("granular_permissions", False, True, False,
      "Only Copilot has granular permission knobs"),
     ("plan_mode",        False, True,  False,
      "Only Copilot has --plan"),
-    ("stats_bar_no_plan_usage", False, True, True,
-     "Aider/Copilot run tokens-only"),
+    ("stats_bar_no_plan_usage", False, True, False,
+     "Copilot runs tokens-only; Codex has rate_limits in its log"),
     ("autopilot",        False, False, False,
      "Reserved for future"),
 ]
 
 
 @pytest.mark.parametrize(
-    "cap, claude_v, copilot_v, aider_v, why",
+    "cap, claude_v, copilot_v, codex_v, why",
     DIVERGENCE_MATRIX,
 )
 def test_divergence_matrix_pinned_with_rationale(
-        cap, claude_v, copilot_v, aider_v, why, reg):
+        cap, claude_v, copilot_v, codex_v, why, reg):
     """Pin: every intentional divergence has both a value AND
     a `why` rationale. Future tweak forces explicit rationale
     update — without this pin, silent flips slip through."""
     actual_claude = getattr(reg.get("claude").capabilities, cap)
     actual_copilot = getattr(reg.get("copilot").capabilities, cap)
-    actual_aider = getattr(reg.get("aider").capabilities, cap)
+    actual_codex = getattr(reg.get("codex").capabilities, cap)
 
     assert actual_claude == claude_v, (
         f"Claude.{cap} = {actual_claude} (expected {claude_v}). "
@@ -412,8 +398,8 @@ def test_divergence_matrix_pinned_with_rationale(
         f"Copilot.{cap} = {actual_copilot} (expected {copilot_v}). "
         f"Reason locked: {why}"
     )
-    assert actual_aider == aider_v, (
-        f"Aider.{cap} = {actual_aider} (expected {aider_v}). "
+    assert actual_codex == codex_v, (
+        f"Codex.{cap} = {actual_codex} (expected {codex_v}). "
         f"Reason locked: {why}"
     )
 
@@ -478,13 +464,13 @@ def test_each_ui_path_has_a_test_pinning_at_least_one_capability(
     )
 
 
-# ─── Combinatorial: 26 caps × 3 providers = 78 read accesses ─────────
+# ─── Combinatorial: 25 caps × 3 providers = 75 read accesses ─────────
 
 
 @pytest.mark.parametrize("provider", PROVIDERS)
 def test_every_capability_field_readable_for_every_provider(
         provider, reg):
-    """Pin: 78 cells (26 caps × 3 providers) — every cap field
+    """Pin: 75 cells (25 caps × 3 providers) — every cap field
     is readable on every provider's capabilities dataclass.
     Catches a refactor that adds a field to defaults.json
     without adding it to the dataclass (KeyError on construct)."""

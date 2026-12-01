@@ -107,9 +107,20 @@ def test_install_sh_uses_validate_in_claude_install_branch():
 def test_install_sh_uses_validate_in_copilot_install_branch():
     """Same for Copilot."""
     src = INSTALL_SH.read_text()
-    copilot_section = src[src.find("[2.5/7] Checking GitHub Copilot"):
-                          src.find("[2.7/7]")]
+    start = src.find("[2.5/7] Checking GitHub Copilot")
+    assert start > 0
+    copilot_section = src[start:src.find("[2.6/7]", start)]
     validate_calls = copilot_section.count('validate_npm_cli "$EXISTING_COPILOT"')
+    assert validate_calls >= 3
+
+
+def test_install_sh_uses_validate_in_codex_install_branch():
+    """Same for Codex."""
+    src = INSTALL_SH.read_text()
+    start = src.find("[2.6/7] Checking OpenAI Codex")
+    assert start > 0
+    codex_section = src[start:src.find("[3/7]", start)]
+    validate_calls = codex_section.count('validate_npm_cli "$EXISTING_CODEX"')
     assert validate_calls >= 3
 
 
@@ -378,108 +389,6 @@ def test_install_sh_no_bare_info_command_outside_function():
             )
 
 
-# ─── Ollama install UX: progress visibility (2026-05-08) ──────────
-
-
-def test_install_sh_ollama_curl_does_not_silence_progress():
-    """Bug 2026-05-08: `curl -fsSL ollama.com/install.sh | sh`
-    used `-s` (silent) which hid the 1.5 GB download progress.
-    Wizard then appeared to hang on `>>> Installing ollama to
-    /usr/local` for many minutes.
-
-    Pin: the curl call wrapping ollama.com install.sh must NOT
-    include `-s` (silent) — use `--progress-bar` or noisier
-    output so users see download progress."""
-    src = INSTALL_SH.read_text()
-    # Look at the actual `curl ... | sh` invocation, not warning
-    # messages or `add_manual_install` user-runnable command
-    # snippets (those legitimately use `-fsSL` since user runs
-    # them in a terminal). Heuristic: skip any line that's a
-    # quoted string literal (warning text, manual-install command).
-    for line in src.splitlines():
-        stripped = line.strip()
-        # Skip user-message helpers + their continuation lines
-        if stripped.startswith(("warn ", "info ", "fail ", "echo ", "#",
-                                 "add_manual_install")):
-            continue
-        # Skip continuation lines that are pure quoted strings
-        # (the second arg to add_manual_install on the next line)
-        if stripped.startswith('"') and stripped.endswith('"'):
-            continue
-        if "ollama.com/install.sh" in line and "curl" in line:
-            # The `-fsSL` (lowercase s) form silences curl progress
-            assert "-fsSL" not in line, (
-                f"curl execution line silences progress with -s flag —"
-                f" wizard appears hung during 1.5 GB download. Use -fSL"
-                f" or --progress-bar instead.\n  {line.strip()}"
-            )
-
-
-def test_install_sh_ollama_install_has_timeout():
-    """Pin: ollama install is wrapped in `timeout` so a stuck
-    network doesn't hang the wizard indefinitely. Default 30 min
-    (1800s) — overridable via OLLAMA_INSTALL_TIMEOUT env var."""
-    src = INSTALL_SH.read_text()
-    ollama_block_start = src.find('selected_includes "llama"')
-    ollama_block_end = src.find("[3/7]", ollama_block_start)
-    assert ollama_block_start > 0 and ollama_block_end > 0
-    block = src[ollama_block_start:ollama_block_end]
-    assert "timeout" in block, (
-        "Ollama curl|sh runs without timeout — wizard could hang"
-        " forever on a stuck connection."
-    )
-    assert "OLLAMA_INSTALL_TIMEOUT" in block, (
-        "Timeout should be overridable via env var for slow links."
-    )
-
-
-def test_install_sh_ollama_install_uses_line_buffered_io():
-    """Pin: ollama install runs through `stdbuf -oL` so the GUI
-    wizard sees curl's progress meter (`%/speed/ETA`) live.
-    Without line buffering, libc batches stdout and the wizard
-    appears frozen between flushes."""
-    src = INSTALL_SH.read_text()
-    ollama_block_start = src.find('selected_includes "llama"')
-    ollama_block_end = src.find("[3/7]", ollama_block_start)
-    block = src[ollama_block_start:ollama_block_end]
-    assert "stdbuf" in block, (
-        "Ollama install should use stdbuf -oL to keep the curl"
-        " progress meter visible to GUI wizards in real-time."
-    )
-
-
-def test_install_sh_ollama_install_does_not_use_progress_bar_terse():
-    """Pin: --progress-bar shows only `####` without speed/ETA.
-    User explicitly asked for speed + ETA — use curl's default
-    multi-column meter instead."""
-    src = INSTALL_SH.read_text()
-    for line in src.splitlines():
-        stripped = line.strip()
-        if stripped.startswith(("warn ", "info ", "fail ", "echo ", "#")):
-            continue
-        if "ollama.com/install.sh" in line and "curl" in line:
-            assert "--progress-bar" not in line, (
-                "curl --progress-bar shows only `####` without speed/ETA."
-                " Drop the flag to get default progress meter with"
-                " % / Average Speed / Time Left columns."
-            )
-
-
-def test_install_sh_ollama_install_warns_about_download_size():
-    """Pin: install.sh emits an info() line warning users about
-    the ~1.5 GB download BEFORE starting curl, so they don't
-    interpret the inevitable wait as a hang."""
-    src = INSTALL_SH.read_text()
-    ollama_install_idx = src.find("Installing Ollama via")
-    assert ollama_install_idx > 0
-    # Look at next 600 chars for size warning
-    block = src[ollama_install_idx:ollama_install_idx + 600]
-    assert "GB" in block or "MB" in block, (
-        "Ollama install line should mention download size so user"
-        " doesn't think the installer is hanging."
-    )
-
-
 # ─── Component descriptions during install (2026-05-08) ──────────
 
 
@@ -514,6 +423,19 @@ def test_install_sh_copilot_install_emits_purpose_description():
     assert "GitHub" in install_block
 
 
+def test_install_sh_codex_install_emits_purpose_description():
+    """Same for Codex."""
+    src = INSTALL_SH.read_text()
+    cx_idx = src.find('"$CODEX_NEEDS_INSTALL" == true')
+    assert cx_idx > 0, "missing Codex install branch"
+    install_block = src[
+        cx_idx:
+        src.find("# Stable symlink for GUI launches", cx_idx)
+    ]
+    assert "OpenAI" in install_block
+    assert "codex login" in install_block or "OPENAI_API_KEY" in install_block
+
+
 def test_install_sh_check_tool_emits_purpose_from_deps_json():
     """Pin: check_tool function pulls description from
     defaults/dependencies.json so each apt-installed tool gets
@@ -541,29 +463,6 @@ def test_dependencies_json_has_descriptions_for_all_system_tools():
         assert spec.get("description"), (
             f"system_tools.{tool} missing description in dependencies.json"
         )
-
-
-def test_installer_wizard_ollama_label_shows_realistic_size():
-    """Pin (2026-05-08 regression): Ollama label was '~50MB'
-    but the actual download is ~1.5 GB (binary + ROCm/CUDA libs).
-    Misleading sizes break user trust."""
-    wizard = REPO_ROOT / "bterminal" / "ui" / "installer_wizard.py"
-    src = wizard.read_text()
-    # Look only at code lines (skip comment lines that may
-    # mention the old label as a regression note).
-    code_lines = [
-        line for line in src.splitlines()
-        if not line.strip().startswith("#")
-    ]
-    code_only = "\n".join(code_lines)
-    # The user-visible label MUST NOT contain "50MB"
-    assert "~50MB" not in code_only and "~50 MB" not in code_only, (
-        "Ollama label still says ~50MB — actual download is ~1.5 GB."
-    )
-    # New label must mention realistic size
-    assert "1.5 GB" in code_only or "1.5GB" in code_only, (
-        "Ollama checkbox label should show realistic ~1.5 GB size."
-    )
 
 
 def test_installer_wizard_dep_checkboxes_have_sublabel_with_feature():
@@ -606,69 +505,6 @@ def test_installer_wizard_defaults_all_picks_to_on_always():
     assert "default_on = not (present and present.present)" not in block
 
 
-def test_installer_wizard_ollama_default_always_on():
-    """Pin: Ollama checkbox always default-ON — same rule as
-    the rest of the picks. install.sh detects existing ollama
-    and short-circuits the curl|sh, so re-selection is idempotent."""
-    wizard = REPO_ROOT / "bterminal" / "ui" / "installer_wizard.py"
-    src = wizard.read_text()
-    llama_section_start = src.find("_llama_check = Gtk.CheckButton")
-    llama_section_end = src.find("self.checks_box.pack_start(self._llama_check",
-                                  llama_section_start)
-    block = src[llama_section_start:llama_section_end]
-    assert "self._llama_check.set_active(True)" in block, (
-        "Ollama checkbox should always default ON (user asked"
-        " for opt-out semantics)."
-    )
-
-
-# ─── Ollama sudo + heartbeat (2026-05-08) ─────────────────────────
-
-
-def test_install_sh_ollama_pre_caches_sudo_password():
-    """Pin: ollama install.sh internally calls `sudo install`,
-    `sudo tar` etc. In `--headless` mode the wizard has no TTY
-    to forward a password prompt to — install.sh must cache sudo
-    *before* the curl|sh so those internal sudo calls succeed
-    without prompting."""
-    src = INSTALL_SH.read_text()
-    ollama_block_start = src.find('selected_includes "llama"')
-    ollama_block_end = src.find("[3/7]", ollama_block_start)
-    block = src[ollama_block_start:ollama_block_end]
-    assert "sudo -v" in block, (
-        "Ollama install must call `sudo -v` before curl|sh to"
-        " pre-cache the password — otherwise headless wizard hangs"
-        " on the internal `sudo install` prompt."
-    )
-    # Pre-check: skip cleanly if sudo not available rather than hang
-    assert "sudo -n true" in block, (
-        "Should test `sudo -n true` first to detect cached vs no-tty"
-        " state before triggering an interactive prompt."
-    )
-
-
-def test_install_sh_ollama_emits_heartbeat_during_long_install():
-    """Pin: ollama install can take 5-15 min on slow links. A
-    backgrounded heartbeat loop emits `...still in progress`
-    every 30 s so the GUI wizard / user sees the install isn't
-    hung."""
-    src = INSTALL_SH.read_text()
-    ollama_block_start = src.find('selected_includes "llama"')
-    ollama_block_end = src.find("[3/7]", ollama_block_start)
-    block = src[ollama_block_start:ollama_block_end]
-    assert "HEARTBEAT_PID" in block, (
-        "Ollama install should spawn a heartbeat to show liveness."
-    )
-    assert "still in progress" in block or "still installing" in block, (
-        "Heartbeat should print a clear `...still working` message."
-    )
-    # Heartbeat must be killed on both success and failure paths
-    assert block.count("kill \"$HEARTBEAT_PID\"") >= 2, (
-        "Heartbeat must be killed on BOTH success and failure paths"
-        " — otherwise it keeps emitting after install completes."
-    )
-
-
 # ─── Uninstall + Fix actions (2026-05-08) ────────────────────────
 
 
@@ -689,7 +525,7 @@ def test_install_sh_supports_fix_flag():
 
 def test_install_sh_uninstall_removes_all_known_artifacts():
     """Pin: do_uninstall removes BT files, symlinks, desktop entry,
-    icon, AND npm-installed CLI (claude/copilot)."""
+    icon, AND npm-installed CLI (claude/copilot/codex)."""
     src = INSTALL_SH.read_text()
     fn_idx = src.find("do_uninstall() {")
     fn_end = src.find("\ndo_fix()", fn_idx)
@@ -699,6 +535,7 @@ def test_install_sh_uninstall_removes_all_known_artifacts():
     assert ".desktop" in body
     assert "@anthropic-ai" in body  # claude removal
     assert "@github" in body  # copilot removal
+    assert "@openai/codex" in body  # codex removal (package only)
 
 
 def test_install_sh_uninstall_supports_purge_for_user_data():
@@ -764,19 +601,6 @@ def test_install_sh_selected_none_skips_all_auto_deps():
     assert '"$SELECTED_DEPS" == "none"' in body
 
 
-def test_install_sh_ollama_skip_uses_flag_not_return():
-    """Pin (regression for 2026-05-08 hang): ollama install must
-    use a flag (`OLLAMA_DO_INSTALL=false`) to skip, not `return 0`
-    which doesn't propagate from top-level scope. Without the
-    flag, curl|sh ran anyway and triggered the second sudo prompt."""
-    src = INSTALL_SH.read_text()
-    ollama_block_start = src.find('selected_includes "llama"')
-    ollama_block_end = src.find("[3/7]", ollama_block_start)
-    block = src[ollama_block_start:ollama_block_end]
-    assert "OLLAMA_DO_INSTALL=" in block
-    assert '"$OLLAMA_DO_INSTALL" == true' in block
-
-
 # ─── Wizard upfront sudo prompt (2026-05-08) ─────────────────────
 
 
@@ -785,9 +609,9 @@ def test_wizard_has_picks_need_sudo_helper():
     wizard = REPO_ROOT / "bterminal" / "ui" / "installer_wizard.py"
     src = wizard.read_text()
     assert "_picks_need_sudo" in src
-    # Must include apt-tier deps + ollama as sudo-needing
+    # Must include apt-tier deps as sudo-needing
     assert "meld" in src
-    assert "llama" in src or "ollama" in src
+    assert "pdflatex" in src
 
 
 def test_wizard_prompts_for_sudo_password_via_gtk_dialog():
@@ -823,7 +647,7 @@ def test_wizard_caches_sudo_via_dash_S_dash_v():
 def test_wizard_keeps_sudo_cache_alive_during_install():
     """Pin: wizard refreshes sudo cache every 4 min via background
     `sudo -n -v` loop (cache default 15 min — keepalive prevents
-    expiry on long ollama download)."""
+    expiry on long apt downloads)."""
     wizard = REPO_ROOT / "bterminal" / "ui" / "installer_wizard.py"
     src = wizard.read_text()
     assert "_start_sudo_keepalive" in src
@@ -847,7 +671,7 @@ def test_wizard_stops_sudo_keepalive_when_install_done():
 def test_wizard_falls_back_to_no_sudo_when_user_cancels_password():
     """Pin: if user cancels the sudo prompt, wizard runs install.sh
     with --no-sudo so BT files at least get installed (apt deps +
-    ollama skipped instead of hanging)."""
+    AI CLIs via npm, system tools skipped instead of hanging)."""
     wizard = REPO_ROOT / "bterminal" / "ui" / "installer_wizard.py"
     src = wizard.read_text()
     fn_idx = src.find("def _start_install")
@@ -917,10 +741,14 @@ def test_wizard_radio_sensitivity_matches_install_state():
     fn_idx = src.find("def _build_page_welcome")
     fn_end = src.find("\n    def ", fn_idx + 1)
     body = src[fn_idx:fn_end]
-    # Install disabled when already installed
-    assert 'self._install_state != "installed"' in body
+    # Install only for a missing or broken install
+    assert ('rb_install.set_sensitive(self._install_state == "not_installed"'
+            in body)
+    assert 'self._install_state == "broken")' in body
     # Fix/Uninstall enabled only when something to fix/remove
-    assert '("installed", "broken")' in body
+    # (installed_outdated doszedł razem z akcją Update — BUG#16).
+    assert body.count('"installed", "installed_outdated", "broken")') == 2
+    # Zachowanie sprawdza test_installer_wizard.py::test_action_radios_follow_install_state.
 
 
 def test_wizard_default_action_matches_install_state():
@@ -1149,7 +977,7 @@ def test_wizard_collect_runtime_diagnostics_captures_os_info():
     # Must capture each of these
     for must_have in (
         "platform", "python_version", "uname",
-        "/etc/os-release", "claude", "copilot", "ollama",
+        "/etc/os-release", "claude", "copilot", "codex",
         "GTK", "DISPLAY",
     ):
         assert must_have in body, f"diagnostic missing: {must_have}"
@@ -1555,28 +1383,8 @@ def test_install_sh_documents_download_policy_at_top():
     assert "heartbeat" in head.lower()
 
 
-def test_install_sh_hooks_curl_for_ollama_subscript():
-    """Pin: ollama install.sh internally calls curl with
-    --progress-bar (terse `####` only). install.sh hooks curl via
-    a PATH-injected wrapper that strips --progress-bar so curl's
-    default multi-column meter (% / speed / ETA) takes over for
-    the inner ollama-linux-amd64.tar.zst download."""
-    src = INSTALL_SH.read_text()
-    ollama_block_start = src.find('selected_includes "llama"')
-    ollama_block_end = src.find("[3/7]", ollama_block_start)
-    block = src[ollama_block_start:ollama_block_end]
-    # PATH hook in place
-    assert "CURL_HOOK_DIR" in block
-    assert 'PATH="$CURL_HOOK_DIR:$PATH"' in block
-    # The hook script strips --progress-bar / -# / --silent / -s
-    assert "--progress-bar" in block
-    assert "REAL_CURL=" in block
-    # Cleanup after install (success AND failure paths)
-    assert block.count('rm -rf "$CURL_HOOK_DIR"') >= 2
-
-
 def test_wizard_handle_install_line_filters_progress_pct_floods():
-    """Pin (2026-05-08 UX bug): ollama tar.zst download outputs
+    """Pin (2026-05-08 UX bug): long curl/npm downloads output
     `0.1% / 0.2% / 0.3% ...` 1000+ lines via \\r-update progress
     meter. GTK TextView treats each as a separate line and floods
     the log view. Filter: short pct-only lines update the progress
@@ -2114,63 +1922,8 @@ def test_main_py_propagates_license_acceptance_before_bt_spawn():
     assert "options.json" in src
 
 
-def test_ollama_client_has_daemon_lifecycle_helpers():
-    """Pin (#151): ollama_client exposes start_daemon/stop_daemon
-    so options dialog can manage the daemon without forcing user
-    to open a terminal. start_daemon = Popen detached + 5s poll
-    on /api/tags. stop_daemon = SIGTERM owned-by-current-user
-    `ollama serve` PIDs."""
-    src = (REPO_ROOT / "bterminal" / "ollama_client.py").read_text()
-    assert "def start_daemon" in src
-    assert "def stop_daemon" in src
-    assert "subprocess as _sp" in src or "import subprocess" in src
-    # Detached spawn (start_new_session=True) so daemon outlives BT
-    assert "start_new_session=True" in src
-    # Poll loop
-    assert "is_daemon_running()" in src
-    # Don't kill root's systemd unit
-    assert 'pgrep' in src and '-u' in src and 'getuid' in src
-
-
-def test_options_dialog_has_ollama_start_stop_buttons():
-    """Pin: options.py Local Models section now has Start/Stop/
-    Refresh buttons + status label that auto-updates after click."""
-    src = (REPO_ROOT / "bterminal" / "ui" / "dialogs"
-           / "options.py").read_text()
-    fn_idx = src.find("def _lazy_build_local_models")
-    fn_end = src.find("\n    def ", fn_idx + 1)
-    body = src[fn_idx:fn_end]
-    assert "_daemon_btn_start" in body
-    assert "_daemon_btn_stop" in body
-    assert "_daemon_btn_refresh" in body
-    assert "Start daemon" in body and "Stop daemon" in body
-    # Old text instruction must be gone (still present in not-installed
-    # branch but only as `--selected llama` hint, not "ollama serve &")
-    assert "ollama serve &amp;" not in body, (
-        "Old 'open a terminal' instruction must be replaced with"
-        " in-UI Start button"
-    )
-
-
-def test_options_dialog_refreshes_status_after_action():
-    """Pin: clicking Start/Stop triggers _refresh_daemon_status
-    which polls is_daemon_running and updates the label."""
-    src = (REPO_ROOT / "bterminal" / "ui" / "dialogs"
-           / "options.py").read_text()
-    assert "_refresh_daemon_status" in src
-    # Both handlers call refresh after the daemon op
-    for handler in ("_on_ollama_start_clicked",
-                    "_on_ollama_stop_clicked"):
-        fn_idx = src.find(f"def {handler}")
-        fn_end = src.find("\n    def ", fn_idx + 1)
-        body = src[fn_idx:fn_end]
-        assert "_refresh_daemon_status" in body, (
-            f"{handler} must call _refresh_daemon_status"
-        )
-
-
 def test_options_dialog_wraps_content_in_scrolled_window():
-    """Task #152: expanding 'AI Providers' + 'Local Models' must not
+    """Task #152: expanding 'AI Providers' + 'Comms' must not
     push Save/Cancel below the screen edge. The fix wraps the entire
     sectioned content area in a Gtk.ScrolledWindow."""
     src = (REPO_ROOT / "bterminal" / "ui" / "dialogs"

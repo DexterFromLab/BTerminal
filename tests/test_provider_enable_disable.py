@@ -60,12 +60,12 @@ def test_enabled_filters_disabled_provider(monkeypatch):
     enabled_names = [p.name for p in reg.enabled()]
     assert "copilot" not in enabled_names
     assert "claude" in enabled_names
-    assert "aider" in enabled_names
+    assert "codex" in enabled_names
 
 
 def test_enabled_can_filter_multiple(monkeypatch):
     monkeypatch.setitem(config._OPTIONS, "disabled_providers",
-                         ["copilot", "aider"])
+                         ["copilot", "codex"])
     reg = ProviderRegistry(config=load_providers_config())
     assert [p.name for p in reg.enabled()] == ["claude"]
 
@@ -74,7 +74,7 @@ def test_enabled_returns_empty_when_all_disabled(monkeypatch):
     """Pathological state — all 3 disabled. enabled() returns []
     (caller surfaces error / saves logic blocks the write)."""
     monkeypatch.setitem(config._OPTIONS, "disabled_providers",
-                         ["claude", "copilot", "aider"])
+                         ["claude", "copilot", "codex"])
     reg = ProviderRegistry(config=load_providers_config())
     assert reg.enabled() == []
 
@@ -82,7 +82,7 @@ def test_enabled_returns_empty_when_all_disabled(monkeypatch):
 def test_is_enabled_returns_true_for_registered_and_enabled():
     reg = ProviderRegistry(config=load_providers_config())
     assert reg.is_enabled("claude") is True
-    assert reg.is_enabled("aider") is True
+    assert reg.is_enabled("codex") is True
 
 
 def test_is_enabled_returns_false_for_disabled_provider(monkeypatch):
@@ -92,7 +92,7 @@ def test_is_enabled_returns_false_for_disabled_provider(monkeypatch):
 
 
 def test_is_enabled_returns_false_for_unknown_name():
-    """Forward-compat: 'aider3000' from a future config doesn't
+    """Forward-compat: 'future-cli-2030' from a future config doesn't
     register a class → is_enabled returns False (not crash)."""
     reg = ProviderRegistry(config=load_providers_config())
     assert reg.is_enabled("future-cli-2030") is False
@@ -104,9 +104,9 @@ def test_all_does_not_filter_disabled(monkeypatch):
     on this so existing sessions for a now-hidden provider still
     render their icon + display."""
     monkeypatch.setitem(config._OPTIONS, "disabled_providers",
-                         ["copilot", "aider"])
+                         ["copilot", "codex"])
     reg = ProviderRegistry(config=load_providers_config())
-    assert [p.name for p in reg.all()] == ["aider", "claude", "copilot"]
+    assert [p.name for p in reg.all()] == ["claude", "codex", "copilot"]
 
 
 # ─── default_provider() fallback chain ─────────────────────────────────────
@@ -123,15 +123,15 @@ def test_default_provider_falls_back_when_default_disabled(monkeypatch):
     alphabetically enabled provider."""
     monkeypatch.setitem(config._OPTIONS, "disabled_providers", ["claude"])
     reg = ProviderRegistry(config=load_providers_config())
-    # alphabetically: aider < copilot — aider wins
-    assert reg.default_provider().name == "aider"
+    # alphabetically: codex < copilot — codex wins
+    assert reg.default_provider().name == "codex"
 
 
 def test_default_provider_falls_through_first_two_disabled(monkeypatch):
     """Default + alphabetic-first both disabled → next enabled
     in alphabetical order."""
     monkeypatch.setitem(config._OPTIONS, "disabled_providers",
-                         ["claude", "aider"])
+                         ["claude", "codex"])
     reg = ProviderRegistry(config=load_providers_config())
     assert reg.default_provider().name == "copilot"
 
@@ -141,10 +141,10 @@ def test_default_provider_legacy_fallback_when_all_disabled(monkeypatch):
     the caller doesn't crash. UI surfaces 'no providers enabled'
     error dialog separately."""
     monkeypatch.setitem(config._OPTIONS, "disabled_providers",
-                         ["claude", "copilot", "aider"])
+                         ["claude", "copilot", "codex"])
     reg = ProviderRegistry(config=load_providers_config())
     # all() returns everything sorted; default falls back to first one
-    assert reg.default_provider().name == "aider"
+    assert reg.default_provider().name == "claude"
 
 
 def test_default_provider_raises_when_no_providers_registered():
@@ -167,7 +167,7 @@ def test_combo_items_use_enabled_filter(monkeypatch):
     items = _build_provider_combo_items(reg)
     names = [n for n, _l in items]
     assert "copilot" not in names
-    assert "aider" in names
+    assert "codex" in names
     assert "claude" in names
 
 
@@ -175,7 +175,7 @@ def test_combo_items_returns_empty_when_all_disabled(monkeypatch):
     """All providers hidden → empty dropdown. Dialog code is
     expected to handle this (warning label, can't save)."""
     monkeypatch.setitem(config._OPTIONS, "disabled_providers",
-                         ["claude", "copilot", "aider"])
+                         ["claude", "copilot", "codex"])
     reg = ProviderRegistry(config=load_providers_config())
     assert _build_provider_combo_items(reg) == []
 

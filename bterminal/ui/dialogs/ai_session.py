@@ -33,7 +33,9 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 
+from bterminal.i18n import _
 from bterminal.ui.dialogs.claude_code import ClaudeCodeDialog
+from bterminal.ui.wheel_guard import guard_scroll
 
 
 # Keys that historically lived on top-level of a session dict; in R4.2
@@ -43,11 +45,15 @@ _PROVIDER_OPTION_KEYS = (
     "resume", "continue", "skip_permissions", "sudo", "model",
     "headless", "json_output", "allowed_tools", "plan_mode",
     "image_paste_template",
-    # Task #3 (#75): Aider per-session override of the local-LLM
-    # endpoint URL. Lets advanced users point one session at a remote
-    # ollama / vLLM box without changing global config.
-    "local_endpoint_url", "api_key",
+    # Codex: wyszukiwanie w sieci (`--search`).
+    "search",
+    # R63 (ZAD-036): tryb uruchomienia sesji i ustawienia kontenera.
+    "run_mode", "docker",
 )
+
+#: Klucze spoza schematu providera — wartości bierzemy wprost z widgetów
+#: dialogu bazowego (pole wyboru trybu kontenerowego i jego ustawienia).
+_RUNTIME_ONLY_KEYS = ("run_mode", "docker")
 
 
 # T4.3: Copilot's --allow-tool / --deny-tool grammar.
@@ -215,7 +221,7 @@ class AISessionDialog(ClaudeCodeDialog):
         # populate its existing checkboxes from top-level keys.
         super().__init__(parent, self._session_data or None)
 
-        self.set_title("Edit AI Session" if session else "Add AI Session")
+        self.set_title(_("Edit AI Session") if session else _("Add AI Session"))
 
         # State for schema-driven widgets (rebuilt on provider change).
         self._schema_widgets: dict[str, dict] = {}
@@ -243,7 +249,7 @@ class AISessionDialog(ClaudeCodeDialog):
         provider_grid = Gtk.Grid(column_spacing=12, row_spacing=8)
         provider_grid.set_margin_bottom(4)
 
-        lbl = Gtk.Label(label="AI Provider:", halign=Gtk.Align.END)
+        lbl = Gtk.Label(label=_("AI Provider:"), halign=Gtk.Align.END)
         provider_grid.attach(lbl, 0, 0, 1, 1)
 
         self.provider_combo = Gtk.ComboBoxText()
@@ -259,6 +265,7 @@ class AISessionDialog(ClaudeCodeDialog):
         provider_grid.attach(self.provider_combo, 1, 0, 1, 1)
 
         provider_grid.show_all()
+        guard_scroll(provider_grid)
         box.pack_start(provider_grid, False, False, 0)
         box.reorder_child(provider_grid, 0)
 
@@ -318,6 +325,7 @@ class AISessionDialog(ClaudeCodeDialog):
             self._add_schema_field(entry, initial)
 
         self._schema_container.show_all()
+        guard_scroll(self._schema_container)
 
     def _add_schema_field(self, entry: tuple, initial: dict):
         """Build a single widget for a schema entry and pack it into
@@ -325,7 +333,9 @@ class AISessionDialog(ClaudeCodeDialog):
         so get_data() can read it back."""
         if len(entry) < 3:
             return
+        # Etykiety ze schematu providera są oznaczone N_() — tłumaczymy tutaj.
         key, widget_type, label = entry[0], entry[1], entry[2]
+        label = _(label) if label else label
         extras = entry[3:] if len(entry) > 3 else ()
 
         if widget_type == "checkbox":
@@ -449,8 +459,13 @@ class AISessionDialog(ClaudeCodeDialog):
 
         # Drop parent's static provider-specific values (chk_sudo /
         # chk_resume / chk_skip_perms still emit them). Schema-driven
-        # widgets replace them below.
+        # widgets replace them below. Wyjątek: tryb uruchomienia i
+        # ustawienia kontenera nie mają odpowiednika w schemacie providera,
+        # więc bez tego wyjątku pole „Uruchom w kontenerze Docker” nie
+        # zapisywało się wcale (ZAD-043).
         for key in _PROVIDER_OPTION_KEYS:
+            if key in _RUNTIME_ONLY_KEYS:
+                continue
             base.pop(key, None)
 
         # Read from schema-driven widgets — current provider's truth.

@@ -1,11 +1,11 @@
 """Pin tests for #109 — Diagnostics audit + AI provider rows.
 
 Verifies that:
-- audit_ai_providers() returns AIProviderStatus per claude/copilot/aider
+- audit_ai_providers() returns AIProviderStatus per claude/copilot/codex
 - format_summary_text(statuses, ai_statuses=...) appends an
   'AI Providers:' section listing each provider name
 - format_summary_text() w/o ai_statuses keeps legacy behaviour
-- Missing providers get install hints (npm/pipx)
+- Missing providers get install hints (npm)
 """
 from unittest.mock import patch
 
@@ -39,7 +39,7 @@ def test_ai_provider_status_dataclass_fields():
 
 
 def test_audit_ai_providers_returns_three_providers_by_default():
-    """Pin: claude + copilot + aider are the canonical 3 providers."""
+    """Pin: claude + copilot + codex are the canonical 3 providers."""
     with patch("bterminal.diagnostics._detect_ai_provider") as m:
         m.side_effect = lambda n: AIProviderStatus(
             name=n, label=n.title(), present=False,
@@ -47,7 +47,7 @@ def test_audit_ai_providers_returns_three_providers_by_default():
         result = audit_ai_providers()
     assert len(result) == 3
     names = [r.name for r in result]
-    assert names == ["claude", "copilot", "aider"]
+    assert names == ["claude", "copilot", "codex"]
 
 
 def test_audit_ai_providers_custom_names():
@@ -75,7 +75,7 @@ def test_format_summary_text_with_ai_section():
         AIProviderStatus(name="copilot", label="GitHub Copilot CLI",
                          present=True, path="/home/u/.local/bin/copilot",
                          version="GitHub Copilot CLI 1.0.44."),
-        AIProviderStatus(name="aider", label="Aider (local LLM)",
+        AIProviderStatus(name="codex", label="OpenAI Codex CLI",
                          present=False),
     ]
     text = format_summary_text(_STATUSES_STUB, ai_statuses=ai)
@@ -83,7 +83,7 @@ def test_format_summary_text_with_ai_section():
     # All 3 provider labels present
     assert "Claude Code" in text
     assert "GitHub Copilot CLI" in text
-    assert "Aider (local LLM)" in text
+    assert "OpenAI Codex CLI" in text
     # Present providers show ✓ + version
     assert "✓" in text
     assert "2.1.136" in text
@@ -91,13 +91,13 @@ def test_format_summary_text_with_ai_section():
 
 
 def test_format_summary_text_missing_provider_shows_install_hint():
-    """Pin: missing aider → 'pipx install aider-chat' hint visible."""
+    """Pin: missing codex → 'npm install -g @openai/codex' hint visible."""
     ai = [
-        AIProviderStatus(name="aider", label="Aider", present=False),
+        AIProviderStatus(name="codex", label="OpenAI Codex CLI", present=False),
     ]
     text = format_summary_text(_STATUSES_STUB, ai_statuses=ai)
     assert "✗" in text
-    assert "pipx install aider-chat" in text
+    assert "npm install -g @openai/codex" in text
 
 
 def test_format_summary_text_missing_claude_shows_npm_hint():

@@ -22,16 +22,15 @@ import time
 import urllib.request
 from typing import Any, Optional
 
+from bterminal.i18n import N_
 from bterminal.providers.base import (
     AIProvider,
     ProviderCapabilities,
     ProviderDisplay,
     SessionStats,
 )
-
-
-_DEFAULT_PRICE = {"input": 3.0, "output": 15.0,
-                  "cache_read": 0.30, "cache_write": 3.75}
+from bterminal.usage import pricing
+from bterminal.usage.claude_log import parse_claude_session
 
 
 class ClaudeProvider(AIProvider):
@@ -46,8 +45,12 @@ class ClaudeProvider(AIProvider):
     def __init__(self, config: dict):
         self._config = config
         self.display = ProviderDisplay(**config["display"])
-        self.capabilities = ProviderCapabilities(**config["capabilities"])
-        self.pricing = config.get("pricing", {})
+        self.capabilities = ProviderCapabilities.from_config(
+            config["capabilities"], provider="claude")
+        # Ceny: wspólny cennik bterminal/usage/pricing.py. `pricing` w
+        # configu providera traktujemy jak nadpisania (stary format).
+        self._config_pricing = config.get("pricing") or {}
+        self.pricing = pricing.legacy_flat_table(self._pricing_table())
         self._argv_spec = config.get("argv", {})
         self._binary_spec = config.get("binary", {})
 
@@ -97,7 +100,12 @@ class ClaudeProvider(AIProvider):
         argv: list[str] = [binary]
         opts = config.get("provider_options") or config
 
-        if opts.get("resume"):
+        # F6 (ZAD-065): `resume_id` = dokładnie ta rozmowa (po /compact z końca zmiany); gołe
+        # `--resume` daje interaktywny wybór, `--continue` ostatnią w katalogu.
+        resume_id = str(opts.get("resume_id") or config.get("fleet_resume_id") or "").strip()
+        if resume_id:
+            argv.extend(["--resume", resume_id])
+        elif opts.get("resume"):
             argv.extend(self._argv_spec.get("resume", ["--resume"]))
         elif opts.get("continue"):
             argv.extend(self._argv_spec.get("continue", ["--continue"]))
@@ -110,6 +118,18 @@ class ClaudeProvider(AIProvider):
         if model:
             template = self._argv_spec.get("model", ["--model", "{model}"])
             argv.extend(s.format(model=model) for s in template)
+
+        # Wieża Floty F2 (ZAD-062): effort z hubu (stan pożądany) przy starcie sesji.
+        from bterminal.comms import fleet_control
+        argv.extend(fleet_control.effort_argv({"effort": config.get("fleet_effort")}))
+
+        # Wieża Floty F3 (ZAD-063): sesja z tożsamością agenta dostaje hooki fokusu jako
+        # `--settings '<json>'` — bez pliku i bez montowania, więc tak samo natywnie i w kontenerze.
+        # Tożsamość hooki biorą ze środowiska sesji; w JSON-ie są tylko nazwy poleceń.
+        identity = config.get("agent_identity") if isinstance(config.get("agent_identity"), dict) else {}
+        if identity.get("login") and not opts.get("no_focus_hooks"):
+            from bterminal.comms import focus
+            argv.extend(["--settings", focus.hook_settings_json()])
 
         # Intro prompt as positional arg (Claude convention)
         if intro_prompt and self.capabilities.intro_prompt:
@@ -143,52 +163,55 @@ class ClaudeProvider(AIProvider):
         return os.path.expanduser(path)
 
     def parse_session_stats(self, log_path: str) -> SessionStats:
-        """Parse a JSONL session file and accumulate stats + cost.
+        """Parse a JSONL session file (plus its subagents) → stats + cost.
 
-        1:1 port of bterminal/ui/stats.py::_SessionStatsReader.read,
-        but returns a SessionStats dataclass and computes cost from
-        pricing config rather than the global _STATS_PRICING dict.
+        Liczy `bterminal.usage.claude_log`: odpowiedzi deduplikowane po
+        `message.id`, subagenci z `<sesja>/subagents/**.jsonl` doliczeni,
+        koszt per odpowiedź według jej modelu. `response_count` to
+        odpowiedzi głównej sesji.
         """
         stats = SessionStats()
-        try:
-            with open(log_path, encoding="utf-8", errors="replace") as fh:
-                for line in fh:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        e = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    msg = e.get("message", {})
-                    if not isinstance(msg, dict):
-                        continue
-                    if msg.get("role") == "assistant":
-                        stats.response_count += 1
-                        if msg.get("model"):
-                            stats.model = msg["model"]
-                    usage = msg.get("usage", {})
-                    if usage:
-                        stats.input_tokens += usage.get("input_tokens", 0)
-                        stats.output_tokens += usage.get("output_tokens", 0)
-                        stats.cache_read_tokens += usage.get(
-                            "cache_read_input_tokens", 0)
-                        stats.cache_creation_tokens += usage.get(
-                            "cache_creation_input_tokens", 0)
-        except OSError:
+        if not os.path.isfile(log_path):
             return stats
-        stats.cost_usd = self.calculate_cost(stats)
+        summary = parse_claude_session(log_path, self._pricing_table())
+        total = summary.total
+        stats.input_tokens = total.input
+        stats.output_tokens = total.output
+        stats.cache_read_tokens = total.cache_read
+        stats.cache_creation_tokens = total.cache_write
+        stats.response_count = summary.main.responses
+        stats.model = summary.model
+        stats.cost_usd = total.cost
         return stats
 
+    def _pricing_table(self) -> dict:
+        """Wspólny cennik + ewentualne stawki z `providers.claude.pricing`
+        (stary format nadpisań w pliku providers użytkownika)."""
+        table = pricing.effective_table()
+        if not self._config_pricing:
+            return table
+        legacy = {}
+        for model, rates in self._config_pricing.items():
+            if not isinstance(rates, dict):
+                continue
+            over = {k: rates[k] for k in ("input", "output", "cache_read")
+                    if isinstance(rates.get(k), (int, float))}
+            if isinstance(rates.get("cache_write"), (int, float)):
+                over["cache_write_5m"] = rates["cache_write"]
+            if over:
+                legacy[str(model).lower()] = over
+        return pricing.merge_overrides(table, legacy)
+
     def calculate_cost(self, stats: SessionStats) -> float:
-        """USD cost from pricing[stats.model] (fallback Sonnet rates)."""
-        rates = self.pricing.get(stats.model or "", _DEFAULT_PRICE)
-        return (
-            stats.input_tokens * rates.get("input", 0)
-            + stats.output_tokens * rates.get("output", 0)
-            + stats.cache_read_tokens * rates.get("cache_read", 0)
-            + stats.cache_creation_tokens * rates.get("cache_write", 0)
-        ) / 1_000_000
+        """USD cost from summed tokens and `stats.model` (single model;
+        cache writes priced as 5-minute writes). `parse_session_stats`
+        prices every response by its own model instead."""
+        usage = pricing.Usage(
+            input=stats.input_tokens, output=stats.output_tokens,
+            cache_read=stats.cache_read_tokens,
+            cache_write_5m=stats.cache_creation_tokens)
+        return pricing.message_cost(stats.model or "", usage,
+                                    self._pricing_table())
 
     # ─── Plan usage (5h / 7d windows from Anthropic OAuth) ──────────────────
 
@@ -252,10 +275,10 @@ class ClaudeProvider(AIProvider):
         element is placeholder string.
         """
         return [
-            ("resume", "checkbox", "Resume last session (--resume)"),
+            ("resume", "checkbox", N_("Resume last session (--resume)")),
             ("skip_permissions", "checkbox",
-             "Skip permission prompts (--dangerously-skip-permissions)"),
-            ("sudo", "checkbox", "Use sudo askpass", True),
+             N_("Skip permission prompts (--dangerously-skip-permissions)")),
+            ("sudo", "checkbox", N_("Use sudo askpass"), True),
         ]
 
     # ─── Idle detection (default OK for Claude — overridden later if T4 needs it) ─

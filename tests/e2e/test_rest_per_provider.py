@@ -8,7 +8,7 @@ key, force_idle, close) AND provider-specific where the audit
 documents typed errors (simulate_prompt requires Claude tab → 400).
 
 Decision branches:
-  (a) known provider (claude / copilot / aider) — full happy path
+  (a) known provider (claude / copilot / codex) — full happy path
   (b) unknown provider 'future-cli-2030' — 404 from path-arg
       validator
   (c) malformed config_name (missing / empty / wrong type) — 400
@@ -40,7 +40,7 @@ import pytest
 REPO_ROOT = Path(__file__).parent.parent.parent
 MOCK_SRC = REPO_ROOT / "tools" / "mock_ai_cli"
 DEBUG_REST = REPO_ROOT / "bterminal" / "debug_rest.py"
-PROVIDERS = ["claude", "copilot", "aider"]
+PROVIDERS = ["claude", "copilot", "codex"]
 
 
 # ─── Source pins (no subprocess) ─────────────────────────────────────
@@ -156,7 +156,7 @@ def _http(base, token, method, path, body=None):
 
 @pytest.fixture
 def bterminal_with_three_providers():
-    """BT subprocess with mock CLI for each of claude/copilot/aider
+    """BT subprocess with mock CLI for each of claude/copilot/codex
     + corresponding ai_sessions.json entry per provider."""
     from tests._subprocess_helpers import seed_license
 
@@ -165,7 +165,7 @@ def bterminal_with_three_providers():
 
     fake_bin = Path(home) / "fake-bin"
     fake_bin.mkdir(parents=True, exist_ok=True)
-    for name in ("claude", "copilot", "aider"):
+    for name in ("claude", "copilot", "codex"):
         target = fake_bin / name
         shutil.copy(str(MOCK_SRC), str(target))
         target.chmod(target.stat().st_mode
@@ -188,8 +188,8 @@ def bterminal_with_three_providers():
             "color": "#a6e3a1", "provider_options": {},
         },
         {
-            "id": "a-1", "name": "AiderSession",
-            "provider": "aider", "project_dir": str(project_dir),
+            "id": "a-1", "name": "CodexSession",
+            "provider": "codex", "project_dir": str(project_dir),
             "color": "#fab387", "provider_options": {},
         },
     ]
@@ -268,7 +268,7 @@ VM_GATED = pytest.mark.skipif(
 @pytest.mark.parametrize("provider, config_name", [
     ("claude", "ClaudeSession"),
     ("copilot", "CopilotSession"),
-    ("aider", "AiderSession"),
+    ("codex", "CodexSession"),
 ])
 def test_open_tab_per_provider_returns_200_and_idx(
         provider, config_name, bterminal_with_three_providers):
@@ -287,7 +287,7 @@ def test_open_tab_per_provider_returns_200_and_idx(
 @pytest.mark.parametrize("provider, config_name", [
     ("claude", "ClaudeSession"),
     ("copilot", "CopilotSession"),
-    ("aider", "AiderSession"),
+    ("codex", "CodexSession"),
 ])
 def test_per_tab_endpoints_provider_agnostic(
         provider, config_name, bterminal_with_three_providers):
@@ -356,7 +356,7 @@ def test_per_tab_endpoints_provider_agnostic(
     # mock-CLI tab the stats_bar IS attached for all 3 (factory
     # registered). Pin all three return 200 OR typed 400.
     ("copilot", "CopilotSession", True),
-    ("aider", "AiderSession", True),
+    ("codex", "CodexSession", True),
 ])
 def test_simulate_prompt_per_provider(
         provider, config_name, expects_200,
@@ -445,9 +445,9 @@ def test_config_name_not_found_returns_404(
 
 @VM_GATED
 @pytest.mark.parametrize("path_provider, mismatched_config", [
-    ("claude", "AiderSession"),    # path=claude, config provider=aider
+    ("claude", "CodexSession"),    # path=claude, config provider=codex
     ("copilot", "ClaudeSession"),  # path=copilot, config provider=claude
-    ("aider", "CopilotSession"),   # path=aider, config provider=copilot
+    ("codex", "CopilotSession"),   # path=codex, config provider=copilot
 ])
 def test_provider_mismatch_returns_404(
         path_provider, mismatched_config,
@@ -476,7 +476,7 @@ def test_tabs_endpoint_shape_per_provider(
 
     for prov, name in [("claude", "ClaudeSession"),
                        ("copilot", "CopilotSession"),
-                       ("aider", "AiderSession")]:
+                       ("codex", "CodexSession")]:
         _http(base, token, "POST",
               f"/api/tabs/ai/{prov}", {"config_name": name})
 
@@ -490,6 +490,6 @@ def test_tabs_endpoint_shape_per_provider(
     ai_tabs = [t for t in tabs if t.get("type") == "claude"]
     providers_seen = {t.get("provider") for t in ai_tabs
                       if t.get("provider")}
-    assert providers_seen >= {"claude", "copilot", "aider"}, (
+    assert providers_seen >= {"claude", "copilot", "codex"}, (
         f"expected all 3 providers in /api/tabs, got {providers_seen}"
     )

@@ -30,7 +30,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 
-from bterminal.config import _OPTIONS, _save_options
+from bterminal.config import _OPTIONS, save_options
 from bterminal.i18n import _, current_language
 
 
@@ -95,7 +95,12 @@ def _record_acceptance(text):
     """Persist acceptance of `text` (hash + ISO-8601 timestamp)."""
     _OPTIONS["license_accepted_hash"] = _hash_text(text)
     _OPTIONS["license_accepted_at"] = datetime.now().isoformat(timespec="seconds")
-    _save_options(_OPTIONS)
+    # Tylko własne klucze — zapis akceptacji nie może ruszyć ustawień,
+    # których ten proces nie zna (PRB-010).
+    save_options({
+        "license_accepted_hash": _OPTIONS["license_accepted_hash"],
+        "license_accepted_at": _OPTIONS["license_accepted_at"],
+    })
 
 
 def _show_license_dialog(window, license_text, *, context):

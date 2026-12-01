@@ -14,7 +14,8 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk
 
-from bterminal.ui.stats.base import AbstractStatsReader
+from bterminal.i18n import _
+from bterminal.ui.stats.base import AbstractStatsReader, format_usd
 from bterminal.ui.stats.claude import ClaudeStatsReader
 
 
@@ -24,6 +25,20 @@ def _fmt_tok(n: int) -> str:
     if n >= 1_000:
         return f"{n / 1_000:.1f}K"
     return str(n)
+
+
+_fmt_cost = format_usd
+
+
+def _subagent_lines(s) -> list[str]:
+    """Rozbicie subagentów do podpowiedzi paska (puste, gdy ich nie było)."""
+    n = getattr(s, "subagents", 0)
+    if not isinstance(n, int) or n <= 0:
+        return []
+    return [_("Includes {n} subagent(s): {tok} tokens, {resp} responses, "
+              "{cost}").format(n=n, tok=_fmt_tok(s.subagent_tokens),
+                               resp=s.subagent_responses,
+                               cost=_fmt_cost(s.subagent_cost))]
 
 
 def _fmt_dur(seconds: float) -> str:
@@ -103,27 +118,27 @@ class SessionStatsBar(Gtk.Box):
 
         self._labels = {}
         fields = [
-            ("dur",      "⏱ --:--",     "Session duration"),
+            ("dur",      "⏱ --:--",     _("Session duration")),
             ("s1",       " │ ",          None),
-            ("prompts",  "💬 0",         "Prompts sent"),
+            ("prompts",  "💬 0",         _("Prompts sent")),
             ("s2",       " │ ",          None),
-            ("resp",     "🤖 0",         "Responses received"),
+            ("resp",     "🤖 0",         _("Responses received")),
             ("s3",       " │ ",          None),
-            ("tok_in",   "↑ 0",          "Input tokens (incl. cache writes)"),
+            ("tok_in",   "↑ 0",          _("Input tokens (incl. cache writes)")),
             ("s3b",      " ",            None),
-            ("tok_out",  "↓ 0",          "Output tokens"),
+            ("tok_out",  "↓ 0",          _("Output tokens")),
             ("s4",       " │ ",          None),
-            ("cache",    "♻️ 0%",         "Cache hit rate — % of input tokens served from cache"),
+            ("cache",    "♻️ 0%",         _("Cache hit rate — % of input tokens served from cache")),
             ("s5",       " │ ",          None),
-            ("cost",     "💰 $0.00",     "Estimated cost"),
+            ("cost",     "💰 $0.00",     _("Estimated cost")),
             ("s6",       " │ ",          None),
-            ("tok_h",    "⚡ 0 tok/h",   "Tokens per hour (throughput)"),
+            ("tok_h",    "⚡ 0 tok/h",   _("Tokens per hour (throughput)")),
             ("s7",       " │ ",          None),
-            ("model",    "",             "Model used"),
+            ("model",    "",             _("Model used")),
             ("s8",       " │ ",          None),
-            ("usage_5h", "🔋 5h –",      "Plan usage: current session (5h window)"),
+            ("usage_5h", "🔋 5h –",      _("Plan usage: current session (5h window)")),
             ("s9",       " ",            None),
-            ("usage_7d", "7d –",         "Plan usage: weekly (7d window)"),
+            ("usage_7d", "7d –",         _("Plan usage: weekly (7d window)")),
         ]
         hidden_keys = _hidden_label_keys_for_options(self._hide_plan_usage)
         for key, text, tooltip in fields:
@@ -163,6 +178,7 @@ class SessionStatsBar(Gtk.Box):
             dur = (end - s.first_ts).total_seconds()
         # tok/h counts only freshly-processed tokens (not cheap cache reads)
         # so the rate is comparable to the visible ↑ / ↓ counters.
+        # Tokeny subagentów są już wliczone w s.input/s.output/s.cache_*.
         billed_tok = s.input + s.cache_write + s.output
         tok_h = billed_tok / (dur / 3600) if dur > 1 else 0
         total_in = s.input + s.cache_write
@@ -175,13 +191,41 @@ class SessionStatsBar(Gtk.Box):
         self._labels["tok_in"].set_text(f"↑ {_fmt_tok(total_in)}")
         self._labels["tok_out"].set_text(f"↓ {_fmt_tok(s.output)}")
         self._labels["cache"].set_text(f"♻️ {cache_pct}%")
-        if self._cost_unavailable:
-            # #94: providers with cost_in_log=False (Aider, local LLM)
+        sub_lines = _subagent_lines(s)
+        resp_tip = [_("API responses in the main session")]
+        if sub_lines:
+            resp_tip.append(_("Subagents: {n} more responses").format(
+                n=s.subagent_responses))
+        self._labels["resp"].set_tooltip_text("\n".join(resp_tip))
+        self._labels["tok_in"].set_tooltip_text("\n".join(
+            [_("Input tokens (incl. cache writes)")] + sub_lines))
+        self._labels["tok_out"].set_tooltip_text("\n".join(
+            [_("Output tokens")] + sub_lines))
+        custom = self._reader.cost_label(s)
+        if (isinstance(custom, tuple) and len(custom) == 2
+                and all(isinstance(x, str) for x in custom)):
+            # Copilot: żądania premium zamiast kwoty w $; Codex: szacunek
+            # z cennika OpenAI (log nie ma kwot, stąd cost_unavailable).
+            self._labels["cost"].set_text(custom[0])
+            self._labels["cost"].set_tooltip_text(custom[1])
+        elif self._cost_unavailable:
+            # #94: providers with cost_in_log=False (Codex)
             # show 'n/a' instead of '$0.0000' so users know the field
             # is intentionally blank rather than a billing error.
             self._labels["cost"].set_text("💰 n/a")
         else:
-            self._labels["cost"].set_text(f"💰 ${cost:.4f}")
+            self._labels["cost"].set_text(f"💰 {_fmt_cost(cost)}")
+            cost_tip = [_("Estimated cost")]
+            note = self._reader.cost_note()
+            if isinstance(note, str) and note:
+                cost_tip.append(note)
+            cost_tip += sub_lines
+            approx = getattr(s, "approx_models", None)
+            if isinstance(approx, list) and approx:
+                cost_tip.append(_("Approximate price (model missing from the "
+                                  "price list): {models}").format(
+                                      models=", ".join(approx)))
+            self._labels["cost"].set_tooltip_text("\n".join(cost_tip))
         self._labels["tok_h"].set_text(f"⚡ {_fmt_tok(int(tok_h))} tok/h")
         if s.model:
             self._labels["model"].set_text(
@@ -201,17 +245,18 @@ class SessionStatsBar(Gtk.Box):
             if not info:
                 self._labels[lbl_key].set_text(f"{icon}{prefix} –")
                 self._labels[lbl_key].set_tooltip_text(
-                    "Plan usage: current session (5h window)"
+                    _("Plan usage: current session (5h window)")
                     if key == "five_hour"
-                    else "Plan usage: weekly (7d window)"
+                    else _("Plan usage: weekly (7d window)")
                 )
             else:
                 util = info.get("utilization", 0)
                 pct = int(util) if util is not None else 0
                 resets_at = info.get("resets_at")
-                tip = f"{prefix}: {pct}% used"
+                tip = _("{window}: {pct}% used").format(window=prefix, pct=pct)
                 if resets_at:
-                    tip += f" · resets in {_fmt_reset_time(resets_at)}"
+                    tip += " · " + _("resets in {time}").format(
+                        time=_fmt_reset_time(resets_at))
                 self._labels[lbl_key].set_text(f"{icon}{prefix} {pct}%")
                 self._labels[lbl_key].set_tooltip_text(tip)
 

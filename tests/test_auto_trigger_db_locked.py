@@ -362,7 +362,7 @@ def test_claim_next_task_returns_none_when_no_open_tasks(tmp_path):
     )
     db.commit()
 
-    task = TerminalTab._claim_next_task(db, "myproj", "s-aider")
+    task = TerminalTab._claim_next_task(db, "myproj", "s-codex")
     db.close()
     # No task available → caller doesn't fire AUTO-TRIGGER
     assert task is None

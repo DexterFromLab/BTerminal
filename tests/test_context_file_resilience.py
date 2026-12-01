@@ -1,30 +1,33 @@
-"""Cross-feature: AIDER.md symlink resilience after deletion
+"""Cross-feature: AGENTS.md symlink resilience after deletion
 (#43 / #115, audit § 6.3 #16).
+
+(Pierwotnie AIDER.md; po usunięciu aidera mirrorem CLAUDE.md jest
+AGENTS.md — wspólny dla Copilota i Codexa.)
 
 The ctx wizard's `ensure_context_files_for_all_providers` is
 invoked at every wizard finalize. Common scenarios:
-  - User accidentally `rm AIDER.md` (deletes the symlink) →
+  - User accidentally `rm AGENTS.md` (deletes the symlink) →
     next wizard run should recreate it.
   - User accidentally `rm CLAUDE.md` (the source) → next wizard
-    run sees no_source for AIDER.md, intentional broken symlink
+    run sees no_source for AGENTS.md, intentional broken symlink
     is left alone.
   - Both gone → next wizard run reports no_source for both,
-    AIDER.md NOT created.
+    AGENTS.md NOT created.
 
 Three decision branches mapped to the helper's actual return
 codes:
   (a) symlink target removed (CLAUDE.md gone) but symlink exists
-      (AIDER.md → CLAUDE.md broken) → 'exists' (intentional-but-
+      (AGENTS.md → CLAUDE.md broken) → 'exists' (intentional-but-
       broken, leave alone — caller will retry once CLAUDE.md
       regenerates).
-  (b) Both removed → 'no_source' for AIDER.md.
+  (b) Both removed → 'no_source' for AGENTS.md.
   (c) Only symlink removed (CLAUDE.md still there) → 'symlink'
       (recreated).
 
 These pin the resilience contract — wizard re-runs are
 idempotent and recover gracefully from any deletion sequence.
 
-Manual VM smoke (`rm AIDER.md; ctx wizard`) is documented in
+Manual VM smoke (`rm AGENTS.md; ctx wizard`) is documented in
 tests/manual/README.md.
 """
 from __future__ import annotations
@@ -47,51 +50,46 @@ def _seed_claude_md(project_dir, content="# project\n\ncontext"):
 # ─── Branch (c): only symlink removed, source still there ───────────────
 
 
-def test_recreate_symlink_after_user_deletes_aider_md(tmp_path):
-    """User does `rm AIDER.md` (removes symlink). Next ctx wizard
-    finalize → symlink recreated as fresh AIDER.md → CLAUDE.md."""
+def test_recreate_symlink_after_user_deletes_agents_md(tmp_path):
+    """User does `rm AGENTS.md` (removes symlink). Next ctx wizard
+    finalize → symlink recreated as fresh AGENTS.md → CLAUDE.md."""
     _seed_claude_md(tmp_path)
     # First wizard run: creates symlink
-    result1 = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result1 = ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
     assert result1 == "symlink"
-    aider_md = tmp_path / "AIDER.md"
-    assert aider_md.is_symlink()
+    agents_md = tmp_path / "AGENTS.md"
+    assert agents_md.is_symlink()
 
-    # User deletes AIDER.md
-    aider_md.unlink()
-    assert not aider_md.exists()
-    assert not aider_md.is_symlink()
+    # User deletes AGENTS.md
+    agents_md.unlink()
+    assert not agents_md.exists()
+    assert not agents_md.is_symlink()
 
     # Second wizard run: recreates the symlink
-    result2 = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result2 = ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
     assert result2 == "symlink"
-    assert aider_md.is_symlink()
-    assert os.readlink(str(aider_md)) == "CLAUDE.md"
+    assert agents_md.is_symlink()
+    assert os.readlink(str(agents_md)) == "CLAUDE.md"
     # Content matches CLAUDE.md
-    assert "context" in aider_md.read_text()
+    assert "context" in agents_md.read_text()
 
 
-def test_recreate_via_dispatcher_after_aider_md_deletion(tmp_path):
+def test_recreate_via_dispatcher_after_agents_md_deletion(tmp_path):
     """Same scenario via the registry-driven dispatcher
     `ensure_context_files_for_all_providers`. Wizard's actual
-    finalize call. AIDER.md returns 'symlink' on the recreate;
-    AGENTS.md (already exists from first run) returns 'exists'."""
+    finalize call. AGENTS.md (Copilot + Codex) returns 'symlink' on
+    the recreate; CLAUDE.md reports 'self'."""
     _seed_claude_md(tmp_path)
     ensure_context_files_for_all_providers(tmp_path)
 
-    # User deletes ONLY AIDER.md
-    (tmp_path / "AIDER.md").unlink()
-    assert not (tmp_path / "AIDER.md").exists()
-    # AGENTS.md still there
-    assert (tmp_path / "AGENTS.md").is_symlink()
+    # User deletes AGENTS.md
+    (tmp_path / "AGENTS.md").unlink()
+    assert not (tmp_path / "AGENTS.md").exists()
 
     # Re-run dispatcher
     results = ensure_context_files_for_all_providers(tmp_path)
-    assert results.get("AIDER.md") == "symlink"
-    assert results.get("AGENTS.md") == "exists"
+    assert results.get("AGENTS.md") == "symlink"
     assert results.get("CLAUDE.md") == "self"
-    # Both context files present
-    assert (tmp_path / "AIDER.md").is_symlink()
     assert (tmp_path / "AGENTS.md").is_symlink()
 
 
@@ -99,7 +97,7 @@ def test_recreate_via_dispatcher_after_aider_md_deletion(tmp_path):
 
 
 def test_broken_symlink_pointing_to_claude_md_left_intact(tmp_path):
-    """User accidentally `rm CLAUDE.md` (deletes source). AIDER.md
+    """User accidentally `rm CLAUDE.md` (deletes source). AGENTS.md
     is now a broken symlink pointing to nonexistent CLAUDE.md.
 
     Pre-#92 contract (re-pinned here for #115): the link is
@@ -108,20 +106,20 @@ def test_broken_symlink_pointing_to_claude_md_left_intact(tmp_path):
     alone. When CLAUDE.md regenerates (next ctx wizard), the
     symlink resolves automatically."""
     _seed_claude_md(tmp_path)
-    ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
-    aider_md = tmp_path / "AIDER.md"
-    assert aider_md.is_symlink()
+    ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
+    agents_md = tmp_path / "AGENTS.md"
+    assert agents_md.is_symlink()
 
-    # User deletes CLAUDE.md → AIDER.md now broken
+    # User deletes CLAUDE.md → AGENTS.md now broken
     (tmp_path / "CLAUDE.md").unlink()
-    assert os.path.lexists(aider_md)  # symlink still there
-    assert not aider_md.exists()  # but resolves to nothing
+    assert os.path.lexists(agents_md)  # symlink still there
+    assert not agents_md.exists()  # but resolves to nothing
 
     # Helper sees broken symlink → 'exists' (intentional, leave alone)
-    result = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result = ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
     assert result == "exists"
     # Still pointing at CLAUDE.md (no relink to something else)
-    assert os.readlink(str(aider_md)) == "CLAUDE.md"
+    assert os.readlink(str(agents_md)) == "CLAUDE.md"
 
 
 def test_broken_symlink_self_heals_when_claude_md_regenerates(tmp_path):
@@ -129,19 +127,19 @@ def test_broken_symlink_self_heals_when_claude_md_regenerates(tmp_path):
     regenerated → next wizard run sees the link works again,
     returns 'exists' (no rewrite needed)."""
     _seed_claude_md(tmp_path)
-    ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
     (tmp_path / "CLAUDE.md").unlink()
-    assert not (tmp_path / "AIDER.md").exists()  # broken
+    assert not (tmp_path / "AGENTS.md").exists()  # broken
 
     # Wizard regenerates CLAUDE.md (e.g. user fills the form again)
     _seed_claude_md(tmp_path, content="# regenerated\n\nnew context")
-    # Now AIDER.md (still a symlink) resolves again
-    aider_md = tmp_path / "AIDER.md"
-    assert aider_md.exists()
-    assert "regenerated" in aider_md.read_text()
+    # Now AGENTS.md (still a symlink) resolves again
+    agents_md = tmp_path / "AGENTS.md"
+    assert agents_md.exists()
+    assert "regenerated" in agents_md.read_text()
 
     # Idempotent re-run: no rewrite
-    result = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result = ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
     assert result == "exists"
 
 
@@ -149,17 +147,17 @@ def test_broken_symlink_self_heals_when_claude_md_regenerates(tmp_path):
 
 
 def test_both_files_removed_returns_no_source(tmp_path):
-    """User does `rm AIDER.md CLAUDE.md`. Next wizard run → no
-    CLAUDE.md to mirror, AIDER.md not created."""
+    """User does `rm AGENTS.md CLAUDE.md`. Next wizard run → no
+    CLAUDE.md to mirror, AGENTS.md not created."""
     _seed_claude_md(tmp_path)
-    ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
 
-    (tmp_path / "AIDER.md").unlink()
+    (tmp_path / "AGENTS.md").unlink()
     (tmp_path / "CLAUDE.md").unlink()
 
-    result = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result = ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
     assert result == "no_source"
-    assert not (tmp_path / "AIDER.md").exists()
+    assert not (tmp_path / "AGENTS.md").exists()
 
 
 def test_both_removed_via_dispatcher(tmp_path):
@@ -170,15 +168,14 @@ def test_both_removed_via_dispatcher(tmp_path):
     ensure_context_files_for_all_providers(tmp_path)
 
     # Wipe all context files
-    for fn in ("CLAUDE.md", "AIDER.md", "AGENTS.md"):
+    for fn in ("CLAUDE.md", "AGENTS.md"):
         (tmp_path / fn).unlink()
 
     results = ensure_context_files_for_all_providers(tmp_path)
     assert results.get("CLAUDE.md") == "self"
-    assert results.get("AIDER.md") == "no_source"
     assert results.get("AGENTS.md") == "no_source"
     # No files materialized
-    for fn in ("CLAUDE.md", "AIDER.md", "AGENTS.md"):
+    for fn in ("CLAUDE.md", "AGENTS.md"):
         assert not (tmp_path / fn).exists()
 
 
@@ -187,78 +184,73 @@ def test_both_removed_via_dispatcher(tmp_path):
 
 def test_symlink_replaced_with_regular_file_treated_as_user_custom(
         tmp_path):
-    """User does `rm AIDER.md; nano AIDER.md` to write their own.
+    """User does `rm AGENTS.md; nano AGENTS.md` to write their own.
     Next wizard run sees the regular file → 'exists' → leaves it
     alone (no clobber, even though it's not a symlink anymore)."""
     _seed_claude_md(tmp_path)
-    ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
-    aider_md = tmp_path / "AIDER.md"
-    aider_md.unlink()
-    aider_md.write_text("# Aider-specific\n\nfoo bar")
+    ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
+    agents_md = tmp_path / "AGENTS.md"
+    agents_md.unlink()
+    agents_md.write_text("# Agents-specific\n\nfoo bar")
 
-    result = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result = ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
     assert result == "exists"
     # User content untouched
-    assert aider_md.read_text() == "# Aider-specific\n\nfoo bar"
-    assert not aider_md.is_symlink()
+    assert agents_md.read_text() == "# Agents-specific\n\nfoo bar"
+    assert not agents_md.is_symlink()
 
 
 def test_regular_file_then_user_recreates_as_symlink_manually(tmp_path):
-    """User does `rm AIDER.md && ln -s CLAUDE.md AIDER.md` (manual
+    """User does `rm AGENTS.md && ln -s CLAUDE.md AGENTS.md` (manual
     repair). Wizard sees the new symlink → 'exists', no double-
     create."""
     _seed_claude_md(tmp_path)
-    ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
-    aider_md = tmp_path / "AIDER.md"
-    aider_md.unlink()
-    aider_md.symlink_to("CLAUDE.md")  # user manually re-links
+    ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
+    agents_md = tmp_path / "AGENTS.md"
+    agents_md.unlink()
+    agents_md.symlink_to("CLAUDE.md")  # user manually re-links
 
-    result = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result = ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
     assert result == "exists"
-    assert aider_md.is_symlink()
-    assert os.readlink(str(aider_md)) == "CLAUDE.md"
+    assert agents_md.is_symlink()
+    assert os.readlink(str(agents_md)) == "CLAUDE.md"
 
 
 # ─── Cross-feature: dispatcher idempotency across multiple deletions ────
 
 
-def test_dispatcher_resilient_to_partial_deletions(tmp_path):
-    """Mixed state: AIDER.md removed (symlink), AGENTS.md still
-    present, CLAUDE.md still present. Dispatcher recreates the
-    one that's missing, leaves the others alone."""
+def test_dispatcher_shared_agents_md_reported_once(tmp_path):
+    """Copilot i Codex deklarują ten sam AGENTS.md. Dyspozytor zapisuje
+    go raz i raportuje wynik pierwszego zapisu ('symlink'), a nie
+    'exists' z drugiego przebiegu dla tego samego pliku. Wycofany
+    AIDER.md nie powstaje."""
     _seed_claude_md(tmp_path)
-    ensure_context_files_for_all_providers(tmp_path)
-
-    # Remove ONLY aider — both copilot's AGENTS.md and CLAUDE.md
-    # untouched
-    (tmp_path / "AIDER.md").unlink()
 
     results = ensure_context_files_for_all_providers(tmp_path)
-    assert results.get("AIDER.md") == "symlink"  # recreated
-    assert results.get("AGENTS.md") == "exists"  # left alone
-    assert results.get("CLAUDE.md") == "self"  # source
+    assert set(results) == {"CLAUDE.md", "AGENTS.md"}, results
+    assert results["AGENTS.md"] == "symlink"
+    assert results["CLAUDE.md"] == "self"
 
-    # All present
-    assert (tmp_path / "AIDER.md").is_symlink()
     assert (tmp_path / "AGENTS.md").is_symlink()
     assert (tmp_path / "CLAUDE.md").is_file()
+    assert not os.path.lexists(tmp_path / "AIDER.md")
 
 
 def test_dispatcher_idempotent_with_repeated_deletions(tmp_path):
-    """User deletes AIDER.md → wizard recreates → user deletes
+    """User deletes AGENTS.md → wizard recreates → user deletes
     again → wizard recreates again. Idempotent across N cycles."""
     _seed_claude_md(tmp_path)
 
     for cycle in range(5):
         ensure_context_files_for_all_providers(tmp_path)
-        aider_md = tmp_path / "AIDER.md"
-        assert aider_md.is_symlink(), (
-            f"cycle {cycle}: AIDER.md not a symlink"
+        agents_md = tmp_path / "AGENTS.md"
+        assert agents_md.is_symlink(), (
+            f"cycle {cycle}: AGENTS.md not a symlink"
         )
         # Verify content roundtrip via symlink
-        assert "context" in aider_md.read_text()
+        assert "context" in agents_md.read_text()
         # Delete + repeat
-        aider_md.unlink()
+        agents_md.unlink()
 
 
 # ─── Stale-symlink-fix path also re-engages after re-delete (#92) ───────
@@ -266,41 +258,41 @@ def test_dispatcher_idempotent_with_repeated_deletions(tmp_path):
 
 def test_stale_symlink_repair_after_user_changes_target_then_deletes(
         tmp_path):
-    """User scenario: original symlink AIDER.md → CLAUDE.md.
-    User does `ln -sf OLD_CONTEXT.md AIDER.md` (relinks at
+    """User scenario: original symlink AGENTS.md → CLAUDE.md.
+    User does `ln -sf OLD_CONTEXT.md AGENTS.md` (relinks at
     different target), OLD_CONTEXT.md doesn't exist → stale
     broken symlink. Next wizard run repairs it back to CLAUDE.md
     via the 'fixed' return code."""
     _seed_claude_md(tmp_path)
-    ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
-    aider_md = tmp_path / "AIDER.md"
+    ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
+    agents_md = tmp_path / "AGENTS.md"
 
     # User relinks to a non-existent file
-    aider_md.unlink()
-    aider_md.symlink_to("OLD_CONTEXT.md")
-    assert not aider_md.exists()  # broken
+    agents_md.unlink()
+    agents_md.symlink_to("OLD_CONTEXT.md")
+    assert not agents_md.exists()  # broken
 
     # Wizard's 'fixed' path repairs it
-    result = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result = ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
     assert result == "fixed"
-    assert os.readlink(str(aider_md)) == "CLAUDE.md"
-    assert aider_md.exists()  # resolves now
+    assert os.readlink(str(agents_md)) == "CLAUDE.md"
+    assert agents_md.exists()  # resolves now
 
 
 def test_repaired_symlink_idempotent_on_repeat_runs(tmp_path):
     """After 'fixed' path repairs the symlink, subsequent runs
     return 'exists' (no double-fix loop)."""
     _seed_claude_md(tmp_path)
-    aider_md = tmp_path / "AIDER.md"
-    aider_md.symlink_to("STALE.md")  # broken from the start
+    agents_md = tmp_path / "AGENTS.md"
+    agents_md.symlink_to("STALE.md")  # broken from the start
 
-    result1 = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result1 = ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
     assert result1 == "fixed"
 
-    result2 = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result2 = ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
     assert result2 == "exists"
 
-    result3 = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result3 = ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
     assert result3 == "exists"
 
 
@@ -317,12 +309,10 @@ def test_dispatcher_safe_for_multiple_finalizes_no_changes(tmp_path):
     third = ensure_context_files_for_all_providers(tmp_path)
 
     # First creates everything
-    assert first.get("AIDER.md") == "symlink"
     assert first.get("AGENTS.md") == "symlink"
 
     # Second + third report exists (no rewrites)
     for results in (second, third):
-        assert results.get("AIDER.md") == "exists"
         assert results.get("AGENTS.md") == "exists"
         assert results.get("CLAUDE.md") == "self"
 
@@ -330,21 +320,21 @@ def test_dispatcher_safe_for_multiple_finalizes_no_changes(tmp_path):
 # ─── Cross: source modification picked up via symlink resolution ────────
 
 
-def test_claude_md_modifications_visible_via_aider_md_symlink(tmp_path):
+def test_claude_md_modifications_visible_via_agents_md_symlink(tmp_path):
     """User edits CLAUDE.md after the symlink was created.
-    AIDER.md (the symlink) automatically reflects the change —
+    AGENTS.md (the symlink) automatically reflects the change —
     no wizard re-run needed. Pin so a future refactor that
     switches to copy-mode by default is forced to re-document
     this contract."""
     _seed_claude_md(tmp_path, content="version 1")
-    ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
-    aider_md = tmp_path / "AIDER.md"
-    assert "version 1" in aider_md.read_text()
+    ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
+    agents_md = tmp_path / "AGENTS.md"
+    assert "version 1" in agents_md.read_text()
 
     # User edits CLAUDE.md directly
     (tmp_path / "CLAUDE.md").write_text("version 2 — updated")
     # Symlink resolves to new content automatically
-    assert "version 2" in aider_md.read_text()
+    assert "version 2" in agents_md.read_text()
     # Helper rerun reports 'exists' (no rewrite needed)
-    result = ensure_context_file_alongside_claude(tmp_path, "AIDER.md")
+    result = ensure_context_file_alongside_claude(tmp_path, "AGENTS.md")
     assert result == "exists"

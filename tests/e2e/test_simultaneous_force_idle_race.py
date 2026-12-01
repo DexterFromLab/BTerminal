@@ -1,7 +1,7 @@
 """Race condition: simultaneous force_idle on 2 tabs claiming from
 same task pool (#37 / #109, audit § 6.2 #10).
 
-Plan: seed 1 task in CTX DB, open Aider + Copilot tabs sharing
+Plan: seed 1 task in CTX DB, open Codex + Copilot tabs sharing
 that project, fire force_idle on BOTH tabs in parallel via
 concurrent.futures, assert exactly 1 tab claimed (atomic SQL
 serialization), the other observes None and doesn't fire
@@ -20,7 +20,7 @@ Three decision branches:
       IS NULL filter excludes the claimed task → second tab
       returns None cleanly.
 
-Pre-#109 baseline (pinned by tests/e2e/test_concurrent_aider_
+Pre-#109 baseline (pinned by tests/e2e/test_concurrent_codex_
 claude_spawn.py:test_concurrent_claim_threads_serialize_via_
 begin_immediate): without BEGIN IMMEDIATE the SELECT-then-INSERT
 window allowed both threads to see 'unclaimed' and both INSERT
@@ -140,7 +140,7 @@ def _seed_db(path, project="myproj", task_ids=None, autorun=1):
 
 
 def test_sequential_claim_second_call_returns_none(tmp_path):
-    """(c) Sequential: aider claims t-1; copilot then calls
+    """(c) Sequential: codex claims t-1; copilot then calls
     _claim_next_task → WHERE c.task_id IS NULL excludes claimed
     rows → returns None. Pin baseline."""
     db_path = tmp_path / "context.db"
@@ -153,13 +153,13 @@ def test_sequential_claim_second_call_returns_none(tmp_path):
     db2 = sqlite3.connect(str(db_path))
     db2.row_factory = sqlite3.Row
 
-    aider = TerminalTab._claim_next_task(db1, "myproj", "s-aider")
-    assert aider is not None
-    assert aider["task_id"] == "t-1"
+    codex = TerminalTab._claim_next_task(db1, "myproj", "s-codex")
+    assert codex is not None
+    assert codex["task_id"] == "t-1"
 
     copilot = TerminalTab._claim_next_task(db2, "myproj", "s-copilot")
     assert copilot is None, (
-        f"copilot got task despite aider's prior claim: {copilot!r}"
+        f"copilot got task despite codex's prior claim: {copilot!r}"
     )
 
     db1.close(); db2.close()
@@ -192,7 +192,7 @@ def test_concurrent_force_idle_serializes_via_begin_immediate(tmp_path):
         finally:
             c.close()
 
-    t1 = threading.Thread(target=worker, args=("s-aider",))
+    t1 = threading.Thread(target=worker, args=("s-codex",))
     t2 = threading.Thread(target=worker, args=("s-copilot",))
     t1.start(); t2.start()
     t1.join(); t2.join()
@@ -434,8 +434,8 @@ def _seed_full_ctx_db(home, project_name, project_dir, task_ids,
 
 
 @pytest.fixture
-def bterminal_with_aider_copilot_one_task():
-    """BT subprocess with mock aider + copilot binaries + 2 AI
+def bterminal_with_codex_copilot_one_task():
+    """BT subprocess with mock codex + copilot binaries + 2 AI
     sessions sharing one project + EXACTLY 1 unclaimed task."""
     from tests._subprocess_helpers import seed_license
 
@@ -444,7 +444,7 @@ def bterminal_with_aider_copilot_one_task():
 
     fake_bin = Path(home) / "fake-bin"
     fake_bin.mkdir(parents=True, exist_ok=True)
-    for name in ("aider", "copilot"):
+    for name in ("codex", "copilot"):
         target = fake_bin / name
         shutil.copy(str(MOCK_SRC), str(target))
         target.chmod(target.stat().st_mode
@@ -458,8 +458,8 @@ def bterminal_with_aider_copilot_one_task():
     cfg_dir.mkdir(parents=True, exist_ok=True)
     (cfg_dir / "ai_sessions.json").write_text(json.dumps([
         {
-            "id": "aider-1", "name": "AiderSession",
-            "provider": "aider", "project_dir": str(project_dir),
+            "id": "codex-1", "name": "CodexSession",
+            "provider": "codex", "project_dir": str(project_dir),
             "color": "#fab387", "provider_options": {},
         },
         {
@@ -554,20 +554,20 @@ def _enable_autorun(home, project_name):
 
 
 def test_simultaneous_force_idle_yields_exactly_one_auto_trigger(
-        bterminal_with_aider_copilot_one_task):
-    """E2E headline #109: Aider + Copilot tabs share 1 task. Fire
+        bterminal_with_codex_copilot_one_task):
+    """E2E headline #109: Codex + Copilot tabs share 1 task. Fire
     force_idle on both via concurrent.futures. Exactly 1 tab
     receives [AUTO-TRIGGER]; the other observes None and stays
     silent. Verifies the BEGIN IMMEDIATE serialization works
     end-to-end through the REST → GLib idle → DB path."""
-    state = bterminal_with_aider_copilot_one_task
+    state = bterminal_with_codex_copilot_one_task
     base, token = state["base"], state["token"]
 
-    # Open Aider tab
-    status, body = _http(base, token, "POST", "/api/tabs/ai/aider",
-                          {"config_name": "AiderSession"})
+    # Open Codex tab
+    status, body = _http(base, token, "POST", "/api/tabs/ai/codex",
+                          {"config_name": "CodexSession"})
     assert status == 200, body
-    aider_idx = body["idx"]
+    codex_idx = body["idx"]
     # Open Copilot tab
     status, body = _http(base, token, "POST", "/api/tabs/ai/copilot",
                           {"config_name": "CopilotSession"})
@@ -584,7 +584,7 @@ def test_simultaneous_force_idle_yields_exactly_one_auto_trigger(
                       f"/api/tabs/{idx}/force_idle", {})
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        futures = [pool.submit(fire, aider_idx),
+        futures = [pool.submit(fire, codex_idx),
                    pool.submit(fire, copilot_idx)]
         for f in as_completed(futures):
             status, _ = f.result()
@@ -625,14 +625,14 @@ def test_simultaneous_force_idle_yields_exactly_one_auto_trigger(
 
 
 def test_simultaneous_force_idle_does_not_corrupt_stderr(
-        bterminal_with_aider_copilot_one_task):
+        bterminal_with_codex_copilot_one_task):
     """No AssertionError / Traceback in BT stderr after the race —
     the GLib main loop survived both concurrent force_idle calls."""
-    state = bterminal_with_aider_copilot_one_task
+    state = bterminal_with_codex_copilot_one_task
     base, token = state["base"], state["token"]
 
-    _http(base, token, "POST", "/api/tabs/ai/aider",
-           {"config_name": "AiderSession"})
+    _http(base, token, "POST", "/api/tabs/ai/codex",
+           {"config_name": "CodexSession"})
     _http(base, token, "POST", "/api/tabs/ai/copilot",
            {"config_name": "CopilotSession"})
     time.sleep(0.5)

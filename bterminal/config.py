@@ -92,16 +92,19 @@ _OPTIONS_DEFAULTS = {
     # override via provider_options.image_paste_template (#71)
     # supersedes both this toggle and the provider default.
     "image_paste_hint_enabled": True,
-    # Task #7 (#79 in audit doc): per-provider local model overrides.
-    # Map provider name → ollama tag (e.g. "aider" → "qwen2.5-coder:1.5b").
-    # Empty dict = use provider's capabilities.default_model. Edited
-    # via OptionsDialog 'Set as default' button.
-    "default_local_model_for_provider": {},
     # Task #11 (#83): names of bundled providers the user has hidden
     # via OptionsDialog → AI Providers. Disabled providers stay
     # registered (existing sessions keep working) but vanish from the
     # Add AI Session dropdown. Empty list = all enabled (default).
     "disabled_providers": [],
+    # Comms (inter-agent messenger, 2026-09). mode: "off" | "server" (this
+    # instance runs the hub on bind:port) | "client" (tabs talk to `url`
+    # using `join_token` to register). See bterminal/comms/identity.py.
+    # Klucze tej sekcji trzymamy zgodne z comms.identity.COMMS_OPTION_DEFAULTS
+    # (test_options_migration pilnuje zgodności) — dzięki temu odczyt dopisuje
+    # nowe klucze do pamięci, a zapis nie musi ruszać pliku (PRB-010).
+    "comms": {"mode": "off", "bind": "0.0.0.0", "port": 7781, "url": "", "join_token": "",
+              "admin_token": "", "font": {"family": "", "size": 10}},
 }
 
 # R1.f2: gdy load wykryje uszkodzony JSON, zapisuje tu wyjątek żeby
@@ -111,10 +114,37 @@ _OPTIONS_DEFAULTS = {
 _options_load_error: Exception | None = None
 
 
+def _deep_merge(base: dict, overlay: dict) -> dict:
+    """Scalenie `overlay` na `base` w głąb. Zagnieżdżone słowniki (comms,
+    remote_control) łączą się klucz po kluczu, więc nowy klucz w defaultach
+    dochodzi bez ruszania wartości, które użytkownik już ma w pliku."""
+    out = dict(base)
+    for key, value in (overlay or {}).items():
+        current = out.get(key)
+        if isinstance(current, dict) and isinstance(value, dict):
+            out[key] = _deep_merge(current, value)
+        else:
+            out[key] = value
+    return out
+
+
+def _read_options_file() -> dict:
+    """Zawartość options.json albo pusty słownik (brak pliku / nieczytelny)."""
+    try:
+        with open(OPTIONS_FILE, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except Exception:  # JSONDecodeError, OSError, ...
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def _load_options():
     """Load options.json. Trzy przypadki:
     1. Brak pliku → defaults (R1.f1, silent).
-    2. Plik valid → merge z defaultami (forward-compat).
+    2. Plik valid → deep merge z defaultami (forward-compat): wartości z
+       pliku wygrywają, nowe klucze — także w zagnieżdżonych sekcjach jak
+       `comms` — dochodzą z defaultów. Odczyt niczego nie zapisuje, więc
+       samo uruchomienie nowej wersji nie może zmienić pliku (PRB-010).
     3. Plik istnieje ale invalid JSON / unreadable → self-heal:
        defaults używane w runtime + plik nadpisany defaultami +
        error zapisany w `_options_load_error` do późniejszego dialog'u.
@@ -126,14 +156,22 @@ def _load_options():
     try:
         with open(OPTIONS_FILE, encoding="utf-8") as fh:
             data = json.load(fh)
-        return {**_OPTIONS_DEFAULTS, **data}
+        if not isinstance(data, dict):
+            raise ValueError(f"options.json: oczekiwano obiektu, jest {type(data).__name__}")
+        return _deep_merge(_OPTIONS_DEFAULTS, data)
     except Exception as exc:  # JSONDecodeError, OSError, ...
         _options_load_error = exc
         # Self-heal: nadpisz defaultami żeby kolejny start był czysty.
+        # Uszkodzony plik odkładamy obok — nie ma z czego scalać, ale
+        # użytkownik ma szansę odzyskać z niego swoje ustawienia.
         # Cicha porażka jeśli nie da się zapisać (np. permissions) —
         # i tak runtime będzie miał defaults z return'a.
         try:
             os.makedirs(CONFIG_DIR, exist_ok=True)
+            try:
+                os.replace(OPTIONS_FILE, OPTIONS_FILE + ".corrupt")
+            except OSError:
+                pass
             with open(OPTIONS_FILE, "w", encoding="utf-8") as fh:
                 json.dump(_OPTIONS_DEFAULTS, fh, indent=2)
         except OSError:
@@ -141,10 +179,41 @@ def _load_options():
         return dict(_OPTIONS_DEFAULTS)
 
 
-def _save_options(opts):
+def save_options(changes: dict) -> dict:
+    """Zapisz WYŁĄCZNIE `changes` do options.json (read-modify-write).
+
+    Reguła po PRB-010: zapis nigdy nie zastępuje istniejącej wartości
+    wartością domyślną. Podstawą jest zawsze plik z dysku, a nie stan
+    z pamięci procesu — dzięki temu proces, który wystartował z
+    defaultami (albo z niepełnym słownikiem), nie kasuje ustawień
+    zapisanych przez inny proces ani kluczy, których nie zna.
+    Zagnieżdżone sekcje scalają się w głąb, więc
+    ``save_options({"comms": {"admin_token": "..."}})`` nie rusza
+    `comms.mode`.
+
+    Zwraca zapisany słownik (zawartość pliku po scaleniu).
+    """
+    merged = _deep_merge(_read_options_file(), changes or {})
     os.makedirs(CONFIG_DIR, exist_ok=True)
-    with open(OPTIONS_FILE, "w", encoding="utf-8") as fh:
-        json.dump(opts, fh, indent=2)
+    tmp = OPTIONS_FILE + ".tmp"
+    # 0600: plik trzyma tokeny Comms i sterowania zdalnego (wcześniej
+    # powstawał z umask, zwykle 0664 — czytelny dla grupy).
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    os.fchmod(fd, 0o600)
+    with open(fd, "w", encoding="utf-8") as fh:
+        json.dump(merged, fh, indent=2)
+    os.replace(tmp, OPTIONS_FILE)
+    return merged
+
+
+def _save_options(opts):
+    """Zgodność wstecz: zapis „całego” słownika opcji.
+
+    Też scala z plikiem (nigdy nie skraca go o klucze, których
+    wywołujący nie zna). Nowy kod woła `save_options` z samymi
+    zmienionymi kluczami.
+    """
+    return save_options(opts)
 
 
 _OPTIONS = _load_options()
@@ -180,6 +249,13 @@ CATPPUCCIN_MOCHA = {
     "base":      "#1e1e2e",
     "mantle":    "#181825",
     "crust":     "#11111b",
+    # Komunikator (R66 / ZAD-038) — odpowiedniki układu GG w ciemnym motywie.
+    "comms_bubble_left":  "#2b2b2b",
+    "comms_bubble_right": "#5a4d1a",
+    "comms_bubble_text":  "#cdd6f4",
+    "comms_thread_bg":    "#1e1e2e",
+    "comms_list_bg":      "#181825",
+    "comms_link":         "#89b4fa",
 }
 
 CATPPUCCIN_LATTE = {
@@ -209,6 +285,14 @@ CATPPUCCIN_LATTE = {
     "base":      "#eff1f5",
     "mantle":    "#e6e9ef",
     "crust":     "#dce0e8",
+    # Komunikator (R66 / ZAD-038): białe okno rozmowy, cudze dymki jasnoszare,
+    # własne żółte — jak we wzorcu.
+    "comms_bubble_left":  "#f4f4f4",
+    "comms_bubble_right": "#fff3b0",
+    "comms_bubble_text":  "#1f2933",
+    "comms_thread_bg":    "#ffffff",
+    "comms_list_bg":      "#f2f2f2",
+    "comms_link":         "#1e66f5",
 }
 
 # Active theme — mutable, switched at runtime via _toggle_theme in bterminal.py
@@ -283,6 +367,39 @@ treeview {{ background-color: {t['mantle']}; color: {t['text']}; }}
 treeview:selected {{ background-color: {t['surface1']}; color: {t['text']}; }}
 treeview:hover {{ background-color: {t['surface0']}; }}
 textview text {{ background-color: {t['base']}; color: {t['text']}; }}
+/* Komunikator w stylu GG (R66 / ZAD-038): jasne okno, dymki rozróżniające
+   nadawcę, drobne szare nagłówki. Kolory z jednego miejsca — motyw jasny
+   bierze wartości wprost, ciemny nadpisuje je niżej. */
+.comms-msg-left {{ background-color: {t['comms_bubble_left']}; border-radius: 8px; padding: 5px 9px; }}
+.comms-msg-right {{ background-color: {t['comms_bubble_right']}; border-radius: 8px; padding: 5px 9px; }}
+.comms-msg-left label, .comms-msg-right label {{ color: {t['comms_bubble_text']}; }}
+.comms-msg-head {{ font-size: 90%; }}
+.comms-day-sep {{ padding: 2px 0; }}
+/* Tło i kolor tekstu razem: samo tło zostawiało czarne napisy na ciemnym
+   motywie (uwaga z przeglądu PR #5). */
+.comms-thread {{ background-color: {t['comms_thread_bg']}; color: {t['text']}; }}
+.comms-thread label {{ color: {t['text']}; }}
+.comms-list {{ background-color: {t['comms_list_bg']}; color: {t['text']}; }}
+.comms-list label {{ color: {t['text']}; }}
+.comms-list row:selected, .comms-list row:selected label {{ color: {t['text']}; }}
+.comms-card, .comms-card label {{ color: {t['text']}; }}
+/* Okno bez fokusu (GTK „backdrop”) wygaszało napisy do nieczytelności —
+   trzymamy ten sam kolor tekstu w obu stanach. */
+.comms-thread:backdrop, .comms-thread label:backdrop,
+.comms-list:backdrop, .comms-list label:backdrop,
+.comms-card:backdrop, .comms-card label:backdrop,
+.comms-msg-left:backdrop label, .comms-msg-right:backdrop label {{ color: {t['text']}; }}
+/* Odnośnik [ZAD-nnn] w dymku: kolor motywu, nie domyślny niebieski, który
+   na żółtym tle i na ciemnym dymku ginął. */
+.comms-msg-left link, .comms-msg-right link,
+.comms-msg-left link:backdrop, .comms-msg-right link:backdrop {{ color: {t['comms_link']}; }}
+.comms-msg-left:backdrop {{ background-color: {t['comms_bubble_left']}; }}
+.comms-msg-right:backdrop {{ background-color: {t['comms_bubble_right']}; }}
+.comms-presence-free, .comms-presence-busy, .comms-presence-online,
+.comms-presence-offline, .comms-presence-stopped {{
+    background-color: {t['comms_thread_bg']}; border-radius: 50%; padding: 0 1px; }}
+.tab-docker {{ border: 2px solid #2e8b57; }}
+.tab-docker-badge {{ color: #2e8b57; font-size: 10px; font-weight: bold; padding: 0 4px; border: 1px solid #2e8b57; border-radius: 3px; }}
 .tab-close-btn {{ background: transparent; border: none; border-radius: 4px; padding: 0; min-width: 20px; min-height: 20px; color: {t['overlay1']}; }}
 .tab-close-btn:hover {{ background: {t['surface2']}; color: {t['red']}; }}
 stackswitcher {{ background: {t['crust']}; border-bottom: 1px solid {t['surface0']}; }}

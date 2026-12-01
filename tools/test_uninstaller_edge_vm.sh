@@ -54,7 +54,7 @@ EOSTUB
             ln -sf '$home/.local/share/bterminal/bterminal-launcher' '$home/.local/bin/'\$s
         done
         # AI bin symlinks
-        for s in claude copilot aider; do
+        for s in claude copilot codex; do
             ln -sf /bin/echo '$home/.local/bin/'\$s
         done
         # Desktop integration files

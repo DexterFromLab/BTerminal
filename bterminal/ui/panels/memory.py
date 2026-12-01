@@ -23,6 +23,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango
 
+from bterminal.i18n import _
 from bterminal.config import (
     CATPPUCCIN,
     CONFIG_DIR,
@@ -52,7 +53,7 @@ class MemoryPanel(Gtk.Box):
         self._rules_store = None
         self._db_monitor = None  # set up in _setup_db_monitor below
 
-        header = Gtk.Label(label="Memory")
+        header = Gtk.Label(label=_("Memory"))
         header.get_style_context().add_class("sidebar-header")
         header.set_halign(Gtk.Align.START)
         header.set_hexpand(True)
@@ -63,7 +64,7 @@ class MemoryPanel(Gtk.Box):
         proj_box.set_margin_start(6)
         proj_box.set_margin_end(6)
         proj_box.set_margin_top(6)
-        proj_lbl = Gtk.Label(label="Project:")
+        proj_lbl = Gtk.Label(label=_("Project:"))
         proj_lbl.set_halign(Gtk.Align.START)
         self._proj_combo = Gtk.ComboBoxText()
         self._proj_combo.set_hexpand(True)
@@ -71,7 +72,7 @@ class MemoryPanel(Gtk.Box):
         proj_box.pack_start(proj_lbl, False, False, 0)
         proj_box.pack_start(self._proj_combo, True, True, 0)
         btn_refresh_proj = Gtk.Button(label="⟳")
-        btn_refresh_proj.set_tooltip_text("Refresh project list")
+        btn_refresh_proj.set_tooltip_text(_("Refresh project list"))
         btn_refresh_proj.get_style_context().add_class("sidebar-btn")
         btn_refresh_proj.connect("clicked", lambda _: self._load_projects())
         proj_box.pack_start(btn_refresh_proj, False, False, 0)
@@ -87,7 +88,7 @@ class MemoryPanel(Gtk.Box):
         self.pack_start(scroll, True, True, 0)
 
         # ── Injection config ─────────────────────────────────────────────
-        cfg_frame = self._make_section("⚙ Injection Config")
+        cfg_frame = self._make_section("⚙ " + _("Injection Config"))
         cfg_body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         cfg_body.set_margin_start(8)
         cfg_body.set_margin_end(8)
@@ -95,29 +96,29 @@ class MemoryPanel(Gtk.Box):
 
         inj_row = Gtk.Box(spacing=6)
         Gtk.Label(label="Inject rules every N prompts:").set_halign(Gtk.Align.START)
-        inj_lbl = Gtk.Label(label="Inject rules every:")
+        inj_lbl = Gtk.Label(label=_("Inject rules every:"))
         inj_lbl.set_halign(Gtk.Align.START)
         self._spin_inject = Gtk.SpinButton.new_with_range(1, 500, 1)
         self._spin_inject.set_value(DEFAULT_INJECT_EVERY)
         self._spin_inject.set_width_chars(4)
         inj_row.pack_start(inj_lbl, True, True, 0)
         inj_row.pack_start(self._spin_inject, False, False, 0)
-        inj_row.pack_start(Gtk.Label(label="prompts"), False, False, 0)
+        inj_row.pack_start(Gtk.Label(label=_("prompts")), False, False, 0)
         cfg_body.pack_start(inj_row, False, False, 0)
 
         ref_row = Gtk.Box(spacing=6)
-        ref_lbl = Gtk.Label(label="Refresh CTX every:")
+        ref_lbl = Gtk.Label(label=_("Refresh CTX every:"))
         ref_lbl.set_halign(Gtk.Align.START)
         self._spin_refresh = Gtk.SpinButton.new_with_range(1, 1000, 1)
         self._spin_refresh.set_value(DEFAULT_REFRESH_EVERY)
         self._spin_refresh.set_width_chars(4)
         ref_row.pack_start(ref_lbl, True, True, 0)
         ref_row.pack_start(self._spin_refresh, False, False, 0)
-        ref_row.pack_start(Gtk.Label(label="prompts"), False, False, 0)
+        ref_row.pack_start(Gtk.Label(label=_("prompts")), False, False, 0)
         cfg_body.pack_start(ref_row, False, False, 0)
 
         apply_row = Gtk.Box(spacing=8)
-        btn_save_cfg = Gtk.Button(label="Apply")
+        btn_save_cfg = Gtk.Button(label=_("Apply"))
         btn_save_cfg.get_style_context().add_class("sidebar-btn")
         btn_save_cfg.connect("clicked", self._on_save_config)
         apply_row.pack_start(btn_save_cfg, False, False, 0)
@@ -130,7 +131,7 @@ class MemoryPanel(Gtk.Box):
         inner.pack_start(cfg_frame, False, False, 0)
 
         # ── Rules list ───────────────────────────────────────────────────
-        rules_frame = self._make_section("📋 Rules")
+        rules_frame = self._make_section("📋 " + _("Rules"))
         rules_body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         rules_body.set_margin_start(8)
         rules_body.set_margin_end(8)
@@ -155,7 +156,7 @@ class MemoryPanel(Gtk.Box):
 
         ren_text = Gtk.CellRendererText()
         ren_text.set_property("ellipsize", Pango.EllipsizeMode.END)
-        col_text = Gtk.TreeViewColumn("Rule", ren_text, text=2)
+        col_text = Gtk.TreeViewColumn(_("Rule"), ren_text, text=2)
         col_text.set_expand(True)
         tv.append_column(col_text)
 
@@ -169,7 +170,7 @@ class MemoryPanel(Gtk.Box):
         # Add rule entry
         add_box = Gtk.Box(spacing=4)
         self._rule_entry = Gtk.Entry()
-        self._rule_entry.set_placeholder_text("New rule…")
+        self._rule_entry.set_placeholder_text(_("New rule…"))
         self._rule_entry.set_hexpand(True)
         self._rule_entry.connect("activate", self._on_add_rule)
         btn_add = Gtk.Button(label="+")
@@ -187,7 +188,7 @@ class MemoryPanel(Gtk.Box):
         inner.pack_start(rules_frame, False, False, 0)
 
         # ── Session logs ─────────────────────────────────────────────────
-        logs_frame = self._make_section("📜 Session Logs")
+        logs_frame = self._make_section("📜 " + _("Session Logs"))
         logs_body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         logs_body.set_margin_start(8)
         logs_body.set_margin_end(8)
@@ -210,11 +211,11 @@ class MemoryPanel(Gtk.Box):
         logs_body.pack_start(logs_scroll, True, True, 0)
 
         collect_row = Gtk.Box(spacing=8)
-        btn_collect = Gtk.Button(label="Collect & View")
+        btn_collect = Gtk.Button(label=_("Collect & View"))
         btn_collect.get_style_context().add_class("sidebar-btn")
         btn_collect.connect("clicked", self._on_collect_log)
         collect_row.pack_start(btn_collect, False, False, 0)
-        self._collect_status_lbl = Gtk.Label(label="↑ double-click to view")
+        self._collect_status_lbl = Gtk.Label(label=_("↑ double-click to view"))
         self._collect_status_lbl.get_style_context().add_class("dim-label")
         collect_row.pack_start(self._collect_status_lbl, False, False, 0)
         logs_body.pack_start(collect_row, False, False, 0)
@@ -223,7 +224,7 @@ class MemoryPanel(Gtk.Box):
         inner.pack_start(logs_frame, False, False, 0)
 
         # ── Change history ───────────────────────────────────────────────────
-        hist_frame = self._make_section("📖 Change History")
+        hist_frame = self._make_section("📖 " + _("Change History"))
         hist_body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         hist_body.set_margin_start(8)
         hist_body.set_margin_end(8)
@@ -232,7 +233,7 @@ class MemoryPanel(Gtk.Box):
         hist_tabs = Gtk.Box(spacing=2)
         btn_hist_ctx = Gtk.Button(label="CTX")
         btn_hist_ctx.get_style_context().add_class("sidebar-btn")
-        btn_hist_rules = Gtk.Button(label="Rules")
+        btn_hist_rules = Gtk.Button(label=_("Rules"))
         btn_hist_rules.get_style_context().add_class("sidebar-btn")
         hist_tabs.pack_start(btn_hist_ctx, True, True, 0)
         hist_tabs.pack_start(btn_hist_rules, True, True, 0)
@@ -257,7 +258,7 @@ class MemoryPanel(Gtk.Box):
         inner.pack_start(hist_frame, False, False, 0)
 
         # ── Wizard ───────────────────────────────────────────────────────────
-        wizard_frame = self._make_section("🧙 Auto-configure Wizard")
+        wizard_frame = self._make_section("🧙 " + _("Auto-configure Wizard"))
         wizard_body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         wizard_body.set_margin_start(8)
         wizard_body.set_margin_end(8)
@@ -265,13 +266,13 @@ class MemoryPanel(Gtk.Box):
         wizard_body.set_margin_bottom(6)
 
         wizard_lbl = Gtk.Label(
-            label="Analyzes project context and proposes rules automatically."
+            label=_("Analyzes project context and proposes rules automatically.")
         )
         wizard_lbl.set_line_wrap(True)
         wizard_lbl.set_xalign(0)
         wizard_body.pack_start(wizard_lbl, False, False, 0)
 
-        btn_wizard = Gtk.Button(label="▶ Run Memory Wizard")
+        btn_wizard = Gtk.Button(label=_("▶ Run Memory Wizard"))
         btn_wizard.get_style_context().add_class("sidebar-btn")
         btn_wizard.connect("clicked", self._on_run_wizard)
         wizard_body.pack_start(btn_wizard, False, False, 0)
@@ -457,7 +458,7 @@ class MemoryPanel(Gtk.Box):
 
     # ── Event handlers ───────────────────────────────────────────────────────
 
-    def _on_save_config(self, _):
+    def _on_save_config(self, _widget):
         project = self._get_project()
         if not project:
             return
@@ -470,12 +471,12 @@ class MemoryPanel(Gtk.Box):
                  "--refresh-every", str(refresh_every)],
                 check=True, capture_output=True, timeout=5,
             )
-            self._cfg_status_lbl.set_text("✓ Saved")
+            self._cfg_status_lbl.set_text(_("✓ Saved"))
         except Exception as e:
             self._cfg_status_lbl.set_text(f"✗ {e}")
         GLib.timeout_add_seconds(3, lambda: self._cfg_status_lbl.set_text("") or False)
 
-    def _on_add_rule(self, _):
+    def _on_add_rule(self, _widget):
         project = self._get_project()
         rule = self._rule_entry.get_text().strip()
         if not project or not rule:
@@ -490,7 +491,7 @@ class MemoryPanel(Gtk.Box):
         except Exception:
             pass
 
-    def _on_remove_rule(self, _):
+    def _on_remove_rule(self, _widget):
         project = self._get_project()
         sel = self._rules_tv.get_selection()
         model, it = sel.get_selected()
@@ -530,12 +531,12 @@ class MemoryPanel(Gtk.Box):
 
     def _show_log_dialog(self, jsonl_path):
         dlg = Gtk.Dialog(
-            title=f"Session log: {os.path.basename(jsonl_path)}",
+            title=_("Session log: {name}").format(name=os.path.basename(jsonl_path)),
             transient_for=self.app,
             flags=Gtk.DialogFlags.DESTROY_WITH_PARENT,
         )
         dlg.set_default_size(700, 500)
-        dlg.add_button("Close", Gtk.ResponseType.CLOSE)
+        dlg.add_button(_("Close"), Gtk.ResponseType.CLOSE)
         dlg.connect("response", lambda d, _: d.destroy())
 
         buf = Gtk.TextBuffer()
@@ -557,25 +558,25 @@ class MemoryPanel(Gtk.Box):
             )
             buf.set_text(result.stdout or "(empty)")
         except Exception as e:
-            buf.set_text(f"Error: {e}")
+            buf.set_text(_("Error: {error}").format(error=e))
 
         dlg.show_all()
 
-    def _on_collect_log(self, _):
+    def _on_collect_log(self, _widget):
         """Collect the current active Claude Code session's JSONL, then show newest log."""
         nb = getattr(self.app, "notebook", None)
         if nb is None:
             return
         current = nb.get_nth_page(nb.get_current_page())
         if not current or not getattr(current, "ai_config", None):
-            show_info_dialog(self.app, "Collect log",
-                             "Switch to an active Claude Code tab first.")
+            show_info_dialog(self.app, _("Collect log"),
+                             _("Switch to an active Claude Code tab first."))
             return
         project_dir = current.ai_config.get("project_dir", "")
         if not project_dir:
             return
 
-        self._collect_status_lbl.set_text("Collecting…")
+        self._collect_status_lbl.set_text(_("Collecting…"))
         stats_bar = getattr(current, "_stats_bar", None)
         jsonl_path = None
         if stats_bar and getattr(stats_bar, "_reader", None):
@@ -604,7 +605,7 @@ class MemoryPanel(Gtk.Box):
                 _log.write(f"_done called error={error}\n"); _log.flush()
                 if error:
                     self._collect_status_lbl.set_text(f"✗ {error}")
-                    GLib.timeout_add_seconds(4, lambda: self._collect_status_lbl.set_text("↑ double-click to view") or False)
+                    GLib.timeout_add_seconds(4, lambda: self._collect_status_lbl.set_text(_("↑ double-click to view")) or False)
                     return False
                 _log.write("calling _refresh_logs\n"); _log.flush()
                 self._refresh_logs()
@@ -613,14 +614,14 @@ class MemoryPanel(Gtk.Box):
                 files = sorted(log_dir.glob("*.jsonl"), key=lambda f: f.stat().st_mtime, reverse=True) if log_dir.exists() else []
                 _log.write(f"files found: {len(files)}, log_dir={log_dir}\n"); _log.flush()
                 if files:
-                    self._collect_status_lbl.set_text(f"✓ {len(files)} logs")
-                    GLib.timeout_add_seconds(3, lambda: self._collect_status_lbl.set_text("↑ double-click to view") or False)
+                    self._collect_status_lbl.set_text("✓ " + _("Logs: {n}").format(n=len(files)))
+                    GLib.timeout_add_seconds(3, lambda: self._collect_status_lbl.set_text(_("↑ double-click to view")) or False)
                     _log.write(f"calling _show_log_dialog({files[0]})\n"); _log.flush()
                     self._show_log_dialog(str(files[0]))
                     _log.write("_show_log_dialog returned OK\n"); _log.flush()
                 else:
-                    self._collect_status_lbl.set_text("✗ no logs found")
-                    GLib.timeout_add_seconds(3, lambda: self._collect_status_lbl.set_text("↑ double-click to view") or False)
+                    self._collect_status_lbl.set_text(_("✗ no logs found"))
+                    GLib.timeout_add_seconds(3, lambda: self._collect_status_lbl.set_text(_("↑ double-click to view")) or False)
             except Exception as ex:
                 import traceback
                 _log.write(f"EXCEPTION in _done: {traceback.format_exc()}\n"); _log.flush()
@@ -644,15 +645,15 @@ class MemoryPanel(Gtk.Box):
                     ["ctx", "log-rules", project, "--limit", "40"],
                     capture_output=True, text=True, timeout=5,
                 )
-            text = result.stdout.strip() or "(no history yet)"
+            text = result.stdout.strip() or _("(no history yet)")
         except Exception as e:
-            text = f"Error: {e}"
+            text = _("Error: {error}").format(error=e)
         self._hist_view.get_buffer().set_text(text)
 
-    def _on_run_wizard(self, _):
+    def _on_run_wizard(self, _widget):
         project = self._get_project()
         if not project:
-            show_error_dialog(self.app, "Select a project first.")
+            show_error_dialog(self.app, _("Select a project first."))
             return
         project_dir = ""
         try:

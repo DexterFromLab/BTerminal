@@ -7,6 +7,7 @@ without touching the widget.
 
 Reads:
   - Session log: ~/.claude/projects/<sanitized_cwd>/*.jsonl (newest)
+    + subagents: ~/.claude/projects/<sanitized_cwd>/<session>/subagents/**.jsonl
   - OAuth token: ~/.claude/.credentials.json (claudeAiOauth.accessToken)
   - Usage API:  https://api.anthropic.com/api/oauth/usage (Bearer auth)
 
@@ -28,6 +29,9 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from bterminal.ui.stats.base import AbstractStatsReader, PlanUsage, TokenStats
+from bterminal.usage import pricing
+from bterminal.usage import claude_registry
+from bterminal.usage.claude_log import ClaudeSessionLog, combine_summaries
 
 
 # ─── Plan-usage cache (module-level so all readers share) ───────────────────
@@ -108,37 +112,78 @@ def _get_usage_cache() -> Optional[dict]:
     return _usage_cache["data"]
 
 
-# ─── Pricing table (USD per 1M tokens) ──────────────────────────────────────
+# ─── Pricing (USD per 1M tokens) ────────────────────────────────────────────
 #
-# Mirrors the table embedded in providers/defaults.json[providers.claude.pricing]
-# for backward-compat: legacy callers (the widget) still read from this dict
-# directly via the reader's pricing property.
+# Jedno źródło cen: bterminal/usage/pricing.py (wbudowany cennik + nadpisania
+# użytkownika). Poniższe nazwy zostają dla starszych wywołań i testów —
+# to widok cennika w dawnym formacie (cache_write = zapis 5 min).
 
-_STATS_PRICING = {
-    "claude-opus-4-7":   {"input": 15.0,  "output": 75.0, "cache_read": 1.50, "cache_write": 18.75},
-    "claude-opus-4-6":   {"input": 15.0,  "output": 75.0, "cache_read": 1.50, "cache_write": 18.75},
-    "claude-sonnet-4-6": {"input":  3.0,  "output": 15.0, "cache_read": 0.30, "cache_write":  3.75},
-    "claude-haiku-4-5":  {"input":  0.80, "output":  4.0, "cache_read": 0.08, "cache_write":  1.00},
-    "claude-opus-4-5":   {"input": 15.0,  "output": 75.0, "cache_read": 1.50, "cache_write": 18.75},
-    "claude-sonnet-4-5": {"input":  3.0,  "output": 15.0, "cache_read": 0.30, "cache_write":  3.75},
+_STATS_PRICING = pricing.legacy_flat_table()
+_STATS_DEFAULT_PRICE = {
+    "input": pricing.DEFAULT_RATES["input"],
+    "output": pricing.DEFAULT_RATES["output"],
+    "cache_read": pricing.DEFAULT_RATES["cache_read"],
+    "cache_write": pricing.DEFAULT_RATES["cache_write_5m"],
 }
-_STATS_DEFAULT_PRICE = {"input": 3.0, "output": 15.0,
-                        "cache_read": 0.30, "cache_write": 3.75}
 
 _CLAUDE_PROJECTS_DIR = os.path.expanduser("~/.claude/projects")
+_CLAUDE_SESSIONS_DIR = os.path.expanduser("~/.claude/sessions")
 
 
 # ─── Reader ─────────────────────────────────────────────────────────────────
 
 class ClaudeStatsReader(AbstractStatsReader):
-    """Reads Claude Code's per-session JSONL transcript and OAuth usage API."""
+    """Reads Claude Code's per-session JSONL transcript (with subagents)
+    and the OAuth plan-usage API.
+
+    Tokeny i koszt liczy `bterminal.usage.claude_log`: deduplikacja
+    odpowiedzi po `message.id`, doliczenie subagentów z
+    `<sesja>/subagents/**.jsonl`, koszt per odpowiedź według jej modelu,
+    czytanie przyrostowe.
+    """
 
     def __init__(self, project_dir: str):
         self.project_dir = project_dir.rstrip("/")
         self._start = datetime.now(timezone.utc)
         self._cached_path: Optional[str] = None
+        self._log: Optional[ClaudeSessionLog] = None
+        # Sesje procesu zakładki wg rejestru ~/.claude/sessions/<pid>.json,
+        # w kolejności pojawienia się (przed /clear, po /clear, …).
+        self._session_logs: dict[str, ClaudeSessionLog] = {}
+
+    def _registry_logs(self) -> Optional[list[ClaudeSessionLog]]:
+        """Sesje procesu `claude` tej zakładki albo None, gdy rejestr nic
+        o nim nie wie (stare Claude Code, sudo, kontener, brak PID)."""
+        pid = self._process_pid()
+        entry = (claude_registry.find_session_for_process(
+                    pid, _CLAUDE_SESSIONS_DIR) if pid else None)
+        if entry is None:
+            # Proces się zakończył — zostaje ostatni znany stan zakładki.
+            return list(self._session_logs.values()) or None
+        path = claude_registry.find_transcript(
+            entry.session_id, _CLAUDE_PROJECTS_DIR,
+            (self.project_dir, entry.cwd))
+        if path:
+            if path not in self._session_logs:
+                self._session_logs[path] = ClaudeSessionLog(path)
+            # Bieżąca sesja procesu — czytają ją też ctx (claude_log collect
+            # przy zamknięciu zakładki) i Comms przez _find_log_file().
+            self._cached_path = path
+        # Świeża sesja bez pliku (np. tuż po /clear) — pokazujemy to, co
+        # zakładka już zużyła, a nie najnowszy obcy plik z katalogu.
+        return list(self._session_logs.values())
 
     def _find_log_file(self) -> Optional[str]:
+        """Plik bieżącej sesji zakładki (ctx, Comms).
+
+        Z rejestrem procesu — sesja TEGO procesu `claude`; bez niego —
+        najnowszy plik projektu.
+        """
+        if self._registry_logs() is not None:
+            return self._cached_path
+        return self._legacy_log_file()
+
+    def _legacy_log_file(self) -> Optional[str]:
         """Locate the newest JSONL session file for this project_dir.
 
         Sanitizes project_dir to match Claude's directory naming under
@@ -160,49 +205,42 @@ class ClaudeStatsReader(AbstractStatsReader):
         # don't cache (so a later mtime check upgrades to the real one).
         return max(files, key=os.path.getmtime)
 
+    def _active_logs(self) -> list[ClaudeSessionLog]:
+        logs = self._registry_logs()
+        if logs is not None:
+            return logs
+        # Bez rejestru: dawna heurystyka „najnowszy plik projektu”.
+        path = self._legacy_log_file()
+        if not path:
+            return []
+        if self._log is None or self._log.main_path != path:
+            self._log = ClaudeSessionLog(path)
+        return [self._log]
+
     def read_session_tokens(self) -> TokenStats:
         stats = TokenStats()
-        path = self._find_log_file()
-        if not path:
+        logs = self._active_logs()
+        if not logs:
             return stats
-        try:
-            with open(path, encoding="utf-8", errors="replace") as fh:
-                for line in fh:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        e = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    ts_str = e.get("timestamp", "")
-                    if ts_str:
-                        try:
-                            ts = datetime.fromisoformat(
-                                ts_str.replace("Z", "+00:00"))
-                            if stats.first_ts is None or ts < stats.first_ts:
-                                stats.first_ts = ts
-                            if stats.last_ts is None or ts > stats.last_ts:
-                                stats.last_ts = ts
-                        except ValueError:
-                            pass
-                    msg = e.get("message", {})
-                    if not isinstance(msg, dict):
-                        continue
-                    if msg.get("role") == "assistant":
-                        stats.responses += 1
-                        if msg.get("model"):
-                            stats.model = msg["model"]
-                    usage = msg.get("usage", {})
-                    if usage:
-                        stats.input += usage.get("input_tokens", 0)
-                        stats.output += usage.get("output_tokens", 0)
-                        stats.cache_read += usage.get(
-                            "cache_read_input_tokens", 0)
-                        stats.cache_write += usage.get(
-                            "cache_creation_input_tokens", 0)
-        except OSError:
-            pass
+        for log in logs:
+            log.refresh()
+        summary = combine_summaries([log.summary() for log in logs])
+        total = summary.total
+        stats.input = total.input
+        stats.output = total.output
+        stats.cache_read = total.cache_read
+        stats.cache_write = total.cache_write
+        # „Odpowiedzi” = odpowiedzi API głównej sesji; subagenci osobno.
+        stats.responses = summary.main.responses
+        stats.model = summary.model
+        stats.first_ts = summary.first_ts
+        stats.last_ts = summary.last_ts
+        stats.cost_usd = total.cost
+        stats.subagents = summary.subagent_count
+        stats.subagent_tokens = summary.subagents.fresh_tokens
+        stats.subagent_responses = summary.subagents.responses
+        stats.subagent_cost = summary.subagents.cost
+        stats.approx_models = list(summary.approx_models)
         return stats
 
     def read_plan_usage(self) -> Optional[PlanUsage]:
@@ -215,14 +253,21 @@ class ClaudeStatsReader(AbstractStatsReader):
         )
 
     def read_session_cost(self, stats: TokenStats) -> float:
-        rates = _STATS_PRICING.get(stats.model or "", _STATS_DEFAULT_PRICE)
-        m = 1_000_000
-        return (
-            stats.input * rates["input"] / m
-            + stats.output * rates["output"] / m
-            + stats.cache_read * rates["cache_read"] / m
-            + stats.cache_write * rates["cache_write"] / m
-        )
+        # Koszt policzony per odpowiedź (każda według swojego modelu).
+        if stats.cost_usd is not None:
+            return stats.cost_usd
+        # Same sumy (np. TokenStats zbudowane ręcznie) — jeden model,
+        # zapis do cache liczony jak zapis 5 min.
+        usage = pricing.Usage(input=stats.input, output=stats.output,
+                              cache_read=stats.cache_read,
+                              cache_write_5m=stats.cache_write)
+        return pricing.message_cost(stats.model or "", usage)
+
+    def cost_note(self) -> str:
+        from bterminal.i18n import _
+        return _("Estimate at Anthropic API prices (price list of {date}). "
+                 "On a Pro/Max plan this is the API-equivalent value of the "
+                 "usage, not your bill.").format(date=pricing.PRICING_UPDATED)
 
 
 __all__ = [

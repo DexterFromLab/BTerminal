@@ -7,7 +7,8 @@
     "consult":       { "version": "bundled", "required": false, "description": "External AI queries + Tribunal (requires OpenRouter API key)" },
     "tasks":         { "version": "bundled", "required": false, "description": "Task manager with auto-trigger" },
     "claude_log":    { "version": "bundled", "required": true,  "description": "Claude Code session log collector" },
-    "memory_wizard": { "version": "bundled", "required": true,  "description": "Rules configuration wizard" }
+    "memory_wizard": { "version": "bundled", "required": true,  "description": "Rules configuration wizard" },
+    "btmsg":         { "version": "bundled", "required": false, "description": "Inter-agent messenger CLI (BTerminal Comms hub client)" }
   },
 
   "runtime": {
@@ -110,6 +111,12 @@
       "required": true,
       "description": "PyGObject bindings for GTK/GLib/VTE",
       "check": "python3 -c \"import gi\""
+    },
+    "librsvg": {
+      "apt_package": "librsvg2-common",
+      "required": false,
+      "description": "SVG loader for GdkPixbuf — provider logos in tabs and menus; without it BTerminal falls back to emoji",
+      "check": "python3 -c \"import gi; gi.require_version('GdkPixbuf','2.0'); from gi.repository import GdkPixbuf; import sys; sys.exit(0 if any(f.get_name() == 'svg' for f in GdkPixbuf.Pixbuf.get_formats()) else 1)\""
     }
   },
 

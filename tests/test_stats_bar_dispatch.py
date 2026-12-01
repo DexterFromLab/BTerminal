@@ -118,7 +118,7 @@ def test_provider_without_reader_class_returns_none(registry):
     safely returns None instead of crashing.
 
     Uses a synthetic 'future-cli-2030' name because real bundled
-    providers (claude/copilot/aider) all have readers since #94."""
+    providers (claude/codex/copilot) all have readers."""
     from bterminal.providers.base import (
         AIProvider, ProviderCapabilities, ProviderDisplay,
     )

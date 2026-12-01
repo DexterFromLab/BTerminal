@@ -1,0 +1,8 @@
+Zaloguj się, aby kontynuować.
+
+Adres logowania:
+https://console.anthropic.com/oauth/
+authorize?client_id=9d1c250a&state=Yzk4M2Y
+&code=8f2b41c0-2c1d-4a11-9f0e-7d3c5a6b1e22
+
+Czekam na kod…

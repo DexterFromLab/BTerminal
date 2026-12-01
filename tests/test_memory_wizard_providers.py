@@ -108,7 +108,7 @@ def test_detect_unsupported_provider_returns_none(mw, tmp_path):
     """Future-version session names a provider this build doesn't know."""
     f = tmp_path / "ai_sessions.json"
     f.write_text(json.dumps([
-        {"name": "x", "provider": "aider", "project_dir": "/tmp/x"},
+        {"name": "x", "provider": "future-cli-2030", "project_dir": "/tmp/x"},
     ]))
     assert mw._detect_provider_from_sessions("x", None, f) is None
 
@@ -203,7 +203,7 @@ def test_build_argv_copilot_uses_p_flag_no_stdin(mw):
 
 def test_build_argv_unknown_provider_falls_back_to_claude(mw):
     """Defensive: unsupported provider name → claude argv (legacy)."""
-    argv, stdin = mw._build_ai_ask_argv("aider", "test")
+    argv, stdin = mw._build_ai_ask_argv("future-cli-2030", "test")
     assert argv[0] == "claude"
     assert stdin == "test"
 
@@ -290,3 +290,59 @@ def test_ai_ask_returns_stderr_when_stdout_empty(mw, monkeypatch):
     out = mw._ai_ask("test", provider="claude")
     assert "[Error:" in out
     assert "Authentication failed" in out
+
+
+# ─── Codex (zastąpił aidera jako trzeci provider) ───────────────────────────
+
+def test_detect_match_by_name_returns_codex(mw, tmp_path):
+    f = tmp_path / "ai_sessions.json"
+    f.write_text(json.dumps([
+        {"name": "myproj", "provider": "codex", "project_dir": "/tmp/a"},
+    ]))
+    assert mw._detect_provider_from_sessions("myproj", None, f) == "codex"
+
+
+def test_resolve_explicit_codex_flag(mw, tmp_path):
+    assert mw._resolve_provider("p", None, "codex",
+                                tmp_path / "brak.json") == "codex"
+
+
+def test_build_argv_codex_exec_reads_stdin_read_only(mw):
+    argv, stdin = mw._build_ai_ask_argv("codex", "How do I do X?")
+    assert argv[:2] == ["codex", "exec"]
+    assert argv[-1] == "-"                       # prompt ze stdin
+    assert stdin == "How do I do X?"
+    assert "--skip-git-repo-check" in argv
+    assert "--ephemeral" in argv                 # bez zapisu sesji
+    assert argv[argv.index("--sandbox") + 1] == "read-only"
+
+
+def test_ai_ask_codex_returns_last_message_file(mw, monkeypatch):
+    """Odpowiedź = plik --output-last-message, nie cały stdout przebiegu."""
+    seen = {}
+
+    class Result:
+        stdout = "thinking…\nrunning tools…\nFINAL"
+        stderr = ""
+
+    def fake_run(argv, input=None, **_kw):
+        seen["argv"], seen["input"] = argv, input
+        path = argv[argv.index("--output-last-message") + 1]
+        seen["path"] = path
+        Path(path).write_text("Tylko odpowiedź\n", encoding="utf-8")
+        return Result()
+
+    monkeypatch.setattr(mw.subprocess, "run", fake_run)
+    assert mw._ai_ask("pytanie", "codex") == "Tylko odpowiedź"
+    assert seen["input"] == "pytanie"
+    assert seen["argv"][-1] == "-"
+    assert not Path(seen["path"]).exists()       # plik tymczasowy sprzątnięty
+
+
+def test_ai_ask_codex_falls_back_to_stdout(mw, monkeypatch):
+    class Result:
+        stdout = "odpowiedź ze stdout\n"
+        stderr = ""
+
+    monkeypatch.setattr(mw.subprocess, "run", lambda argv, **_kw: Result())
+    assert mw._ai_ask("pytanie", "codex") == "odpowiedź ze stdout"

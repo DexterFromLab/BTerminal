@@ -298,8 +298,41 @@ class AISessionManager(JsonListManager):
             s.setdefault("provider", "claude")
 
     def validate_entry(self, entry):
-        """Ensure new/edited sessions always carry a provider field."""
+        """Ensure new/edited sessions always carry a provider field, a
+        well-formed agent_identity dict (Comms, 2026-09) and a normalised
+        run mode (R63 / ZAD-036).
+
+        Obie normalizacje są niezależne: tożsamość agenta dotyczy Comms,
+        `run_mode` — sposobu uruchomienia CLI. Sesje sprzed R63 nie mają
+        `run_mode` i mają go NIE dostać: brak klucza znaczy `native`, więc
+        migracja jest bezstratna, a plik na dysku nie puchnie. Literówka
+        w trybie albo tryb kontenerowy u providera, który go nie obsługuje,
+        wraca do `native`; sesja kontenerowa dostaje komplet ustawień obrazu.
+        """
         entry.setdefault("provider", "claude")
+        ident = entry.get("agent_identity")
+        if not isinstance(ident, dict):
+            ident = {}
+        entry["agent_identity"] = {
+            "login": str(ident.get("login") or "").strip(),
+            "role": str(ident.get("role") or "").strip(),
+            "description": str(ident.get("description") or "").strip(),
+            "group": str(ident.get("group") or "").strip(),
+            "token": str(ident.get("token") or ""),
+        }
+        opts = entry.get("provider_options")
+        if not isinstance(opts, dict) or "run_mode" not in opts:
+            return
+        from bterminal import docker_runtime
+
+        mode = docker_runtime.run_mode(entry)
+        if mode == docker_runtime.RUN_MODE_DOCKER and not docker_runtime.supports_docker(entry):
+            mode = docker_runtime.RUN_MODE_NATIVE
+        opts["run_mode"] = mode
+        if mode == docker_runtime.RUN_MODE_DOCKER:
+            opts["docker"] = docker_runtime.docker_options(entry)
+        else:
+            opts.pop("docker", None)
 
 
 # T4.6.1 (2026-05-07): the `ClaudeSessionManager` alias was removed.

@@ -106,13 +106,13 @@ Każdy sub-task musi mieć sekcje:
 - ✓ `install.log` pokazuje pełny audit trail każdego runa
 - ✓ `flock` blokuje parallel install (BTERMINAL_INSTALL_LOCKED marker)
 
-### AI Providers (Claude / Copilot / Aider)
+### AI Providers (Claude / Copilot / Codex)
 - ✓ Czysta sesja KAŻDEGO CLI uruchomiona przez UI (NIE manual terminal)
 - ✓ Wpisany prosty prompt (np. "what is 2+2?") przez UI input
-- ✓ Screenshot odpowiedzi pokazany — Claude/Copilot/Aider WIDOCZNIE
+- ✓ Screenshot odpowiedzi pokazany — Claude/Copilot/Codex WIDOCZNIE
   odpowiada
 - ✓ NIE "not found" / NIE error dialog
-- ✓ Context file (`CLAUDE.md` / `AGENTS.md` / `AIDER.md`) auto-created
+- ✓ Context file (`CLAUDE.md` / `AGENTS.md`) auto-created
   w `project_dir`
 - ✓ Rules injection — verify rules text faktycznie pojawia się w
   session log po prompt
@@ -164,8 +164,8 @@ Czas chronologiczny → łatwo prześledzić sequence.
 | #170 | Interrupt mid-install + cleanup | ZERO partial state (no BT files, no AI CLIs, no stale lockfile) | rollback message, ls residue |
 | #171 | Claude session: spawn → prompt → response | Claude visibly responds to prompt | tab spawn, prompt typed, response visible |
 | #172 | Copilot session: spawn → prompt → response | Copilot visibly responds | per #171 |
-| #173 | Aider session: spawn → prompt → response | Aider responds (requires ollama running) | banner + qwen load + response |
-| #174 | Context file creation | CLAUDE.md/AGENTS.md/AIDER.md auto-created in project_dir | ls before/after per provider |
+| #173 | Codex session: spawn → prompt → response | Codex visibly responds (requires `codex login` or OPENAI_API_KEY) | per #171 |
+| #174 | Context file creation | CLAUDE.md/AGENTS.md auto-created in project_dir | ls before/after per provider |
 | #175 | Rules injection verify | Rules text appears in session log after threshold | inject_pending state, force_idle, post-inject log |
 | #176 | Tools menu items | Updates/Errata/Diagnostics/Install-deps each opens dialog | per dialog open |
 | #177 | Sidebar CRUD click flow | Add/Edit/Delete/Run-as dialog states verified | per CRUD step |

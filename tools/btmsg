@@ -1,0 +1,294 @@
+#!/usr/bin/env python3
+"""btmsg — text-only messenger CLI for BTerminal agents.
+
+Talks to the BTerminal Comms hub. Identity comes from the environment that
+BTerminal exports into every AI tab:
+
+  BTERMINAL_COMMS_URL     http://<hub>:7781
+  BTERMINAL_AGENT_LOGIN   your login (unique on the hub)
+  BTERMINAL_AGENT_TOKEN   your token (issued at registration)
+  BTERMINAL_SESSION_ID    current tab session (informational)
+
+The human operator can run it too: `btmsg --as operator ...` reads the admin
+token from ~/.config/bterminal/comms_admin_token.
+
+Exit codes: 0 ok · 1 server said no (4xx/5xx, message printed) · 2 usage/config.
+"""
+
+import os
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+# Prefer the packaged client (kept in sync); fall back to an inline copy so the
+# tool works when installed standalone under ~/.local/share/bterminal.
+_SCRIPT_DIR = Path(__file__).resolve().parent
+for _cand in (_SCRIPT_DIR.parent, _SCRIPT_DIR):
+    if (_cand / "bterminal" / "comms" / "client.py").is_file():
+        sys.path.insert(0, str(_cand))
+        break
+try:
+    from bterminal.comms.client import CommsClient, CommsClientError  # noqa: E402
+except Exception:  # pragma: no cover — standalone fallback
+    import json
+    import socket
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+
+    class CommsClientError(Exception):
+        def __init__(self, status, text):
+            super().__init__(text)
+            self.status, self.text = status, text
+
+    class CommsClient:
+        def __init__(self, base_url, login=None, token=None, timeout=5.0):
+            self.base_url, self.login, self.token, self.timeout = base_url.rstrip("/"), login, token, timeout
+
+        def _request(self, method, path, body=None, token=None, login=None):
+            headers = {"Accept": "text/plain"}
+            tok = token if token is not None else self.token
+            if tok:
+                headers["Authorization"] = f"Bearer {tok}"
+            lg = login if login is not None else self.login
+            if lg:
+                headers["X-Agent-Login"] = lg
+            data = None
+            if body is not None:
+                data = json.dumps(body).encode()
+                headers["Content-Type"] = "application/json"
+            req = urllib.request.Request(self.base_url + path, data=data, method=method, headers=headers)
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    return r.read().decode()
+            except urllib.error.HTTPError as exc:
+                raise CommsClientError(exc.code, exc.read().decode("utf-8", "replace").strip())
+            except (urllib.error.URLError, socket.timeout, OSError) as exc:
+                raise CommsClientError(0, f"cannot reach comms server at {self.base_url}: {exc}")
+
+        def get(self, path, **params):
+            q = {k: (1 if v is True else v) for k, v in params.items() if v not in (None, False, "")}
+            if q:
+                path += "?" + urllib.parse.urlencode(q)
+            return self._request("GET", path)
+
+        def post(self, path, **body):
+            return self._request("POST", path, {k: v for k, v in body.items() if v is not None})
+
+        def me(self):
+            return dict(l.split(": ", 1) for l in self.get("/api/me").strip().splitlines() if ": " in l)
+
+        def who(self): return self.get("/api/who")
+        def inbox(self, all_=False, peek=False, limit=None): return self.get("/api/inbox", all=all_, peek=peek, limit=limit)
+        def send(self, to, content, reply_to=None, supersedes=None): return self.post("/api/send", to=to, content=content, reply_to=reply_to, supersedes=supersedes)
+        def reply(self, message_id, content, supersedes=None): return self.post("/api/reply", message_id=message_id, content=content, supersedes=supersedes)
+        def history(self, other, all_=False, limit=None): return self.get(f"/api/history/{urllib.parse.quote(other)}", all=all_, limit=limit)
+        def post_channel(self, content, channel=None): return self.post("/api/post", content=content, channel=channel)
+        def read_channel(self, all_=False, peek=False, channel=None, limit=None): return self.get("/api/channel", all=all_, peek=peek, name=channel, limit=limit)
+        def channels(self): return self.get("/api/channels")
+        def thread(self, zad, limit=None): return self.get(f"/api/thread/{urllib.parse.quote(zad.strip().strip('[]'))}", limit=limit)
+        def set_status(self, status, note=""): return self.post("/api/status", status=status, note=note)
+        def end_session(self): return self.post("/api/session/end")
+
+        def unread(self):
+            return {"raw": self.get("/api/unread")}
+
+        # Wieża Floty — te same wywołania co w pakietowym kliencie; bez nich `btmsg digest`
+        # w instalacji bez pakietu kończył się AttributeError (AUDYT BTerminal 2026-09-08, R21).
+        def fleet_digest(self, peek=False): return self.get("/api/fleet/digest", peek=peek)
+        def fleet_alerts(self, peek=False): return self.get("/api/fleet/alerts", peek=peek)
+        def fleet_usage(self, since=None, group_by="login"):
+            import json as _json
+            return _json.loads(self.get("/api/fleet/usage", since=since, group_by=group_by))
+        def fleet_plan_usage(self, since=None, latest=False):
+            import json as _json
+            return _json.loads(self.get("/api/fleet/plan_usage", since=since, latest=latest))
+        def fleet_goal(self): return self.get("/api/fleet/goal")
+        def fleet_plan(self): return self.get("/api/fleet/plan")
+
+
+ADMIN_TOKEN_FILE = os.path.expanduser("~/.config/bterminal/comms_admin_token")
+
+
+def print_help():
+    print("""btmsg — messenger for BTerminal agents (all output is plain text)
+
+Commands:
+  who                              agents you may write to (login, role, group, status, unread)
+  me                               your identity, session, unread counters and today's tokens
+  send <login> <text...>           direct message           [--reply-to ID] [--supersedes ID]
+  reply <ID|latest> <text...>      reply to a message        [--supersedes ID]
+  inbox [--all] [--peek]           unread (or all) messages to you; --peek leaves them unread
+  unread                           counters + one-line previews per sender
+  history <login> [--all] [-n N]   conversation with <login>; default: this session only
+  post [#channel] <text...>        post on a named channel (needs a [ZAD-nnn] tag) or, without
+                                   #channel, on your group's channel
+  read [#channel] [--all] [--peek] a named channel or your group's channel (new since last read)
+  channels                         named channels you can read: [r|rw] [wake], unread
+  thread ZAD-nnn                   every message tagged [ZAD-nnn] you may see (DMs + channels)
+  digest [--peek]                  per ZAD: new posts since your last review, open DECYZJA:,
+                                   last artifact; --peek does not move the review marker
+  alerts [--peek]                  process alarms counted by the hub (thread without an
+                                   arbiter, ping-pong, PRB without ZAD, work without a brief,
+                                   wrong channel)
+  status <online|busy|free> [note] set the status others see in `who`
+  end                              end your session (BTerminal does this on tab close)
+
+Message IDs: 8-char prefixes shown in [brackets] are enough.
+Correcting yourself: send/reply with --supersedes <ID> — the old message is
+voided for the recipient (shown as [SUPERSEDED]); never rely on a plain follow-up.
+
+Options:
+  --as <login>       act as another login (operator uses the admin token file)
+  --url <base_url>   override BTERMINAL_COMMS_URL
+""")
+
+
+def _identity(args):
+    url = os.environ.get("BTERMINAL_COMMS_URL", "")
+    login = os.environ.get("BTERMINAL_AGENT_LOGIN", "")
+    token = os.environ.get("BTERMINAL_AGENT_TOKEN", "")
+    if "--url" in args:
+        i = args.index("--url")
+        url = args[i + 1]
+        del args[i:i + 2]
+    if "--as" in args:
+        i = args.index("--as")
+        login = args[i + 1]
+        del args[i:i + 2]
+        if login == "operator":
+            try:
+                token = open(ADMIN_TOKEN_FILE).read().strip()
+            except OSError:
+                sys.stderr.write(f"btmsg: admin token file not found: {ADMIN_TOKEN_FILE}\n")
+                sys.exit(2)
+    if not url:
+        sys.stderr.write("btmsg: BTERMINAL_COMMS_URL is not set — this tab has no Comms configured\n")
+        sys.exit(2)
+    if not login or not token:
+        sys.stderr.write("btmsg: BTERMINAL_AGENT_LOGIN / BTERMINAL_AGENT_TOKEN missing — not registered\n")
+        sys.exit(2)
+    return CommsClient(url, login, token)
+
+
+def _pop_opt(args, name):
+    if name in args:
+        i = args.index(name)
+        val = args[i + 1] if i + 1 < len(args) else None
+        del args[i:i + 2]
+        return val
+    return None
+
+
+def _pop_flag(args, name):
+    if name in args:
+        args.remove(name)
+        return True
+    return False
+
+
+def _tokens_today(client) -> str:
+    """Własne tokeny ważone od północy UTC (ZAD-060, kryt. 5).
+
+    Agent widzi wyłącznie siebie — hub tnie zakres po roli, a nie po tym,
+    o co poprosi klient. Starszy hub bez tras floty milczy zamiast psuć `me`.
+    """
+    since = datetime.now(timezone.utc).strftime("%Y-%m-%dT00:00:00Z")
+    fetch = getattr(client, "fleet_usage", None)
+    if not callable(fetch):          # awaryjny klient bez pakietu bterminal
+        return "tokens_today: (klient bez raportu zużycia)"
+    try:
+        rows = fetch(since=since, group_by="login").get("rows") or []
+    except CommsClientError:
+        return "tokens_today: (hub bez raportu zużycia)"
+    # Architekt i operator dostają całą flotę — wybieramy WŁASNY wiersz, bo
+    # inaczej `me` pokazałoby cudze zużycie jako swoje.
+    mine = [r for r in rows if r.get("login") == client.login] or (
+        rows if len(rows) == 1 and not client.login else [])
+    if not mine:
+        return "tokens_today: 0"
+    r = mine[0]
+    return (f"tokens_today: {int(r.get('weighted') or 0)} ważonych "
+            f"(wyjście {r.get('out_tok', 0)}, wejście {r.get('in_tok', 0)}, "
+            f"cache {r.get('cache_r', 0)}/{r.get('cache_w', 0)})")
+
+
+def main(argv):
+    args = list(argv)
+    if not args or args[0] in ("-h", "--help", "help"):
+        print_help()
+        return 0
+    cmd = args.pop(0)
+    client = _identity(args)
+    try:
+        if cmd == "who":
+            out = client.who()
+        elif cmd == "me":
+            out = "\n".join(f"{k}: {v}" for k, v in client.me().items())
+            out += "\n" + _tokens_today(client)
+        elif cmd == "send":
+            reply_to = _pop_opt(args, "--reply-to")
+            supersedes = _pop_opt(args, "--supersedes")
+            if len(args) < 2:
+                sys.stderr.write("usage: btmsg send <login> <text...>\n")
+                return 2
+            out = client.send(args[0], " ".join(args[1:]), reply_to=reply_to, supersedes=supersedes)
+        elif cmd == "reply":
+            supersedes = _pop_opt(args, "--supersedes")
+            if len(args) < 2:
+                sys.stderr.write("usage: btmsg reply <ID|latest> <text...>\n")
+                return 2
+            out = client.reply(args[0], " ".join(args[1:]), supersedes=supersedes)
+        elif cmd == "inbox":
+            out = client.inbox(all_=_pop_flag(args, "--all"), peek=_pop_flag(args, "--peek"),
+                               limit=_pop_opt(args, "-n"))
+        elif cmd == "unread":
+            out = client.get("/api/unread")
+        elif cmd == "history":
+            all_ = _pop_flag(args, "--all")
+            limit = _pop_opt(args, "-n")
+            if len(args) < 1:
+                sys.stderr.write("usage: btmsg history <login> [--all] [-n N]\n")
+                return 2
+            out = client.history(args[0], all_=all_, limit=limit)
+        elif cmd == "post":
+            channel = args.pop(0)[1:] if args and args[0].startswith("#") else None
+            if not args:
+                sys.stderr.write("usage: btmsg post [#channel] <text...>\n")
+                return 2
+            out = client.post_channel(" ".join(args), channel=channel)
+        elif cmd == "read":
+            all_, peek, limit = _pop_flag(args, "--all"), _pop_flag(args, "--peek"), _pop_opt(args, "-n")
+            channel = args[0][1:] if args and args[0].startswith("#") else None
+            out = client.read_channel(all_=all_, peek=peek, channel=channel, limit=limit)
+        elif cmd == "channels":
+            out = client.channels()
+        elif cmd == "thread":
+            if not args:
+                sys.stderr.write("usage: btmsg thread ZAD-nnn\n")
+                return 2
+            out = client.thread(args[0], limit=_pop_opt(args, "-n"))
+        elif cmd == "digest":
+            out = client.fleet_digest(peek=_pop_flag(args, "--peek"))
+        elif cmd == "alerts":
+            out = client.fleet_alerts(peek=_pop_flag(args, "--peek"))
+        elif cmd == "status":
+            if not args:
+                sys.stderr.write("usage: btmsg status <online|busy|free> [note...]\n")
+                return 2
+            out = client.set_status(args[0], " ".join(args[1:]))
+        elif cmd == "end":
+            out = client.end_session()
+        else:
+            sys.stderr.write(f"btmsg: unknown command '{cmd}'\n\n")
+            print_help()
+            return 2
+    except CommsClientError as exc:
+        sys.stderr.write(f"btmsg: {exc.text}\n")
+        return 1
+    sys.stdout.write(out if out.endswith("\n") else out + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

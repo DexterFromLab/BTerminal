@@ -44,8 +44,8 @@ def test_build_provider_combo_items_with_default_registry():
     items = _build_provider_combo_items(reg)
     names = [n for n, _l in items]
     # Sorted alphabetically by ProviderRegistry.all()
-    # Task #3 / #75: aider added as 3rd bundled provider, alphabetical
-    assert names == ["aider", "claude", "copilot"]
+    # claude < codex < copilot (aider wycofany 2026-12)
+    assert names == ["claude", "codex", "copilot"]
 
 
 def test_build_provider_combo_items_label_format():
@@ -117,8 +117,10 @@ def test_split_provider_options_keys_constant_complete():
     expected = {"resume", "continue", "skip_permissions", "sudo", "model",
                 "headless", "json_output", "allowed_tools", "plan_mode",
                 "image_paste_template",
-                # Task #3 (#75): Aider local-LLM endpoint override.
-                "local_endpoint_url", "api_key"}
+                # Codex: wyszukiwanie w sieci (--search).
+                "search",
+                # R63 (ZAD-036): tryb uruchomienia sesji i ustawienia kontenera.
+                "run_mode", "docker"}
     assert set(_PROVIDER_OPTION_KEYS) == expected
 
 

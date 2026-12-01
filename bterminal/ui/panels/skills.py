@@ -20,6 +20,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango
 
+from bterminal.i18n import _
 from bterminal.config import (
     CATPPUCCIN,
     CONFIG_DIR,
@@ -45,12 +46,12 @@ class SkillsPanel(Gtk.Box):
     # Per REQUIREMENTS.md Q35.1 — Claude-only for now. Future refactor:
     #   1. Capability `user_skills_dir: str | None` w providers.json:
     #        claude  → "~/.claude/commands"
-    #        aider   → "~/.aider/commands"   (TBD when aider supports skills)
+    #        codex   → TBD (sprawdzić katalog skilli Codex CLI)
     #        copilot → null                  (no skill concept)
     #   2. SkillsPanel czyta merged view: bundled (defaults/skills/) +
     #      active providers' user dirs (one per provider).
     #   3. Refresh button → re-scan wszystkich katalogów + rerender list.
-    #   4. UI: per-skill badge "{provider}" wskazujący źródło (Claude/Aider/...).
+    #   4. UI: per-skill badge "{provider}" wskazujący źródło (Claude/Codex/...).
     #   5. Test: mock provider z user_skills_dir → assert skills loaded + badge widoczny.
     GLOBAL_DIR = Path.home() / ".claude" / "commands"
 
@@ -58,7 +59,7 @@ class SkillsPanel(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         self.app = app
 
-        header = Gtk.Label(label="Skills")
+        header = Gtk.Label(label=_("Skills"))
         header.get_style_context().add_class("sidebar-header")
         header.set_halign(Gtk.Align.START)
         self.pack_start(header, False, False, 0)
@@ -82,13 +83,13 @@ class SkillsPanel(Gtk.Box):
         tv.set_tooltip_column(3)
         self._tv = tv
 
-        col_scope = Gtk.TreeViewColumn("Scope", Gtk.CellRendererText(), text=0)
+        col_scope = Gtk.TreeViewColumn(_("Scope"), Gtk.CellRendererText(), text=0)
         col_scope.set_fixed_width(60)
         tv.append_column(col_scope)
 
         ren_name = Gtk.CellRendererText()
         ren_name.set_property("ellipsize", Pango.EllipsizeMode.END)
-        col_name = Gtk.TreeViewColumn("Skill", ren_name, text=1)
+        col_name = Gtk.TreeViewColumn(_("Skill"), ren_name, text=1)
         col_name.set_expand(True)
         tv.append_column(col_name)
 
@@ -109,32 +110,32 @@ class SkillsPanel(Gtk.Box):
 
         # ── Action buttons ────────────────────────────────────────────────
         btn_row = Gtk.Box(spacing=4)
-        btn_view = Gtk.Button(label="View")
+        btn_view = Gtk.Button(label=_("View"))
         btn_view.get_style_context().add_class("sidebar-btn")
         btn_view.connect("clicked", self._on_view)
         btn_row.pack_start(btn_view, True, True, 0)
 
-        btn_move = Gtk.Button(label="Move ↕")
+        btn_move = Gtk.Button(label=_("Move ↕"))
         btn_move.get_style_context().add_class("sidebar-btn")
-        btn_move.set_tooltip_text("Move between global and project")
+        btn_move.set_tooltip_text(_("Move between global and project"))
         btn_move.connect("clicked", self._on_move)
         btn_row.pack_start(btn_move, True, True, 0)
 
-        btn_del = Gtk.Button(label="Delete")
+        btn_del = Gtk.Button(label=_("Delete"))
         btn_del.get_style_context().add_class("sidebar-btn")
         btn_del.connect("clicked", self._on_delete)
         btn_row.pack_start(btn_del, True, True, 0)
         inner.pack_start(btn_row, False, False, 0)
 
         btn_row2 = Gtk.Box(spacing=4)
-        btn_new = Gtk.Button(label="+ New skill")
+        btn_new = Gtk.Button(label=_("+ New skill"))
         btn_new.get_style_context().add_class("sidebar-btn")
         btn_new.connect("clicked", self._on_new)
         btn_row2.pack_start(btn_new, True, True, 0)
 
         btn_refresh = Gtk.Button(label="↺")
         btn_refresh.get_style_context().add_class("sidebar-btn")
-        btn_refresh.set_tooltip_text("Refresh list")
+        btn_refresh.set_tooltip_text(_("Refresh list"))
         btn_refresh.connect("clicked", lambda _: self._refresh())
         btn_row2.pack_start(btn_refresh, False, False, 0)
         inner.pack_start(btn_row2, False, False, 0)
@@ -212,8 +213,8 @@ class SkillsPanel(Gtk.Box):
         _add_dir(proj_dir, "📁 project")
 
         self._loc_lbl.set_text(
-            f"global: {self.GLOBAL_DIR}"
-            + (f"\nproject: {proj_dir}" if proj_dir else "")
+            _("global: {path}").format(path=self.GLOBAL_DIR)
+            + ("\n" + _("project: {path}").format(path=proj_dir) if proj_dir else "")
         )
 
     def _selected(self):
@@ -229,14 +230,14 @@ class SkillsPanel(Gtk.Box):
 
     # ── Actions ────────────────────────────────────────────────────────────
 
-    def _on_view(self, *_):
+    def _on_view(self, *_args):
         scope, name, path = self._selected()
         if not path:
             return
         try:
             content = Path(path).read_text(errors="replace")
         except Exception as e:
-            content = f"Error reading file: {e}"
+            content = _("Error reading file: {error}").format(error=e)
 
         dlg = Gtk.Dialog(
             title=f"/{name}  ({scope})",
@@ -244,7 +245,7 @@ class SkillsPanel(Gtk.Box):
             flags=Gtk.DialogFlags.DESTROY_WITH_PARENT,
         )
         dlg.set_default_size(680, 520)
-        dlg.add_button("Close", Gtk.ResponseType.CLOSE)
+        dlg.add_button(_("Close"), Gtk.ResponseType.CLOSE)
         dlg.connect("response", lambda d, _: d.destroy())
 
         buf = Gtk.TextBuffer()
@@ -261,7 +262,7 @@ class SkillsPanel(Gtk.Box):
         dlg.get_content_area().pack_start(sw, True, True, 0)
         dlg.show_all()
 
-    def _on_move(self, _):
+    def _on_move(self, _widget):
         scope, name, path = self._selected()
         if not path:
             return
@@ -270,32 +271,33 @@ class SkillsPanel(Gtk.Box):
         if "global" in scope:
             dest_dir = self._project_commands_dir()
             if not dest_dir:
-                show_info_dialog(self.app, "Move skill",
-                                 "No active Claude Code tab with a project directory.")
+                show_info_dialog(self.app, _("Move skill"),
+                                 _("No active Claude Code tab with a project directory."))
                 return
-            dest_label = "project"
+            dest_label = _("project")
         else:
             dest_dir = self.GLOBAL_DIR
-            dest_label = "global"
+            dest_label = _("global")
 
         dest_dir.mkdir(parents=True, exist_ok=True)
         dest = dest_dir / src.name
 
         if dest.exists():
-            show_info_dialog(self.app, "Move skill",
-                             f"/{name} already exists in {dest_label}.")
+            show_info_dialog(self.app, _("Move skill"),
+                             _("/{name} already exists in {location}.").format(
+                                 name=name, location=dest_label))
             return
 
         try:
             import shutil as _shutil
             _shutil.move(str(src), str(dest))
         except Exception as e:
-            show_error_dialog(self.app, f"Move failed: {e}")
+            show_error_dialog(self.app, _("Move failed: {error}").format(error=e))
             return
 
         self._refresh()
 
-    def _on_delete(self, _):
+    def _on_delete(self, _widget):
         scope, name, path = self._selected()
         if not path:
             return
@@ -305,7 +307,7 @@ class SkillsPanel(Gtk.Box):
             modal=True,
             message_type=Gtk.MessageType.QUESTION,
             buttons=Gtk.ButtonsType.YES_NO,
-            text=f"Delete /{name}?",
+            text=_("Delete /{name}?").format(name=name),
         )
         dlg.format_secondary_text(f"{path}")
         resp = dlg.run()
@@ -316,21 +318,21 @@ class SkillsPanel(Gtk.Box):
         try:
             Path(path).unlink()
         except Exception as e:
-            show_error_dialog(self.app, f"Delete failed: {e}")
+            show_error_dialog(self.app, _("Delete failed: {error}").format(error=e))
             return
 
         self._refresh()
 
-    def _on_new(self, _):
+    def _on_new(self, _widget):
         # Ask name and scope
         dlg = Gtk.Dialog(
-            title="New skill",
+            title=_("New skill"),
             transient_for=self.app,
             flags=Gtk.DialogFlags.DESTROY_WITH_PARENT,
         )
         dlg.set_default_size(400, -1)
-        dlg.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-                        Gtk.STOCK_OK, Gtk.ResponseType.OK)
+        dlg.add_buttons(_("Cancel"), Gtk.ResponseType.CANCEL,
+                        _("OK"), Gtk.ResponseType.OK)
         dlg.set_default_response(Gtk.ResponseType.OK)
 
         box = dlg.get_content_area()
@@ -341,7 +343,7 @@ class SkillsPanel(Gtk.Box):
         box.set_margin_bottom(8)
 
         name_row = Gtk.Box(spacing=8)
-        name_row.pack_start(Gtk.Label(label="Name:"), False, False, 0)
+        name_row.pack_start(Gtk.Label(label=_("Name:")), False, False, 0)
         name_entry = Gtk.Entry()
         name_entry.set_placeholder_text("my-skill")
         name_entry.set_activates_default(True)
@@ -349,9 +351,9 @@ class SkillsPanel(Gtk.Box):
         box.pack_start(name_row, False, False, 0)
 
         scope_row = Gtk.Box(spacing=8)
-        scope_row.pack_start(Gtk.Label(label="Location:"), False, False, 0)
-        radio_global = Gtk.RadioButton.new_with_label(None, "Global")
-        radio_proj   = Gtk.RadioButton.new_with_label_from_widget(radio_global, "Project")
+        scope_row.pack_start(Gtk.Label(label=_("Location:")), False, False, 0)
+        radio_global = Gtk.RadioButton.new_with_label(None, _("Global"))
+        radio_proj   = Gtk.RadioButton.new_with_label_from_widget(radio_global, _("Project"))
         scope_row.pack_start(radio_global, False, False, 0)
         scope_row.pack_start(radio_proj, False, False, 0)
         box.pack_start(scope_row, False, False, 0)
@@ -368,8 +370,8 @@ class SkillsPanel(Gtk.Box):
         if use_project:
             dest_dir = self._project_commands_dir()
             if not dest_dir:
-                show_info_dialog(self.app, "New skill",
-                                 "No active Claude Code tab with a project directory.")
+                show_info_dialog(self.app, _("New skill"),
+                                 _("No active Claude Code tab with a project directory."))
                 return
         else:
             dest_dir = self.GLOBAL_DIR

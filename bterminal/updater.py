@@ -291,8 +291,8 @@ def _prompt_update(window, log, errata=None):
         if new_license is None:
             show_error_dialog(
                 window,
-                "Cannot read LICENSE.md (neither remote nor local). "
-                "Update aborted.",
+                _("Cannot read LICENSE.md (neither remote nor local). "
+                "Update aborted."),
             )
             return False
         if not _require_license_for_update(window, new_license):
@@ -725,7 +725,7 @@ def _do_update(window):
             import select as _select
             while True:
                 reads = [proc.stdout, proc.stderr]
-                ready, _, _ = _select.select(reads, [], [], 0.1)
+                ready, _w, _x = _select.select(reads, [], [], 0.1)
                 for fd in ready:
                     line = fd.readline()
                     if not line:

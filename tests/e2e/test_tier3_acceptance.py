@@ -304,8 +304,9 @@ def test_copilot_stats_reader_picks_up_emitted_events(
     assert stats.responses == 2
     assert stats.model == "claude-sonnet-4-5"
 
-    # Cost from session.shutdown.modelMetrics — verbatim 0.0042
-    assert reader.read_session_cost(stats) == pytest.approx(0.0042)
+    # session.shutdown.modelMetrics.requests.cost = żądania premium, nie $.
+    assert stats.premium_requests == pytest.approx(0.0042)
+    assert reader.read_session_cost(stats) == 0.0
 
 
 def test_widget_options_hide_plan_usage_for_copilot_tab():
@@ -323,12 +324,14 @@ def test_widget_options_hide_plan_usage_for_copilot_tab():
         opts = stats_widget_options_for_ai_config(
             {"provider": "copilot", "project_dir": "/tmp/proj"}, reg,
         )
-        assert opts == {"hide_plan_usage": True}
+        # #94 dołożył cost_unavailable (n/a dla providerów bez ceny w logu).
+        assert opts == {"hide_plan_usage": True, "cost_unavailable": False}
 
         opts_claude = stats_widget_options_for_ai_config(
             {"provider": "claude", "project_dir": "/tmp/proj"}, reg,
         )
-        assert opts_claude == {"hide_plan_usage": False}
+        assert opts_claude == {"hide_plan_usage": False,
+                               "cost_unavailable": False}
     finally:
         reset_registry()
 

@@ -1,7 +1,7 @@
 """Cross-feature: provider switching mid-session
 (#44 / #116, audit § 6.3 #17).
 
-Scenario: user opens an Aider tab, then edits ai_sessions.json
+Scenario: user opens a Codex tab, then edits ai_sessions.json
 externally to change provider→claude. What happens to the open
 tab?
 
@@ -15,7 +15,7 @@ Three decision branches:
       captured at spawn; tab keeps original provider for the
       whole session lifetime.
   (b) Edit during active streaming — same snapshot; the running
-      AiderProvider session continues uninterrupted.
+      CodexProvider session continues uninterrupted.
   (c) Edit revert — reverting the file ALSO doesn't touch the
       tab; the tab's behavior is decoupled from disk state
       after spawn.
@@ -159,18 +159,18 @@ def test_existing_dict_references_survive_model_reload(tmp_path):
        still in memory."""
     sessions_file = tmp_path / "ai_sessions.json"
     sessions_file.write_text(json.dumps([
-        {"id": "a-1", "name": "AiderSession", "provider": "aider"},
+        {"id": "a-1", "name": "CodexSession", "provider": "codex"},
     ]))
 
     # Step 1+2: load + tab takes reference
     with open(sessions_file) as f:
         sessions_v1 = json.load(f)
     tab_snapshot = sessions_v1[0]  # tab.ai_config = this dict
-    assert tab_snapshot["provider"] == "aider"
+    assert tab_snapshot["provider"] == "codex"
 
     # Step 3: user edits file externally
     sessions_file.write_text(json.dumps([
-        {"id": "a-1", "name": "AiderSession", "provider": "claude"},
+        {"id": "a-1", "name": "CodexSession", "provider": "claude"},
     ]))
 
     # Step 4: model reload (fresh list, new dicts)
@@ -178,7 +178,7 @@ def test_existing_dict_references_survive_model_reload(tmp_path):
         sessions_v2 = json.load(f)
 
     # Step 5: tab snapshot UNCHANGED
-    assert tab_snapshot["provider"] == "aider", (
+    assert tab_snapshot["provider"] == "codex", (
         "tab snapshot saw external edit — broken snapshot semantics"
     )
     # New list has the new value
@@ -199,7 +199,7 @@ def test_in_place_update_does_propagate_to_open_tabs(tmp_path):
     so #116 fix can decide."""
     # Direct simulation of model.update behavior:
     sessions = [
-        {"id": "a-1", "name": "AiderSession", "provider": "aider"},
+        {"id": "a-1", "name": "CodexSession", "provider": "codex"},
     ]
     tab_snapshot = sessions[0]  # tab grabs reference
 
@@ -271,7 +271,7 @@ def test_no_inotify_or_glib_file_monitor_on_ai_sessions():
     )
 
 
-# ─── E2E: spawn aider tab, edit JSON externally, verify tab survives ────
+# ─── E2E: spawn codex tab, edit JSON externally, verify tab survives ────
 
 
 def _wait_for_health(base, deadline) -> bool:
@@ -307,8 +307,8 @@ def _http(base, token, method, path, body=None):
 
 
 @pytest.fixture
-def bterminal_with_aider_session():
-    """BT subprocess with mock aider binary + 1 ai_sessions.json
+def bterminal_with_codex_session():
+    """BT subprocess with mock codex binary + 1 ai_sessions.json
     entry."""
     from tests._subprocess_helpers import seed_license
 
@@ -317,7 +317,7 @@ def bterminal_with_aider_session():
 
     fake_bin = Path(home) / "fake-bin"
     fake_bin.mkdir(parents=True, exist_ok=True)
-    for name in ("aider", "claude"):
+    for name in ("codex", "claude"):
         target = fake_bin / name
         shutil.copy(str(MOCK_SRC), str(target))
         target.chmod(target.stat().st_mode
@@ -331,8 +331,8 @@ def bterminal_with_aider_session():
     sessions_file = cfg_dir / "ai_sessions.json"
     sessions_file.write_text(json.dumps([
         {
-            "id": "a-1", "name": "AiderSession",
-            "provider": "aider", "project_dir": str(project_dir),
+            "id": "a-1", "name": "CodexSession",
+            "provider": "codex", "project_dir": str(project_dir),
             "color": "#fab387", "provider_options": {},
         },
     ]))
@@ -405,18 +405,18 @@ def bterminal_with_aider_session():
 
 
 def test_external_edit_after_spawn_does_not_change_tab_provider(
-        bterminal_with_aider_session):
-    """Open Aider tab, externally rewrite ai_sessions.json to
+        bterminal_with_codex_session):
+    """Open Codex tab, externally rewrite ai_sessions.json to
     provider=claude. Verify /api/tabs reports tab still as
-    provider=aider (snapshot intact)."""
-    state = bterminal_with_aider_session
+    provider=codex (snapshot intact)."""
+    state = bterminal_with_codex_session
     base, token = state["base"], state["token"]
 
-    # Spawn aider tab
-    status, body = _http(base, token, "POST", "/api/tabs/ai/aider",
-                          {"config_name": "AiderSession"})
+    # Spawn codex tab
+    status, body = _http(base, token, "POST", "/api/tabs/ai/codex",
+                          {"config_name": "CodexSession"})
     assert status == 200, body
-    aider_idx = body["idx"]
+    codex_idx = body["idx"]
 
     time.sleep(0.5)
 
@@ -424,7 +424,7 @@ def test_external_edit_after_spawn_does_not_change_tab_provider(
     sessions_file = Path(state["sessions_file"])
     sessions_file.write_text(json.dumps([
         {
-            "id": "a-1", "name": "AiderSession",
+            "id": "a-1", "name": "CodexSession",
             "provider": "claude",  # changed!
             "project_dir": str(Path(state["home"]) / "myproj"),
             "color": "#fab387", "provider_options": {},
@@ -432,30 +432,30 @@ def test_external_edit_after_spawn_does_not_change_tab_provider(
     ]))
     time.sleep(0.3)
 
-    # /api/tabs still reports provider=aider for this tab
+    # /api/tabs still reports provider=codex for this tab
     status, tabs = _http(base, token, "GET", "/api/tabs", None)
     assert status == 200
-    aider_tab = next(
-        (t for t in tabs.get("tabs", []) if t.get("idx") == aider_idx),
+    codex_tab = next(
+        (t for t in tabs.get("tabs", []) if t.get("idx") == codex_idx),
         None,
     )
-    assert aider_tab is not None
-    assert aider_tab.get("provider") == "aider", (
-        f"tab provider switched to {aider_tab.get('provider')!r} "
+    assert codex_tab is not None
+    assert codex_tab.get("provider") == "codex", (
+        f"tab provider switched to {codex_tab.get('provider')!r} "
         f"after external edit — snapshot semantics broken"
     )
 
 
 def test_external_edit_does_not_corrupt_bt_stderr(
-        bterminal_with_aider_session):
+        bterminal_with_codex_session):
     """Sanity: external edits to ai_sessions.json don't crash BT
     (no AssertionError / Traceback in stderr from a file watcher
     we forgot about)."""
-    state = bterminal_with_aider_session
+    state = bterminal_with_codex_session
     base, token = state["base"], state["token"]
 
-    _http(base, token, "POST", "/api/tabs/ai/aider",
-           {"config_name": "AiderSession"})
+    _http(base, token, "POST", "/api/tabs/ai/codex",
+           {"config_name": "CodexSession"})
     time.sleep(0.3)
 
     # 5 rewrite cycles
@@ -463,8 +463,8 @@ def test_external_edit_does_not_corrupt_bt_stderr(
     for i in range(5):
         sessions_file.write_text(json.dumps([
             {
-                "id": "a-1", "name": "AiderSession",
-                "provider": "aider" if i % 2 == 0 else "claude",
+                "id": "a-1", "name": "CodexSession",
+                "provider": "codex" if i % 2 == 0 else "claude",
                 "project_dir": str(Path(state["home"]) / "myproj"),
                 "color": "#fab387", "provider_options": {},
             },
@@ -483,16 +483,16 @@ def test_external_edit_does_not_corrupt_bt_stderr(
 
 
 def test_edit_then_revert_leaves_tab_unchanged(
-        bterminal_with_aider_session):
+        bterminal_with_codex_session):
     """Edit JSON, then revert it. Tab provider unchanged
     throughout. Pinned: tab is decoupled from disk state after
     spawn."""
-    state = bterminal_with_aider_session
+    state = bterminal_with_codex_session
     base, token = state["base"], state["token"]
 
-    status, body = _http(base, token, "POST", "/api/tabs/ai/aider",
-                          {"config_name": "AiderSession"})
-    aider_idx = body["idx"]
+    status, body = _http(base, token, "POST", "/api/tabs/ai/codex",
+                          {"config_name": "CodexSession"})
+    codex_idx = body["idx"]
     time.sleep(0.3)
 
     sessions_file = Path(state["sessions_file"])
@@ -500,7 +500,7 @@ def test_edit_then_revert_leaves_tab_unchanged(
 
     # Edit to claude
     sessions_file.write_text(json.dumps([
-        {"id": "a-1", "name": "AiderSession",
+        {"id": "a-1", "name": "CodexSession",
          "provider": "claude",
          "project_dir": str(Path(state["home"]) / "myproj"),
          "color": "#fab387", "provider_options": {}}
@@ -511,45 +511,45 @@ def test_edit_then_revert_leaves_tab_unchanged(
     sessions_file.write_text(original)
     time.sleep(0.2)
 
-    # Tab still provider=aider
+    # Tab still provider=codex
     status, tabs = _http(base, token, "GET", "/api/tabs", None)
-    aider_tab = next(
-        (t for t in tabs["tabs"] if t.get("idx") == aider_idx),
+    codex_tab = next(
+        (t for t in tabs["tabs"] if t.get("idx") == codex_idx),
         None,
     )
-    assert aider_tab is not None
-    assert aider_tab.get("provider") == "aider"
+    assert codex_tab is not None
+    assert codex_tab.get("provider") == "codex"
 
 
 # ─── (b) Edit during active streaming: REST feed still works ────────────
 
 
 def test_external_edit_during_active_session_does_not_break_feed(
-        bterminal_with_aider_session):
+        bterminal_with_codex_session):
     """Spawn tab, edit JSON, then POST /feed → still works.
-    Tab's PTY is bound to the spawned aider process; the feed
+    Tab's PTY is bound to the spawned codex process; the feed
     path doesn't touch ai_sessions.json at all."""
-    state = bterminal_with_aider_session
+    state = bterminal_with_codex_session
     base, token = state["base"], state["token"]
 
-    status, body = _http(base, token, "POST", "/api/tabs/ai/aider",
-                          {"config_name": "AiderSession"})
-    aider_idx = body["idx"]
+    status, body = _http(base, token, "POST", "/api/tabs/ai/codex",
+                          {"config_name": "CodexSession"})
+    codex_idx = body["idx"]
     time.sleep(0.5)
 
     # External edit
     sessions_file = Path(state["sessions_file"])
     sessions_file.write_text(json.dumps([
-        {"id": "a-1", "name": "AiderSession",
+        {"id": "a-1", "name": "CodexSession",
          "provider": "claude",
          "project_dir": str(Path(state["home"]) / "myproj"),
          "color": "#fab387", "provider_options": {}}
     ]))
     time.sleep(0.2)
 
-    # Feed still works (still talking to aider's PTY)
+    # Feed still works (still talking to codex's PTY)
     status, body = _http(
-        base, token, "POST", f"/api/tabs/{aider_idx}/feed",
+        base, token, "POST", f"/api/tabs/{codex_idx}/feed",
         {"text": "ping after external edit\n"},
     )
     assert status == 200
@@ -566,7 +566,7 @@ def test_reload_after_edit_picks_up_new_state_for_NEW_tabs(tmp_path):
     AISessionsModel API."""
     sessions_file = tmp_path / "ai_sessions.json"
     sessions_file.write_text(json.dumps([
-        {"id": "s-1", "name": "X", "provider": "aider"},
+        {"id": "s-1", "name": "X", "provider": "codex"},
     ]))
 
     # Construct the model + load
@@ -583,7 +583,7 @@ def test_reload_after_edit_picks_up_new_state_for_NEW_tabs(tmp_path):
     with open(sessions_file) as f:
         v1 = json.load(f)
     old_tab_ref = v1[0]
-    assert old_tab_ref["provider"] == "aider"
+    assert old_tab_ref["provider"] == "codex"
 
     # User edits + reloads
     sessions_file.write_text(json.dumps([
@@ -594,7 +594,7 @@ def test_reload_after_edit_picks_up_new_state_for_NEW_tabs(tmp_path):
     new_tab_ref = v2[0]
 
     # Old tab's reference unchanged
-    assert old_tab_ref["provider"] == "aider"
+    assert old_tab_ref["provider"] == "codex"
     # New tab (spawned post-reload) sees new state
     assert new_tab_ref["provider"] == "claude"
     # Distinct objects in memory
@@ -605,7 +605,7 @@ def test_open_tabs_array_in_rest_response_has_provider_field():
     """Pin: REST /api/tabs response includes per-tab `provider`
     so external automation (testing or CI) can verify tab
     provider state. Without this field, the e2e tests above
-    couldn't distinguish aider vs claude tabs."""
+    couldn't distinguish codex vs claude tabs."""
     src = (REPO_ROOT / "bterminal" / "debug_rest.py").read_text()
     # Find the route that emits tab list
     assert '"provider"' in src

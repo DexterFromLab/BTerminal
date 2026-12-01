@@ -1,0 +1,1894 @@
+{
+ "_format": 1,
+ "hub_routes": {
+  "DELETE": [
+   "/api/admin/agents/(?P<login>[A-Za-z0-9._-]+) → a_agent_delete",
+   "/api/admin/avatar/(?P<login>[A-Za-z0-9._-]+) → a_avatar_delete",
+   "/api/admin/channels/(?P<name>[#A-Za-z0-9._-]+) → a_channel_delete",
+   "/api/admin/groups/(?P<name>[A-Za-z0-9._ -]+) → a_group_delete"
+  ],
+  "GET": [
+   "/api/admin/acl → a_acl",
+   "/api/admin/agents → a_agents",
+   "/api/admin/audit → a_audit",
+   "/api/admin/channel/(?P<group>[#A-Za-z0-9._ -]+) → a_channel",
+   "/api/admin/channels → a_channels",
+   "/api/admin/config → a_config",
+   "/api/admin/events → a_events",
+   "/api/admin/feed → a_feed",
+   "/api/admin/groups → a_groups",
+   "/api/admin/sessions → a_sessions",
+   "/api/admin/thread/(?P<a>[A-Za-z0-9._-]+)/(?P<b>[A-Za-z0-9._-]+) → a_thread",
+   "/api/admin/zad/(?P<zad>[A-Za-z0-9-]+) → a_zad_thread",
+   "/api/avatar/(?P<login>[A-Za-z0-9._-]+) → r_avatar",
+   "/api/channel → r_channel",
+   "/api/channels → r_channels",
+   "/api/fleet/alerts → r_fleet_alerts",
+   "/api/fleet/budget → r_fleet_budget",
+   "/api/fleet/checkpoint → r_fleet_checkpoint",
+   "/api/fleet/checkpoint/(?P<login>[A-Za-z0-9._-]+) → r_fleet_checkpoint",
+   "/api/fleet/desired → r_fleet_desired",
+   "/api/fleet/desired/(?P<login>[A-Za-z0-9._-]+) → r_fleet_desired",
+   "/api/fleet/digest → r_fleet_digest",
+   "/api/fleet/estimate → r_fleet_estimate",
+   "/api/fleet/focus → r_fleet_focus",
+   "/api/fleet/goal → r_fleet_goal",
+   "/api/fleet/log → r_fleet_log",
+   "/api/fleet/overview → r_fleet_overview",
+   "/api/fleet/plan → r_fleet_plan",
+   "/api/fleet/plan_usage → r_fleet_plan_usage",
+   "/api/fleet/proposals → r_fleet_proposals",
+   "/api/fleet/schedule → r_fleet_schedule",
+   "/api/fleet/status → r_fleet_status",
+   "/api/fleet/usage → r_fleet_usage",
+   "/api/health → r_health",
+   "/api/history/(?P<other>[A-Za-z0-9._-]+) → r_history",
+   "/api/inbox → r_inbox",
+   "/api/me → r_me",
+   "/api/thread/(?P<zad>[A-Za-z0-9-]+) → r_thread",
+   "/api/unread → r_unread",
+   "/api/version → r_version",
+   "/api/who → r_who"
+  ],
+  "POST": [
+   "/api/admin/acl → a_acl_set",
+   "/api/admin/agents → a_agent_create",
+   "/api/admin/agents/(?P<login>[A-Za-z0-9._-]+) → a_agent_update",
+   "/api/admin/agents/(?P<login>[A-Za-z0-9._-]+)/mute → a_mute",
+   "/api/admin/agents/(?P<login>[A-Za-z0-9._-]+)/nudge → a_nudge",
+   "/api/admin/agents/(?P<login>[A-Za-z0-9._-]+)/reset_token → a_agent_reset",
+   "/api/admin/agents/(?P<login>[A-Za-z0-9._-]+)/wake → a_wake",
+   "/api/admin/avatar/(?P<login>[A-Za-z0-9._-]+) → a_avatar_set",
+   "/api/admin/channel/(?P<group>[#A-Za-z0-9._ -]+)/post → a_channel_post",
+   "/api/admin/channels → a_channel_create",
+   "/api/admin/channels/(?P<name>[#A-Za-z0-9._-]+) → a_channel_update",
+   "/api/admin/config → a_config_set",
+   "/api/admin/groups → a_group_create",
+   "/api/admin/send → a_send",
+   "/api/fleet/applied → r_fleet_applied",
+   "/api/fleet/checkpoint → r_fleet_checkpoint",
+   "/api/fleet/focus → r_fleet_focus",
+   "/api/fleet/nudge/(?P<login>[A-Za-z0-9._-]+) → r_fleet_nudge",
+   "/api/fleet/plan → r_fleet_plan",
+   "/api/fleet/proposals/(?P<pid>\\d+)/(?P<decision>accept|reject) → r_fleet_proposal_decide",
+   "/api/fleet/propose → r_fleet_propose",
+   "/api/fleet/shift/start → r_fleet_shift_start",
+   "/api/fleet/usage → r_fleet_usage_post",
+   "/api/notified → r_notified",
+   "/api/post → r_post",
+   "/api/register → r_register",
+   "/api/reply → r_reply",
+   "/api/send → r_send",
+   "/api/session/end → r_session_end",
+   "/api/status → r_status",
+   "/api/wake/ack → r_wake_ack"
+  ]
+ },
+ "hub_tables": [
+  "comms_acl",
+  "comms_agents",
+  "comms_audit",
+  "comms_channel_messages",
+  "comms_channel_reads",
+  "comms_channel_state",
+  "comms_channels",
+  "comms_config",
+  "comms_events",
+  "comms_groups",
+  "comms_messages",
+  "comms_sessions",
+  "fleet_alert",
+  "fleet_applied",
+  "fleet_budget",
+  "fleet_change_log",
+  "fleet_checkpoint",
+  "fleet_desired",
+  "fleet_focus",
+  "fleet_plan_edge",
+  "fleet_plan_history",
+  "fleet_plan_node",
+  "fleet_plan_usage",
+  "fleet_proposal",
+  "fleet_review",
+  "fleet_usage"
+ ],
+ "modules": {
+  "bterminal/__main__.py": {
+   "classes": {},
+   "functions": [
+    "main()"
+   ]
+  },
+  "bterminal/app.py": {
+   "classes": {
+    "BTerminalApp": {
+     "bases": [
+      "Gtk.Window"
+     ],
+     "methods": [
+      "add_local_tab(self)",
+      "close_tab(self, tab)",
+      "on_tab_child_exited(self, tab)",
+      "open_ai_tab_one_off(self, config, override_provider, force_options)",
+      "open_claude_tab(self, config, run_mode_override)",
+      "open_comms_view(self, login)",
+      "open_fleet_dashboard(self)",
+      "open_ssh_tab(self, session)",
+      "open_ssh_tab_with_macro(self, session, macro)",
+      "open_wizard_tab(self, project, cmd, on_done)",
+      "prompt_sudo_password(self)",
+      "run_selected_session_in_docker(self)",
+      "toggle_git_panel(self)",
+      "toggle_sidebar(self)",
+      "update_tab_title(self, tab, title)"
+     ]
+    },
+    "ShrinkableBin": {
+     "bases": [
+      "Gtk.Bin"
+     ],
+     "methods": [
+      "do_get_preferred_width(self)",
+      "do_get_preferred_width_for_height(self, height)",
+      "do_size_allocate(self, allocation)"
+     ]
+    }
+   },
+   "functions": [
+    "docker_tab_decoration(config, tooltip, one_off)"
+   ]
+  },
+  "bterminal/comms/avatars.py": {
+   "classes": {},
+   "functions": [
+    "cache_dir()",
+    "clear_cache(login)",
+    "etag_for(data)",
+    "hsl_to_rgb(h, s, l)",
+    "hub_dir()",
+    "hub_path(login)",
+    "identicon_color(login)",
+    "identicon_file(login, size)",
+    "identicon_grid(login)",
+    "load(login)",
+    "pixbuf(login, size, data)",
+    "remove(login)",
+    "render_identicon_png(login, size)",
+    "safe_login(login)",
+    "sender_color(login)",
+    "store(login, data)"
+   ]
+  },
+  "bterminal/comms/client.py": {
+   "classes": {
+    "CommsClient": {
+     "bases": [],
+     "methods": [
+      "ack_wake(self, request, result)",
+      "admin(self, method, path, body)",
+      "admin_wake(self, login, force, wait)",
+      "avatar(self, login, etag)",
+      "channels(self)",
+      "end_session(self)",
+      "fleet_alerts(self, peek)",
+      "fleet_applied(self, version, host, pid, error)",
+      "fleet_budget(self)",
+      "fleet_budget_set(self, target_pct, target_at, window)",
+      "fleet_checkpoint(self, login)",
+      "fleet_checkpoint_set(self, **fields)",
+      "fleet_desired(self, login)",
+      "fleet_desired_set(self, login, **changes)",
+      "fleet_digest(self, peek)",
+      "fleet_estimate(self)",
+      "fleet_focus(self, hours)",
+      "fleet_focus_report(self, session_id, thread, zad)",
+      "fleet_goal(self)",
+      "fleet_goal_set(self, text)",
+      "fleet_log(self, limit)",
+      "fleet_nudge(self, login)",
+      "fleet_overview(self)",
+      "fleet_plan(self)",
+      "fleet_plan_import(self, text, source_path, statuses, goal)",
+      "fleet_plan_usage(self, since, latest)",
+      "fleet_proposal_decide(self, pid, accept)",
+      "fleet_proposals(self, all_)",
+      "fleet_propose(self)",
+      "fleet_report_usage(self, entries)",
+      "fleet_schedule(self)",
+      "fleet_schedule_set(self, **schedule)",
+      "fleet_shift_start(self)",
+      "fleet_status(self)",
+      "fleet_usage(self, since, group_by)",
+      "get(self, path, **params)",
+      "health(self)",
+      "heartbeat(self, status, note)",
+      "history(self, other, all_, limit)",
+      "inbox(self, all_, peek, limit)",
+      "me(self)",
+      "notified(self, ids)",
+      "post(self, path, **body)",
+      "post_channel(self, content, channel)",
+      "put(self, path, **body)",
+      "read_channel(self, all_, peek, channel, limit)",
+      "register(self, join_token, login, role, description, token, host, session_id, group)",
+      "reply(self, message_id, content, supersedes)",
+      "send(self, to, content, reply_to, supersedes)",
+      "set_status(self, status, note)",
+      "thread(self, zad, limit)",
+      "unread(self)",
+      "version(self)",
+      "who(self)"
+     ]
+    },
+    "CommsClientError": {
+     "bases": [
+      "Exception"
+     ],
+     "methods": []
+    }
+   },
+   "functions": []
+  },
+  "bterminal/comms/db.py": {
+   "classes": {
+    "CommsDB": {
+     "bases": [],
+     "methods": [
+      "ack_wake(self, login, request, result)",
+      "acl_matrix(self)",
+      "all_config(self)",
+      "audit(self, login, action, detail)",
+      "audit_log(self, limit)",
+      "authenticate(self, login, token)",
+      "can_send(self, from_login, to_login)",
+      "channel_feed(self, group, limit)",
+      "channel_unread_count(self, login)",
+      "clear_acl(self, from_group, to_group)",
+      "create_agent(self, login, role, description, group)",
+      "create_channel(self, name, description, read_groups, write_groups, wake_groups, require_thread)",
+      "create_group(self, name, description)",
+      "current_session(self, login)",
+      "delete_agent(self, login)",
+      "delete_channel(self, name)",
+      "delete_group(self, name)",
+      "emit(self, kind, login, **data)",
+      "end_session(self, session_id)",
+      "ensure_schema(self)",
+      "events_since(self, since_id, limit)",
+      "feed(self, agent, text, session_id, limit)",
+      "fleet_alerts(self, login, refresh)",
+      "fleet_applied_set(self, login, version, host, pid, error)",
+      "fleet_budget_get(self)",
+      "fleet_budget_set(self, setter, target_pct, target_at, window)",
+      "fleet_change_log(self, limit)",
+      "fleet_checkpoint_get(self, login)",
+      "fleet_checkpoint_set(self, login, host, cwd, claude_session_id, jsonl_path, card, status)",
+      "fleet_checkpoints(self, login)",
+      "fleet_desired(self, login)",
+      "fleet_desired_set(self, setter, login, changes)",
+      "fleet_digest(self, login, mark)",
+      "fleet_estimate(self, login, now)",
+      "fleet_focus(self, login, hours)",
+      "fleet_goal(self)",
+      "fleet_goal_set(self, setter, text)",
+      "fleet_model_seen(self)",
+      "fleet_nudge(self, login, target)",
+      "fleet_overview(self, login)",
+      "fleet_phase(self, now)",
+      "fleet_plan(self)",
+      "fleet_plan_import(self, login, text, source_path, statuses, goal)",
+      "fleet_proposal_decide(self, login, pid, accept)",
+      "fleet_proposals(self, login, only_open)",
+      "fleet_propose(self, login)",
+      "fleet_schedule_get(self)",
+      "fleet_schedule_set(self, setter, schedule)",
+      "fleet_shift_start(self, setter)",
+      "fleet_status(self, login)",
+      "fleet_thread_of(self, login)",
+      "fleet_usage(self, since, group_by, login)",
+      "fleet_weights(self)",
+      "get_agent(self, login)",
+      "get_config(self, key, default)",
+      "group_id(self, name, conn)",
+      "heartbeat(self, login, status, note)",
+      "history(self, login, other, session_id, all_time, limit)",
+      "inbox(self, login, unread_only, limit)",
+      "is_fleet_admin(self, login)",
+      "is_fleet_reader(self, login)",
+      "is_muted(self, login)",
+      "last_event_id(self)",
+      "list_agents(self)",
+      "list_channels(self, login)",
+      "list_groups(self)",
+      "mark_notified(self, login, ids)",
+      "mark_read(self, login, ids)",
+      "notify_agent(self, to_login, kind, text, dedupe_hours)",
+      "notify_dispatcher(self, kind, text, dedupe_hours)",
+      "notify_dispatcher_digest(self, hours)",
+      "notify_operator(self, kind, text)",
+      "plan_usage(self, since, latest_only)",
+      "pop_nudge(self, login)",
+      "pop_wake(self, login)",
+      "post_channel(self, login, content, session_id, group, channel, reply_to)",
+      "read_channel(self, login, unread_only, limit, mark, channel)",
+      "record_fleet_usage(self, login, entries)",
+      "record_focus(self, login, session_id, thread, zad)",
+      "record_plan_usage(self, samples)",
+      "register(self, login, role, description, token, host, group, privileged_ok)",
+      "reply(self, login, message_ref, content, session_id, supersedes)",
+      "request_wake(self, login, force)",
+      "reset_token(self, login)",
+      "seed_channels(self, channels)",
+      "send(self, from_login, to_login, content, session_id, reply_to, supersedes)",
+      "sessions(self, login, limit)",
+      "set_acl(self, from_group, to_group, allow)",
+      "set_config(self, key, value)",
+      "set_mute(self, login, minutes)",
+      "set_nudge(self, login)",
+      "set_status(self, login, status, note, source)",
+      "start_session(self, login, session_id, host)",
+      "sweep_stale(self, stale_after)",
+      "thread(self, a, b, limit)",
+      "unread_count(self, login)",
+      "update_agent(self, login, role, description, group)",
+      "update_channel(self, name, description, read_groups, write_groups, wake_groups, require_thread)",
+      "visible_peers(self, login)",
+      "wait_events(self, since_id, timeout, poll)",
+      "wait_wake_ack(self, login, request, timeout, poll)",
+      "wake_result(self, login)",
+      "wake_summary(self, login)",
+      "weighted_tokens(row, weights)",
+      "zad_thread(self, login, thread_id, limit)"
+     ]
+    },
+    "CommsError": {
+     "bases": [
+      "Exception"
+     ],
+     "methods": []
+    },
+    "Conflict": {
+     "bases": [
+      "CommsError"
+     ],
+     "methods": []
+    },
+    "Forbidden": {
+     "bases": [
+      "CommsError"
+     ],
+     "methods": []
+    },
+    "NotFound": {
+     "bases": [
+      "CommsError"
+     ],
+     "methods": []
+    },
+    "Unauthorized": {
+     "bases": [
+      "CommsError"
+     ],
+     "methods": []
+    }
+   },
+   "functions": [
+    "extract_thread(content)",
+    "hash_token(token)",
+    "mentions(content, login)",
+    "new_token()",
+    "utcnow()"
+   ]
+  },
+  "bterminal/comms/estimate.py": {
+   "classes": {},
+   "functions": [
+    "allowed_rate(u_now, target_pct, hours)",
+    "assess(windows, gap_pp, hi, lo)",
+    "exhaustion(u_now, rate_wall, now, resets_at)",
+    "linear_rate(samples)",
+    "parse_ts(value)",
+    "proposals(level, agents, focus_rows, fable_key)",
+    "working_hours(now, until, share)",
+    "working_share(active_hours, span_hours)"
+   ]
+  },
+  "bterminal/comms/fleet.py": {
+   "classes": {},
+   "functions": [
+    "agents_summary(by_login, by_login_hour, now, window_hours)",
+    "hour_key(ts)",
+    "hourly_bars(rows, hours, now, width)",
+    "is_empty(delta)",
+    "load_state(path)",
+    "plan_rows(data, ts)",
+    "save_state(path, state, merge)",
+    "session_key(log_path)",
+    "state_path(login)",
+    "tab_sample(reader, provider)",
+    "usage_delta(prev, curr)"
+   ]
+  },
+  "bterminal/comms/fleet_control.py": {
+   "classes": {},
+   "functions": [
+    "effort_argv(desired)",
+    "plan_actions(prev, new)",
+    "plan_phase_actions(prev_phase, new_phase, end_at, card)"
+   ]
+  },
+  "bterminal/comms/focus.py": {
+   "classes": {},
+   "functions": [
+    "budget_decision(out_tokens, limit)",
+    "hook_settings(btfocus, timeout)",
+    "hook_settings_json(btfocus)",
+    "is_wake_prompt(prompt)",
+    "last_assistant_text(path, max_bytes)",
+    "last_assistant_usage(path, max_bytes)",
+    "parse_focus(text)",
+    "prompt_context(goal, thread, zad)",
+    "share_main(rows)",
+    "wake_tool_allowed(tool_name, tool_input, used, budget)"
+   ]
+  },
+  "bterminal/comms/identity.py": {
+   "classes": {},
+   "functions": [
+    "admin_client(app, options, timeout)",
+    "admin_token(app, options)",
+    "client_url(options)",
+    "comms_enabled(options)",
+    "comms_font_css(options)",
+    "comms_options(options)",
+    "desired_at_spawn(identity, url, timeout)",
+    "end_tab_session(tab)",
+    "get_identity(config)",
+    "has_identity(config)",
+    "new_session_id()",
+    "register_tab(app, tab, options)",
+    "spawn_env_exports(identity, url, session_id)",
+    "spawn_env_map(identity, url, session_id)"
+   ]
+  },
+  "bterminal/comms/intro.py": {
+   "classes": {},
+   "functions": [
+    "build_comms_section(onboarding, error, identity)",
+    "build_notification(unread, login)"
+   ]
+  },
+  "bterminal/comms/notifier.py": {
+   "classes": {
+    "CommsNotifier": {
+     "bases": [],
+     "methods": [
+      "deliver_now(self)",
+      "presence_now(self)",
+      "report_presence_now(self)",
+      "start(self)",
+      "stop(self, final_status)"
+     ]
+    }
+   },
+   "functions": [
+    "start_for_tab(tab)"
+   ]
+  },
+  "bterminal/comms/plan.py": {
+   "classes": {
+    "Plan": {
+     "bases": [],
+     "methods": [
+      "node(self, node_id)"
+     ]
+    },
+    "PlanError": {
+     "bases": [
+      "ValueError"
+     ],
+     "methods": []
+    },
+    "PlanNode": {
+     "bases": [],
+     "methods": [
+      "missing_brief(self)"
+     ]
+    }
+   },
+   "functions": [
+    "apply_task_status(plan, statusy)",
+    "find_cycle(plan)",
+    "parse_plan(text)"
+   ]
+  },
+  "bterminal/comms/presence.py": {
+   "classes": {},
+   "functions": [
+    "humanize_age(seconds)",
+    "intervals(options)",
+    "is_stale(last_seen_age, stale_after)",
+    "presence_from_signals(alive, last_output_ts, prompt_idle, now, busy_window)",
+    "status_markup(status, size)",
+    "status_sentence(status, note, last_seen_age)"
+   ]
+  },
+  "bterminal/comms/rules.py": {
+   "classes": {
+    "PostContext": {
+     "bases": [],
+     "methods": []
+    }
+   },
+   "functions": [
+    "architekt_mentions(content, logins)",
+    "artifact_token(content)",
+    "check_post(content, ctx)",
+    "has_architekt_prefix(content)",
+    "has_artifact(content)",
+    "mention_count(content, login)",
+    "mentioned_logins(content, known)"
+   ]
+  },
+  "bterminal/comms/server.py": {
+   "classes": {
+    "CommsHandler": {
+     "bases": [
+      "http.server.BaseHTTPRequestHandler"
+     ],
+     "methods": [
+      "do_DELETE(self)",
+      "do_GET(self)",
+      "do_POST(self)",
+      "do_PUT(self)",
+      "log_message(self, fmt, *args)"
+     ]
+    },
+    "CommsServer": {
+     "bases": [
+      "socketserver.ThreadingMixIn",
+      "http.server.HTTPServer"
+     ],
+     "methods": [
+      "port(self)",
+      "sample_plan_usage(self)",
+      "start(self)",
+      "start_background(self)",
+      "stop(self)"
+     ]
+    }
+   },
+   "functions": [
+    "a_acl(h)",
+    "a_acl_set(h)",
+    "a_agent_create(h)",
+    "a_agent_delete(h, login)",
+    "a_agent_reset(h, login)",
+    "a_agent_update(h, login)",
+    "a_agents(h)",
+    "a_audit(h)",
+    "a_avatar_delete(h, login)",
+    "a_avatar_set(h, login)",
+    "a_channel(h, group)",
+    "a_channel_create(h)",
+    "a_channel_delete(h, name)",
+    "a_channel_post(h, group)",
+    "a_channel_update(h, name)",
+    "a_channels(h)",
+    "a_config(h)",
+    "a_config_set(h)",
+    "a_events(h)",
+    "a_feed(h)",
+    "a_group_create(h)",
+    "a_group_delete(h, name)",
+    "a_groups(h)",
+    "a_mute(h, login)",
+    "a_nudge(h, login)",
+    "a_send(h)",
+    "a_sessions(h)",
+    "a_thread(h, a, b)",
+    "a_wake(h, login)",
+    "a_zad_thread(h, zad)",
+    "default_channels()",
+    "ensure_join_token(db)",
+    "format_channel_line(ch)",
+    "format_channel_message(m, me)",
+    "format_digest(rows)",
+    "format_message(m, me)",
+    "format_peer(p)",
+    "load_or_create_admin_token(path)",
+    "main(argv)",
+    "r_avatar(h, login)",
+    "r_channel(h)",
+    "r_channels(h)",
+    "r_fleet_alerts(h)",
+    "r_fleet_applied(h)",
+    "r_fleet_budget(h)",
+    "r_fleet_checkpoint(h, login)",
+    "r_fleet_desired(h, login)",
+    "r_fleet_digest(h)",
+    "r_fleet_estimate(h)",
+    "r_fleet_focus(h)",
+    "r_fleet_goal(h)",
+    "r_fleet_goal_set(h)",
+    "r_fleet_log(h)",
+    "r_fleet_nudge(h, login)",
+    "r_fleet_overview(h)",
+    "r_fleet_plan(h)",
+    "r_fleet_plan_usage(h)",
+    "r_fleet_proposal_decide(h, pid, decision)",
+    "r_fleet_proposals(h)",
+    "r_fleet_propose(h)",
+    "r_fleet_schedule(h)",
+    "r_fleet_shift_start(h)",
+    "r_fleet_status(h)",
+    "r_fleet_usage(h)",
+    "r_fleet_usage_post(h)",
+    "r_health(h)",
+    "r_history(h, other)",
+    "r_inbox(h)",
+    "r_me(h)",
+    "r_notified(h)",
+    "r_post(h)",
+    "r_register(h)",
+    "r_reply(h)",
+    "r_send(h)",
+    "r_session_end(h)",
+    "r_status(h)",
+    "r_thread(h, zad)",
+    "r_unread(h)",
+    "r_version(h)",
+    "r_wake_ack(h)",
+    "r_who(h)",
+    "start_server(db, bind, port, admin_token)"
+   ]
+  },
+  "bterminal/comms/shift.py": {
+   "classes": {},
+   "functions": [
+    "card_text(login, zad, galaz, head, nastepny, pytania, ts)",
+    "checkpoint_text()",
+    "parse_schedule(raw)",
+    "phase(schedule, now)",
+    "resume_text(card)",
+    "warn_text(end_at)"
+   ]
+  },
+  "bterminal/config.py": {
+   "classes": {},
+   "functions": [
+    "save_options(changes)",
+    "show_error_dialog(parent, msg)",
+    "show_info_dialog(parent, title, msg)"
+   ]
+  },
+  "bterminal/ctx/dialogs.py": {
+   "classes": {
+    "CtxEditDialog": {
+     "bases": [
+      "Gtk.Dialog"
+     ],
+     "methods": []
+    },
+    "CtxSetupWizard": {
+     "bases": [
+      "Gtk.Dialog"
+     ],
+     "methods": [
+      "run_wizard(self)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/ctx/helpers.py": {
+   "classes": {},
+   "functions": [
+    "bootstrap_provider_context_files(project_dir, project_name)",
+    "ensure_agents_md_alongside_claude(project_dir)",
+    "ensure_context_file_alongside_claude(project_dir, filename)",
+    "ensure_context_files_for_all_providers(project_dir)",
+    "safe_image_path(images_dir, project, filename)"
+   ]
+  },
+  "bterminal/debug_rest.py": {
+   "classes": {
+    "BTerminalDebugHandler": {
+     "bases": [
+      "http.server.BaseHTTPRequestHandler"
+     ],
+     "methods": [
+      "do_GET(self)",
+      "do_POST(self)",
+      "do_PUT(self)",
+      "log_message(self, format, *args)"
+     ]
+    },
+    "BTerminalDebugServer": {
+     "bases": [
+      "http.server.HTTPServer"
+     ],
+     "methods": []
+    }
+   },
+   "functions": [
+    "Vte_Format_TEXT()",
+    "record_feed(label, payload, tab_idx)"
+   ]
+  },
+  "bterminal/diagnostics.py": {
+   "classes": {
+    "AIProviderStatus": {
+     "bases": [],
+     "methods": []
+    },
+    "DepSpec": {
+     "bases": [],
+     "methods": []
+    },
+    "DepStatus": {
+     "bases": [],
+     "methods": []
+    }
+   },
+   "functions": [
+    "audit(deps)",
+    "audit_ai_providers(names)",
+    "detect_tool(spec, version_arg, timeout)",
+    "format_summary_text(statuses, ai_statuses)",
+    "invalidate_cache()",
+    "is_feature_available(cmd, ttl_sec)",
+    "missing_features(statuses)",
+    "subscribe_invalidation(listener)",
+    "unsubscribe_invalidation(listener)"
+   ]
+  },
+  "bterminal/docker_runtime.py": {
+   "classes": {},
+   "functions": [
+    "build_argv(session, command, config_dir, env, uid, gid, project_dir, agent_login, env_file)",
+    "container_command(argv)",
+    "container_name(session)",
+    "docker_available()",
+    "docker_options(session)",
+    "env_file_path(session, config_dir)",
+    "home_dir(session, config_dir)",
+    "image_available(image)",
+    "is_docker(session)",
+    "is_running(name)",
+    "managed_settings_path(session, config_dir)",
+    "mask_argv(argv)",
+    "mount_args(session, config_dir, project_dir)",
+    "prepare_state(session, config_dir, managed_settings)",
+    "reset_probe_cache()",
+    "run_log_path(session, config_dir)",
+    "run_mode(session)",
+    "state_dir(session, config_dir)",
+    "stop_container(name, timeout)",
+    "supports_docker(session)",
+    "validate(session)",
+    "with_run_mode(session, mode)",
+    "write_env_file(session, config_dir, env)"
+   ]
+  },
+  "bterminal/fleet/daemon.py": {
+   "classes": {
+    "Daemon": {
+     "bases": [],
+     "methods": [
+      "checkpoint(self, s, c)",
+      "loop(self, interval, once)",
+      "notify_unread(self, s, c)",
+      "register(self, s, c)",
+      "report_usage(self, s, c)",
+      "running(self, login)",
+      "send_keys(self, login, text, enter)",
+      "start(self, s, desired, resume_id, c)",
+      "stop(self, s)",
+      "tick(self)",
+      "tick_session(self, s)"
+     ]
+    }
+   },
+   "functions": [
+    "build_intro(session, onboarding, error)",
+    "claude_argv(session, desired, resume_id, binary, intro)",
+    "env_exports(session, url, session_id)",
+    "fleet_control_paused(desired)",
+    "load_sessions(config_path, sessions_path)",
+    "newest_jsonl(project_dir, projects_dir)",
+    "sanitize_cwd(project_dir)",
+    "tmux_name(login)",
+    "tmux_start_cmd(session, url, session_id, desired, resume_id, binary, intro)"
+   ]
+  },
+  "bterminal/fleet/steward.py": {
+   "classes": {
+    "Steward": {
+     "bases": [],
+     "methods": [
+      "act(self, ev, snap, now)",
+      "loop(self, interval, once)",
+      "snapshot(self)",
+      "tick(self, now)"
+     ]
+    }
+   },
+   "functions": [
+    "alert_keys(alerts)",
+    "events(state, snapshot, now)",
+    "events_report(st, now)",
+    "format_report(ev, payload)",
+    "load_state(path)",
+    "model_payload(ev, snapshot)",
+    "new_alerts(prev, alerts)",
+    "parse_model_output(text)",
+    "run_model(payload, model, budget, binary, runner)",
+    "save_state(state, path)",
+    "unacked_operator_messages(history, now, ack_min, operator)"
+   ]
+  },
+  "bterminal/helpers.py": {
+   "classes": {},
+   "functions": [
+    "format_image_paste_hint(template, path)"
+   ]
+  },
+  "bterminal/i18n.py": {
+   "classes": {},
+   "functions": [
+    "N_(text)",
+    "current_language()",
+    "init_locale(language)",
+    "language_english_name(code)",
+    "ngettext(singular, plural, n)",
+    "refresh_translatables()",
+    "register_translatable(widget, msgid, refresh)",
+    "tr(widget, method_name, msgid)",
+    "tr_fmt(widget, method_name, msgid_template, **placeholders)",
+    "tr_markup_bold(widget, msgid)"
+   ]
+  },
+  "bterminal/models.py": {
+   "classes": {
+    "AISessionManager": {
+     "bases": [
+      "JsonListManager"
+     ],
+     "methods": [
+      "load(self)",
+      "validate_entry(self, entry)"
+     ]
+    },
+    "ConsultManager": {
+     "bases": [],
+     "methods": [
+      "add_model(self, model_id, name, enabled, source)",
+      "delete_project_preset(self, project_dir)",
+      "get_api_key(self)",
+      "get_default_model(self)",
+      "get_models(self)",
+      "get_project_preset(self, project_dir)",
+      "load(self)",
+      "remove_model(self, model_id)",
+      "save(self)",
+      "save_project_preset(self, project_dir, preset)",
+      "set_api_key(self, key)",
+      "set_default_model(self, model_id)",
+      "set_model_enabled(self, model_id, enabled)"
+     ]
+    },
+    "JsonListManager": {
+     "bases": [],
+     "methods": [
+      "add(self, session)",
+      "all(self)",
+      "delete(self, session_id)",
+      "get(self, session_id)",
+      "load(self)",
+      "save(self)",
+      "update(self, session_id, data)",
+      "validate_entry(self, entry)"
+     ]
+    },
+    "SessionManager": {
+     "bases": [
+      "JsonListManager"
+     ],
+     "methods": [
+      "save(self)",
+      "validate_entry(self, entry)"
+     ]
+    },
+    "SessionPasswordCache": {
+     "bases": [],
+     "methods": [
+      "clear(self)",
+      "get(self, session_id)",
+      "pop(self, session_id)",
+      "set(self, session_id, password)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/plugin_runtime.py": {
+   "classes": {
+    "BTerminalPlugin": {
+     "bases": [],
+     "methods": [
+      "activate(self, app)",
+      "deactivate(self)",
+      "get_keyboard_shortcuts(self)",
+      "get_session_context(self)",
+      "on_sidebar_shown(self)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/providers/__init__.py": {
+   "classes": {
+    "ProviderRegistry": {
+     "bases": [],
+     "methods": [
+      "all(self)",
+      "default_provider(self)",
+      "enabled(self)",
+      "get(self, name)",
+      "has(self, name)",
+      "is_enabled(self, name)",
+      "names(self)",
+      "register(self, provider)"
+     ]
+    }
+   },
+   "functions": [
+    "get_registry()",
+    "load_providers_config(user_path)",
+    "register_provider_class(name, cls)",
+    "removed_provider_message(name)",
+    "reset_registry()"
+   ]
+  },
+  "bterminal/providers/base.py": {
+   "classes": {
+    "AIProvider": {
+     "bases": [
+      "ABC"
+     ],
+     "methods": [
+      "build_argv(self, config, intro_prompt)",
+      "detect_idle(self, terminal, session_id, timeout_s)",
+      "fetch_plan_usage(self)",
+      "find_binary(self)",
+      "get_dialog_schema(self)",
+      "inject_intro_prompt(self, terminal, intro_prompt)",
+      "parse_session_stats(self, log_path)",
+      "session_log_glob(self, project_dir)"
+     ]
+    },
+    "ProviderCapabilities": {
+     "bases": [],
+     "methods": [
+      "from_config(cls, raw, provider)"
+     ]
+    },
+    "ProviderDisplay": {
+     "bases": [],
+     "methods": []
+    },
+    "SessionStats": {
+     "bases": [],
+     "methods": []
+    }
+   },
+   "functions": [
+    "resolve_provider_icon_path(icon_path)"
+   ]
+  },
+  "bterminal/providers/claude.py": {
+   "classes": {
+    "ClaudeProvider": {
+     "bases": [
+      "AIProvider"
+     ],
+     "methods": [
+      "build_argv(self, config, intro_prompt)",
+      "calculate_cost(self, stats)",
+      "detect_idle(self, terminal, session_id, timeout_s)",
+      "fetch_plan_usage(self)",
+      "find_binary(self)",
+      "get_dialog_schema(self)",
+      "parse_session_stats(self, log_path)",
+      "session_log_glob(self, project_dir)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/providers/codex.py": {
+   "classes": {
+    "CodexProvider": {
+     "bases": [
+      "AIProvider"
+     ],
+     "methods": [
+      "build_argv(self, config, intro_prompt)",
+      "find_binary(self)",
+      "get_dialog_schema(self)",
+      "parse_session_stats(self, log_path)",
+      "session_log_glob(self, project_dir)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/providers/copilot.py": {
+   "classes": {
+    "CopilotProvider": {
+     "bases": [
+      "AIProvider"
+     ],
+     "methods": [
+      "build_argv(self, config, intro_prompt)",
+      "create_idle_monitor(self, events_path, on_idle_callback, timeout_s, poll_interval_s, signal_via)",
+      "detect_idle(self, terminal, session_id, timeout_s)",
+      "fetch_plan_usage(self)",
+      "find_binary(self)",
+      "get_dialog_schema(self)",
+      "parse_session_stats(self, log_path)",
+      "session_log_glob(self, project_dir)"
+     ]
+    }
+   },
+   "functions": [
+    "evaluate_idle_state(events_log_lines, current_time, timeout_s)"
+   ]
+  },
+  "bterminal/providers/copilot_session_store.py": {
+   "classes": {
+    "CopilotSession": {
+     "bases": [],
+     "methods": []
+    },
+    "CopilotSessionStore": {
+     "bases": [],
+     "methods": [
+      "get_session(self, session_id)",
+      "is_available(self)",
+      "list_sessions(self, limit)",
+      "search(self, query, limit)"
+     ]
+    }
+   },
+   "functions": [
+    "create_synthetic_session_store(path, sessions)"
+   ]
+  },
+  "bterminal/remote_control.py": {
+   "classes": {
+    "AccessPolicy": {
+     "bases": [],
+     "methods": [
+      "check(self, address, header)",
+      "locked(self, address)",
+      "network_allows(self, address)"
+     ]
+    },
+    "RemoteControlServer": {
+     "bases": [
+      "socketserver.ThreadingMixIn",
+      "http.server.HTTPServer"
+     ],
+     "methods": [
+      "port(self)",
+      "start(self)",
+      "stop(self)"
+     ]
+    },
+    "RemoteHandler": {
+     "bases": [
+      "http.server.BaseHTTPRequestHandler"
+     ],
+     "methods": [
+      "do_GET(self)",
+      "do_POST(self)",
+      "log_message(self, format, *args)"
+     ]
+    }
+   },
+   "functions": [
+    "audit(address, method, path, status, detail)",
+    "awaiting_login(screen)",
+    "build_routes()",
+    "clamp_enter_delay(value, default)",
+    "find_login_url(screen, max_lines)",
+    "join_wrapped_lines(lines)",
+    "join_wrapped_text(text)",
+    "load_or_create_token(path)",
+    "log_path()",
+    "normalize_ws(text)",
+    "options(raw)",
+    "prompt_holds(screen, text, probe)",
+    "prompt_ready(screen)",
+    "regenerate_token(path)",
+    "start_if_enabled(app, raw_options)",
+    "tail_lines(text, lines)",
+    "token_path(opts)"
+   ]
+  },
+  "bterminal/remote_routes.py": {
+   "classes": {},
+   "functions": [
+    "r_agent_restart(h, login)",
+    "r_agent_work(h, login)",
+    "r_login_url(h, idx)",
+    "r_session_open(h, name)",
+    "r_sessions(h)",
+    "r_tab_close(h, idx)",
+    "r_tab_input(h, idx)",
+    "r_tab_restart(h, idx)",
+    "r_tab_text(h, idx)",
+    "r_tabs(h)"
+   ]
+  },
+  "bterminal/sidecar_runtime.py": {
+   "classes": {
+    "HealthChecker": {
+     "bases": [],
+     "methods": [
+      "ping(url, timeout)"
+     ]
+    },
+    "SidecarDiscovery": {
+     "bases": [],
+     "methods": [
+      "load_all(self)"
+     ]
+    },
+    "SidecarManifest": {
+     "bases": [],
+     "methods": [
+      "from_dict(cls, data)"
+     ]
+    },
+    "SidecarRunner": {
+     "bases": [],
+     "methods": [
+      "is_running(self, name)",
+      "start(self, name, manifest)",
+      "stop(self, name)",
+      "stop_all(self)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/sudo_askpass.py": {
+   "classes": {
+    "SudoAskpassCache": {
+     "bases": [],
+     "methods": [
+      "clear(self)",
+      "ensure(self, password)",
+      "get_path(self)",
+      "is_set(self)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/tasks_db.py": {
+   "classes": {},
+   "functions": [
+    "backfill_positions(db)",
+    "migrate_add_position(db)",
+    "task_sort_key(task_id)"
+   ]
+  },
+  "bterminal/ui/comms_bar.py": {
+   "classes": {
+    "CommsBar": {
+     "bases": [
+      "Gtk.EventBox"
+     ],
+     "methods": [
+      "destroy(self)",
+      "update(self, notifier)"
+     ]
+    }
+   },
+   "functions": [
+    "attach_comms_bar(tab)"
+   ]
+  },
+  "bterminal/ui/comms_view.py": {
+   "classes": {
+    "CommsView": {
+     "bases": [
+      "Gtk.Box"
+     ],
+     "methods": [
+      "apply_font(self)",
+      "bubble_margin(self)",
+      "focus_login(self, login)",
+      "get_label(self)",
+      "refresh(self)",
+      "stop(self)",
+      "unread_total(self)"
+     ]
+    }
+   },
+   "functions": [
+    "avatars_sender_color(login)",
+    "bubble_side_margin(thread_width_px, ratio, min_px)",
+    "bubble_width_px(thread_width_px, ratio, min_px)"
+   ]
+  },
+  "bterminal/ui/dialogs/ai_session.py": {
+   "classes": {
+    "AISessionDialog": {
+     "bases": [
+      "ClaudeCodeDialog"
+     ],
+     "methods": [
+      "get_active_provider_name(self)",
+      "get_data(self)"
+     ]
+    }
+   },
+   "functions": [
+    "is_valid_allowed_tool_rule(rule)",
+    "parse_allowed_tools_text(text)"
+   ]
+  },
+  "bterminal/ui/dialogs/claude_code.py": {
+   "classes": {
+    "ClaudeCodeDialog": {
+     "bases": [
+      "Gtk.Dialog"
+     ],
+     "methods": [
+      "get_content_area(self)",
+      "get_data(self)",
+      "preset_docker(self, enabled)",
+      "validate(self)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/ui/dialogs/options.py": {
+   "classes": {
+    "OptionsDialog": {
+     "bases": [
+      "Gtk.Dialog"
+     ],
+     "methods": [
+      "run_and_apply(self)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/ui/dialogs/pricing_editor.py": {
+   "classes": {
+    "PricingEditor": {
+     "bases": [
+      "Gtk.Box"
+     ],
+     "methods": [
+      "add_model(self, key)",
+      "is_dirty(self)",
+      "overrides(self)",
+      "restore_all(self)",
+      "restore_selected(self)",
+      "save(self)",
+      "set_rate(self, key, rate, value)",
+      "table(self)"
+     ]
+    }
+   },
+   "functions": [
+    "parse_price(text)"
+   ]
+  },
+  "bterminal/ui/dialogs/sessions.py": {
+   "classes": {
+    "MacroDialog": {
+     "bases": [
+      "Gtk.Dialog"
+     ],
+     "methods": [
+      "get_data(self)",
+      "validate(self)"
+     ]
+    },
+    "MacroStepRow": {
+     "bases": [
+      "Gtk.ListBoxRow"
+     ],
+     "methods": [
+      "get_step(self)"
+     ]
+    },
+    "SessionDialog": {
+     "bases": [
+      "Gtk.Dialog"
+     ],
+     "methods": [
+      "get_data(self)",
+      "validate(self)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/ui/dialogs/sudo_password.py": {
+   "classes": {
+    "SudoPasswordDialog": {
+     "bases": [
+      "Gtk.Dialog"
+     ],
+     "methods": [
+      "run_and_validate(self, cache)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/ui/dialogs/usage_window.py": {
+   "classes": {
+    "LimitsChart": {
+     "bases": [
+      "_Chart"
+     ],
+     "methods": [
+      "downsample(cls, pts, since, until)",
+      "draw_chart(self, cr, w, h)",
+      "set_data(self, since, until, limits)"
+     ]
+    },
+    "TokensChart": {
+     "bases": [
+      "_Chart"
+     ],
+     "methods": [
+      "draw_chart(self, cr, w, h)",
+      "set_data(self, since, until, series, bucket)"
+     ]
+    },
+    "UsageWindow": {
+     "bases": [
+      "Gtk.Window"
+     ],
+     "methods": [
+      "refresh(self, reindex)"
+     ]
+    }
+   },
+   "functions": [
+    "agent_label(agent_type, is_sub)",
+    "fmt_int(n)",
+    "provider_color(provider)"
+   ]
+  },
+  "bterminal/ui/installer_wizard.py": {
+   "classes": {
+    "InstallerWizard": {
+     "bases": [
+      "Gtk.Dialog"
+     ],
+     "methods": [
+      "run_and_install(self)"
+     ]
+    }
+   },
+   "functions": [
+    "build_install_argv(repo_dir, selected_deps, no_sudo, action, purge)",
+    "detect_install_state(home, repo_dir)",
+    "parse_status_json_line(line)",
+    "strip_ansi(text)"
+   ]
+  },
+  "bterminal/ui/panels/comms.py": {
+   "classes": {
+    "CommsPanel": {
+     "bases": [
+      "Gtk.Box"
+     ],
+     "methods": [
+      "refresh(self)",
+      "set_active_tab(self, tab)",
+      "start_overview_refresh(self)",
+      "start_tokens_refresh(self)",
+      "stop(self)",
+      "stop_overview_refresh(self)",
+      "stop_tokens_refresh(self)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/ui/panels/consult.py": {
+   "classes": {
+    "ConsultPanel": {
+     "bases": [
+      "Gtk.Box"
+     ],
+     "methods": [
+      "refresh(self)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/ui/panels/ctx_manager.py": {
+   "classes": {
+    "CtxManagerPanel": {
+     "bases": [
+      "Gtk.Box"
+     ],
+     "methods": [
+      "refresh(self)",
+      "set_active_tab(self, tab)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/ui/panels/files.py": {
+   "classes": {
+    "FilesPanel": {
+     "bases": [
+      "Gtk.Box"
+     ],
+     "methods": [
+      "set_active_tab(self, tab)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/ui/panels/git.py": {
+   "classes": {
+    "GitPanel": {
+     "bases": [
+      "Gtk.Box"
+     ],
+     "methods": [
+      "destroy(self)",
+      "refresh(self)",
+      "set_project_dir(self, path)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/ui/panels/memory.py": {
+   "classes": {
+    "MemoryPanel": {
+     "bases": [
+      "Gtk.Box"
+     ],
+     "methods": [
+      "refresh(self)",
+      "set_active_tab(self, tab)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/ui/panels/plugin_manager.py": {
+   "classes": {
+    "PluginManagerPanel": {
+     "bases": [
+      "Gtk.Box"
+     ],
+     "methods": [
+      "refresh(self)",
+      "set_active_tab(self, tab)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/ui/panels/skills.py": {
+   "classes": {
+    "SkillsPanel": {
+     "bases": [
+      "Gtk.Box"
+     ],
+     "methods": [
+      "set_active_tab(self, tab)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/ui/panels/tasks.py": {
+   "classes": {
+    "TaskListPanel": {
+     "bases": [
+      "Gtk.Box"
+     ],
+     "methods": [
+      "refresh(self)",
+      "set_active_tab(self, tab)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/ui/sidebar.py": {
+   "classes": {
+    "SessionSidebar": {
+     "bases": [
+      "Gtk.Box"
+     ],
+     "methods": [
+      "last_session_config(self)",
+      "refresh(self)",
+      "run_claude_session(self, claude_id, run_mode)"
+     ]
+    }
+   },
+   "functions": [
+    "build_run_as_menu_items(session, registry)",
+    "docker_menu_state(session)",
+    "resolve_last_session_id(in_process_id, options)",
+    "session_supports_resume_menu(session, registry)"
+   ]
+  },
+  "bterminal/ui/stats/__init__.py": {
+   "classes": {},
+   "functions": [
+    "create_stats_reader_for_ai_config(ai_config, registry)",
+    "stats_widget_options_for_ai_config(ai_config, registry)"
+   ]
+  },
+  "bterminal/ui/stats/base.py": {
+   "classes": {
+    "AbstractStatsReader": {
+     "bases": [
+      "ABC"
+     ],
+     "methods": [
+      "cost_label(self, stats)",
+      "cost_note(self)",
+      "read_plan_usage(self)",
+      "read_session_cost(self, stats)",
+      "read_session_tokens(self)",
+      "set_process_getter(self, getter)"
+     ]
+    },
+    "PlanUsage": {
+     "bases": [],
+     "methods": []
+    },
+    "TokenStats": {
+     "bases": [],
+     "methods": []
+    }
+   },
+   "functions": [
+    "format_usd(usd)"
+   ]
+  },
+  "bterminal/ui/stats/claude.py": {
+   "classes": {
+    "ClaudeStatsReader": {
+     "bases": [
+      "AbstractStatsReader"
+     ],
+     "methods": [
+      "cost_note(self)",
+      "read_plan_usage(self)",
+      "read_session_cost(self, stats)",
+      "read_session_tokens(self)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/ui/stats/codex.py": {
+   "classes": {
+    "CodexStatsReader": {
+     "bases": [
+      "AbstractStatsReader"
+     ],
+     "methods": [
+      "cost_label(self, stats)",
+      "cost_note(self)",
+      "read_plan_usage(self)",
+      "read_session_cost(self, stats)",
+      "read_session_tokens(self)"
+     ]
+    }
+   },
+   "functions": [
+    "parse_codex_log(path)"
+   ]
+  },
+  "bterminal/ui/stats/copilot.py": {
+   "classes": {
+    "CopilotStatsReader": {
+     "bases": [
+      "AbstractStatsReader"
+     ],
+     "methods": [
+      "cost_label(self, stats)",
+      "read_session_cost(self, stats)",
+      "read_session_tokens(self)"
+     ]
+    }
+   },
+   "functions": [
+    "parse_copilot_session(events_path)",
+    "session_cwd(events_path)"
+   ]
+  },
+  "bterminal/ui/stats/widget.py": {
+   "classes": {
+    "SessionStatsBar": {
+     "bases": [
+      "Gtk.Box"
+     ],
+     "methods": [
+      "increment_prompt(self)",
+      "stop(self)"
+     ]
+    }
+   },
+   "functions": []
+  },
+  "bterminal/ui/terminal_tab.py": {
+   "classes": {
+    "TerminalTab": {
+     "bases": [
+      "Gtk.Box"
+     ],
+     "methods": [
+      "claude_config(self)",
+      "claude_config(self, value)",
+      "comms_hold_reason(self)",
+      "copy_login_url(self)",
+      "copy_selection(self)",
+      "flush_comms_notification(self)",
+      "get_label(self)",
+      "is_child_alive(self)",
+      "queue_comms_notification(self, text, on_injected, force, bypass_guard)",
+      "queue_intro_prompt(self, text)",
+      "run_macro(self, macro)",
+      "screen_login_url(self)",
+      "spawn_ai_cli(self, config)",
+      "spawn_local_shell(self)",
+      "spawn_ssh(self, host, port, username, key_file)"
+     ]
+    }
+   },
+   "functions": [
+    "build_intro_inject_payload(intro_prompt)",
+    "cli_ready_for_intro(screen_text)",
+    "compute_tab_label(ai_config, session_name, count, registry, kind)",
+    "extract_rules_inject_bytes(provider_name, project_name, rules_stdout)",
+    "intro_delivery_probe(intro_prompt)",
+    "intro_prompt_fits_argv(intro_prompt)",
+    "intro_was_delivered(screen_text, intro_prompt)",
+    "should_inject_rules(ai_config, registry)",
+    "should_run_auto_trigger(ai_config, registry)"
+   ]
+  },
+  "bterminal/ui/wheel_guard.py": {
+   "classes": {},
+   "functions": [
+    "guard_scroll(root)"
+   ]
+  },
+  "bterminal/usage/claude_log.py": {
+   "classes": {
+    "Bucket": {
+     "bases": [],
+     "methods": [
+      "add(self, usage, cost)",
+      "fresh_tokens(self)",
+      "merged(self, other)"
+     ]
+    },
+    "ClaudeSessionLog": {
+     "bases": [],
+     "methods": [
+      "iter_messages(self)",
+      "refresh(self)",
+      "summary(self, table)"
+     ]
+    },
+    "MessageRecord": {
+     "bases": [],
+     "methods": []
+    },
+    "SessionSummary": {
+     "bases": [],
+     "methods": [
+      "total(self)"
+     ]
+    }
+   },
+   "functions": [
+    "combine_summaries(summaries)",
+    "parse_claude_session(main_path, table)",
+    "subagent_dir(main_path)"
+   ]
+  },
+  "bterminal/usage/claude_registry.py": {
+   "classes": {
+    "RegistryEntry": {
+     "bases": [],
+     "methods": []
+    }
+   },
+   "functions": [
+    "default_sessions_dir()",
+    "depth_below(pid, root, proc_root)",
+    "find_session_for_process(root_pid, sessions_dir, proc_root)",
+    "find_transcript(session_id, projects_dir, project_dirs)",
+    "parent_pid(pid, proc_root)",
+    "project_key(path)"
+   ]
+  },
+  "bterminal/usage/codex_log.py": {
+   "classes": {},
+   "functions": [
+    "delta_usage(prev, cur)",
+    "is_empty(usage)",
+    "rate_limit_windows(payload)",
+    "read_totals(payload)",
+    "request_prompt_tokens(payload)"
+   ]
+  },
+  "bterminal/usage/index.py": {
+   "classes": {
+    "UsageIndex": {
+     "bases": [],
+     "methods": [
+      "close(self)",
+      "update(self, progress, should_stop)"
+     ]
+    }
+   },
+   "functions": [
+    "connect(db_path)",
+    "default_db_path(home)",
+    "record_claude_plan(db_path, data, ts)",
+    "record_limits(conn, provider, points, last)",
+    "source_dirs(home)"
+   ]
+  },
+  "bterminal/usage/pricing.py": {
+   "classes": {
+    "ResolvedRates": {
+     "bases": [],
+     "methods": []
+    },
+    "Usage": {
+     "bases": [],
+     "methods": [
+      "cache_write(self)",
+      "prompt_tokens(self)"
+     ]
+    }
+   },
+   "functions": [
+    "builtin_table()",
+    "cache_write_mult(rates)",
+    "effective_table()",
+    "is_long_context(rates, usage)",
+    "legacy_flat_table(table)",
+    "load_overrides(path)",
+    "long_context_threshold(rates)",
+    "merge_overrides(table, overrides)",
+    "message_cost(model, usage, table)",
+    "normalize_model(model)",
+    "overrides_from_table(table)",
+    "overrides_path()",
+    "provider_of(model)",
+    "resolve(model, table)",
+    "save_overrides(models, path)",
+    "usage_cost(rates, usage, long_context)",
+    "usage_from_api(raw)"
+   ]
+  },
+  "bterminal/usage/report.py": {
+   "classes": {
+    "Report": {
+     "bases": [],
+     "methods": []
+    },
+    "Totals": {
+     "bases": [],
+     "methods": [
+      "add(self, usage, cost, responses, hour, session_key, provider, run_key)",
+      "fresh_tokens(self)",
+      "tokens_per_hour(self)"
+     ]
+    }
+   },
+   "functions": [
+    "build_report(since, until, provider, db_path, home, table)"
+   ]
+  }
+ },
+ "tools": [
+  "_e2e_atspi_driver.py",
+  "_e2e_live_monitor.sh",
+  "_e2e_ui_driver.sh",
+  "_fill_pl.py",
+  "_fill_translations.py",
+  "api_surface.py",
+  "btctl",
+  "btfleet",
+  "btfleetd",
+  "btfocus",
+  "bthub",
+  "btmsg",
+  "btsteward",
+  "check_i18n.py",
+  "claude_log",
+  "comms_avatars_seed.py",
+  "comms_bubble_widths.py",
+  "comms_e2e_scenario.py",
+  "comms_presence_scenario.py",
+  "consult",
+  "ctx",
+  "i18n.sh",
+  "memory_wizard",
+  "mock_ai_cli",
+  "release_qa_sanity.sh",
+  "sync_install.sh",
+  "tasks",
+  "test_ai_spawn_vm.sh",
+  "test_all.sh",
+  "test_break_fix_vm.sh",
+  "test_file_menu_vm.sh",
+  "test_install_full_chain_vm.sh",
+  "test_install_summary.sh",
+  "test_install_vm.sh",
+  "test_installer_edge_vm.sh",
+  "test_installer_wizard_vm.sh",
+  "test_sidebar_crud_vm.sh",
+  "test_tools_menu_vm.sh",
+  "test_uninstaller_edge_vm.sh",
+  "test_update_vm.sh",
+  "test_view_menu_vm.sh",
+  "test_wizard_e2e_vm.sh",
+  "test_xvfb_concurrent.sh",
+  "verify_e2e.sh",
+  "visual_demo.py",
+  "vm_agent_user_data.yaml",
+  "vm_install.sh",
+  "vm_provision.sh",
+  "vm_sync.sh",
+  "vm_test.sh"
+ ]
+}

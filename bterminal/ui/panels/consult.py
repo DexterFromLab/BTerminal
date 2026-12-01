@@ -22,6 +22,7 @@ from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango, Vte
 import urllib.error
 import urllib.request
 
+from bterminal.i18n import _
 from bterminal.config import (
     CATPPUCCIN,
     CONFIG_DIR,
@@ -52,7 +53,7 @@ class ConsultPanel(Gtk.Box):
         key_box = Gtk.Box(spacing=4)
         key_box.set_border_width(6)
 
-        key_label = Gtk.Label(label="API Key:")
+        key_label = Gtk.Label(label=_("API Key:"))
         key_label.set_xalign(0)
         key_box.pack_start(key_label, False, False, 0)
 
@@ -62,7 +63,7 @@ class ConsultPanel(Gtk.Box):
         self.key_entry.set_placeholder_text("sk-or-...")
         key_box.pack_start(self.key_entry, True, True, 0)
 
-        eye_btn = Gtk.ToggleButton(label="Show")
+        eye_btn = Gtk.ToggleButton(label=_("Show"))
         eye_btn.get_style_context().add_class("sidebar-btn")
         eye_btn.set_relief(Gtk.ReliefStyle.NONE)
         eye_btn.connect(
@@ -70,7 +71,7 @@ class ConsultPanel(Gtk.Box):
         )
         key_box.pack_start(eye_btn, False, False, 0)
 
-        save_key_btn = Gtk.Button(label="Save")
+        save_key_btn = Gtk.Button(label=_("Save"))
         save_key_btn.get_style_context().add_class("sidebar-btn")
         save_key_btn.connect("clicked", self._on_save_key)
         key_box.pack_start(save_key_btn, False, False, 0)
@@ -108,12 +109,13 @@ class ConsultPanel(Gtk.Box):
         cell_star = Gtk.CellRendererText()
         col_main.pack_start(cell_star, False)
         col_main.add_attribute(cell_star, "text", 1)
-        col_main.add_attribute(cell_star, "foreground", 1)
-        # Use a cell data func to color the star
+        # Kolor gwiazdki ustawia funkcja danych. Kolumna 1 to tekst
+        # gwiazdki (" ★ " albo spacje), nie kolor — mapowanie jej na
+        # "foreground" dawało przy starcie Gtk-WARNING "Don't know color".
         col_main.set_cell_data_func(
             cell_star,
             lambda col, cell, model, it, _: cell.set_property(
-                "foreground", CATPPUCCIN["yellow"] if model[it][1] else None
+                "foreground", CATPPUCCIN["yellow"] if model[it][1].strip() else None
             ),
         )
 
@@ -133,17 +135,17 @@ class ConsultPanel(Gtk.Box):
         btn_box = Gtk.Box(spacing=4)
         btn_box.set_border_width(6)
 
-        btn_default = Gtk.Button(label="Set Default")
+        btn_default = Gtk.Button(label=_("Set Default"))
         btn_default.get_style_context().add_class("sidebar-btn")
         btn_default.connect("clicked", self._on_set_default)
         btn_box.pack_start(btn_default, True, True, 0)
 
-        btn_add = Gtk.Button(label="Add")
+        btn_add = Gtk.Button(label=_("Add"))
         btn_add.get_style_context().add_class("sidebar-btn")
         btn_add.connect("clicked", self._on_add_model)
         btn_box.pack_start(btn_add, True, True, 0)
 
-        btn_remove = Gtk.Button(label="Remove")
+        btn_remove = Gtk.Button(label=_("Remove"))
         btn_remove.get_style_context().add_class("sidebar-btn")
         btn_remove.connect("clicked", self._on_remove_model)
         btn_box.pack_start(btn_remove, True, True, 0)
@@ -155,7 +157,7 @@ class ConsultPanel(Gtk.Box):
         btn_box2.set_border_width(6)
         btn_box2.set_margin_top(0)
 
-        self.btn_fetch = Gtk.Button(label="Fetch Models from OpenRouter")
+        self.btn_fetch = Gtk.Button(label=_("Fetch Models from OpenRouter"))
         self.btn_fetch.get_style_context().add_class("sidebar-btn")
         self.btn_fetch.connect("clicked", self._on_fetch_models)
         btn_box2.pack_start(self.btn_fetch, True, True, 0)
@@ -168,7 +170,7 @@ class ConsultPanel(Gtk.Box):
         tribunal_header = Gtk.Label()
         tribunal_header.set_markup(
             f'<span foreground="{CATPPUCCIN["subtext0"]}">'
-            f"Multi-Agent Debate</span>"
+            + _("Multi-Agent Debate") + "</span>"
         )
         tribunal_header.set_xalign(0)
         tribunal_header.set_margin_start(8)
@@ -190,7 +192,7 @@ class ConsultPanel(Gtk.Box):
             roles_grid.attach(lbl, 0, i, 1, 1)
 
             if role in ("analyst", "arbiter"):
-                fixed_lbl = Gtk.Label(label="[CC] Claude Opus  (fixed)")
+                fixed_lbl = Gtk.Label(label=_("[CC] Claude Opus  (fixed)"))
                 fixed_lbl.set_xalign(0)
                 fixed_lbl.get_style_context().add_class("dim-label")
                 roles_grid.attach(fixed_lbl, 1, i, 1, 1)
@@ -206,20 +208,20 @@ class ConsultPanel(Gtk.Box):
         # Rounds spinner
         rounds_box = Gtk.Box(spacing=4)
         rounds_box.set_border_width(6)
-        rounds_lbl = Gtk.Label(label="Rounds:")
+        rounds_lbl = Gtk.Label(label=_("Rounds:"))
         rounds_lbl.set_xalign(0)
         rounds_box.pack_start(rounds_lbl, False, False, 0)
         self.rounds_spin = Gtk.SpinButton.new_with_range(1, 6, 1)
         self.rounds_spin.set_value(3)
         rounds_box.pack_start(self.rounds_spin, False, False, 0)
-        self.single_pass_check = Gtk.CheckButton(label="Single pass")
+        self.single_pass_check = Gtk.CheckButton(label=_("Single pass"))
         rounds_box.pack_start(self.single_pass_check, False, False, 4)
         self.pack_start(rounds_box, False, False, 0)
 
         # Project directory
         proj_lbl = Gtk.Label()
         proj_lbl.set_markup(
-            f'<span foreground="{CATPPUCCIN["subtext0"]}">Project dir:</span>'
+            f'<span foreground="{CATPPUCCIN["subtext0"]}">' + _("Project dir:") + "</span>"
         )
         proj_lbl.set_xalign(0)
         proj_lbl.set_margin_start(8)
@@ -237,10 +239,10 @@ class ConsultPanel(Gtk.Box):
         dir_entry_box.set_border_width(6)
         dir_entry_box.set_margin_top(0)
         self.project_dir_entry = Gtk.Entry()
-        self.project_dir_entry.set_placeholder_text("Override path or pick from dropdown")
+        self.project_dir_entry.set_placeholder_text(_("Override path or pick from dropdown"))
         dir_entry_box.pack_start(self.project_dir_entry, True, True, 0)
         browse_btn = Gtk.Button(label="...")
-        browse_btn.set_tooltip_text("Browse")
+        browse_btn.set_tooltip_text(_("Browse"))
         browse_btn.get_style_context().add_class("sidebar-btn")
         browse_btn.connect("clicked", self._on_browse_project_dir)
         dir_entry_box.pack_start(browse_btn, False, False, 0)
@@ -251,7 +253,7 @@ class ConsultPanel(Gtk.Box):
         # Problem text
         problem_lbl = Gtk.Label()
         problem_lbl.set_markup(
-            f'<span foreground="{CATPPUCCIN["subtext0"]}">Problem:</span>'
+            f'<span foreground="{CATPPUCCIN["subtext0"]}">' + _("Problem:") + "</span>"
         )
         problem_lbl.set_xalign(0)
         problem_lbl.set_margin_start(8)
@@ -274,12 +276,12 @@ class ConsultPanel(Gtk.Box):
         # Run + Save buttons
         run_box = Gtk.Box(spacing=4)
         run_box.set_border_width(6)
-        self.btn_save_preset = Gtk.Button(label="Save")
-        self.btn_save_preset.set_tooltip_text("Save tribunal settings for selected project")
+        self.btn_save_preset = Gtk.Button(label=_("Save"))
+        self.btn_save_preset.set_tooltip_text(_("Save tribunal settings for selected project"))
         self.btn_save_preset.get_style_context().add_class("sidebar-btn")
         self.btn_save_preset.connect("clicked", self._on_save_preset)
         run_box.pack_start(self.btn_save_preset, False, False, 0)
-        self.btn_debate = Gtk.Button(label="Run Debate")
+        self.btn_debate = Gtk.Button(label=_("Run Debate"))
         self.btn_debate.get_style_context().add_class("sidebar-btn")
         self.btn_debate.connect("clicked", self._on_run_debate)
         run_box.pack_start(self.btn_debate, True, True, 0)
@@ -310,8 +312,8 @@ class ConsultPanel(Gtk.Box):
         default_name = models.get(default, {}).get("name", default)
         self.default_label.set_markup(
             f'<span foreground="{CATPPUCCIN["subtext0"]}">'
-            f"Default: </span>"
-            f'<span foreground="{CATPPUCCIN["yellow"]}">'
+            + _("Default:") + " </span>"
+            + f'<span foreground="{CATPPUCCIN["yellow"]}">'
             f"{default_name}</span>"
         )
 
@@ -384,31 +386,31 @@ class ConsultPanel(Gtk.Box):
 
     def _on_add_model(self, btn):
         dlg = Gtk.Dialog(
-            title="Add Model",
+            title=_("Add Model"),
             transient_for=self.app,
             modal=True,
             destroy_with_parent=True,
         )
         dlg.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            Gtk.STOCK_OK, Gtk.ResponseType.OK,
+            _("Cancel"), Gtk.ResponseType.CANCEL,
+            _("OK"), Gtk.ResponseType.OK,
         )
         box = dlg.get_content_area()
         box.set_border_width(12)
         box.set_spacing(8)
 
-        lbl_id = Gtk.Label(label="Model ID (e.g. google/gemini-2.5-pro):")
+        lbl_id = Gtk.Label(label=_("Model ID (e.g. google/gemini-2.5-pro):"))
         lbl_id.set_xalign(0)
         box.add(lbl_id)
         entry_id = Gtk.Entry()
         entry_id.set_placeholder_text("provider/model-name")
         box.add(entry_id)
 
-        lbl_name = Gtk.Label(label="Display Name:")
+        lbl_name = Gtk.Label(label=_("Display Name:"))
         lbl_name.set_xalign(0)
         box.add(lbl_name)
         entry_name = Gtk.Entry()
-        entry_name.set_placeholder_text("Model Name")
+        entry_name.set_placeholder_text(_("Model Name"))
         box.add(entry_name)
 
         dlg.show_all()
@@ -438,7 +440,7 @@ class ConsultPanel(Gtk.Box):
     def _refresh_project_combo(self):
         """Populate project dropdown from Claude sessions with project_dir."""
         self.project_combo.remove_all()
-        self.project_combo.append("", "(none)")
+        self.project_combo.append("", _("(none)"))
         seen = set()
         for s in self.app.claude_manager.all():
             pdir = s.get("project_dir", "").strip()
@@ -477,7 +479,7 @@ class ConsultPanel(Gtk.Box):
                 transient_for=self.app,
                 message_type=Gtk.MessageType.WARNING,
                 buttons=Gtk.ButtonsType.OK,
-                text="Select a project directory first.",
+                text=_("Select a project directory first."),
             )
             dlg.run()
             dlg.destroy()
@@ -499,13 +501,13 @@ class ConsultPanel(Gtk.Box):
     def _on_browse_project_dir(self, btn):
         """Open file chooser for project directory."""
         dlg = Gtk.FileChooserDialog(
-            title="Select project directory",
+            title=_("Select project directory"),
             parent=self.app,
             action=Gtk.FileChooserAction.SELECT_FOLDER,
         )
         dlg.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            Gtk.STOCK_OPEN, Gtk.ResponseType.OK,
+            _("Cancel"), Gtk.ResponseType.CANCEL,
+            _("Open"), Gtk.ResponseType.OK,
         )
         current = self.project_dir_entry.get_text().strip()
         if current and os.path.isdir(current):
@@ -530,7 +532,7 @@ class ConsultPanel(Gtk.Box):
                 transient_for=self.app,
                 message_type=Gtk.MessageType.WARNING,
                 buttons=Gtk.ButtonsType.OK,
-                text="Enter a problem statement first.",
+                text=_("Enter a problem statement first."),
             )
             dlg.run()
             dlg.destroy()
@@ -550,7 +552,7 @@ class ConsultPanel(Gtk.Box):
                 transient_for=self.app,
                 message_type=Gtk.MessageType.WARNING,
                 buttons=Gtk.ButtonsType.OK,
-                text="Select a model for Advocate and Critic.",
+                text=_("Select a model for Advocate and Critic."),
             )
             dlg.run()
             dlg.destroy()
@@ -565,7 +567,7 @@ class ConsultPanel(Gtk.Box):
                 transient_for=self.app,
                 message_type=Gtk.MessageType.WARNING,
                 buttons=Gtk.ButtonsType.OK,
-                text="Set an API key first (needed for OpenRouter models).",
+                text=_("Set an API key first (needed for OpenRouter models)."),
             )
             dlg.run()
             dlg.destroy()
@@ -609,7 +611,7 @@ class ConsultPanel(Gtk.Box):
         # Open new terminal tab
         from bterminal import TerminalTab  # lazy: TerminalTab still in bterminal.py
         tab = TerminalTab(self.app)
-        label = self.app._build_tab_label("Tribunal", tab)
+        label = self.app._build_tab_label(_("Tribunal"), tab)
         idx = self.app.notebook.append_page(tab, label)
         self.app.notebook.set_current_page(idx)
         self.app.notebook.set_tab_reorderable(tab, True)
@@ -637,14 +639,14 @@ class ConsultPanel(Gtk.Box):
                 transient_for=self.app,
                 message_type=Gtk.MessageType.WARNING,
                 buttons=Gtk.ButtonsType.OK,
-                text="Set an API key first.",
+                text=_("Set an API key first."),
             )
             dlg.run()
             dlg.destroy()
             return
 
         btn.set_sensitive(False)
-        btn.set_label("Fetching...")
+        btn.set_label(_("Fetching..."))
 
         def fetch():
             try:
@@ -665,14 +667,14 @@ class ConsultPanel(Gtk.Box):
 
     def _fetch_done(self):
         self.btn_fetch.set_sensitive(True)
-        self.btn_fetch.set_label("Fetch Models from OpenRouter")
+        self.btn_fetch.set_label(_("Fetch Models from OpenRouter"))
 
     def _fetch_error(self, msg):
         dlg = Gtk.MessageDialog(
             transient_for=self.app,
             message_type=Gtk.MessageType.ERROR,
             buttons=Gtk.ButtonsType.OK,
-            text=f"Fetch failed: {msg}",
+            text=_("Fetch failed: {error}").format(error=msg),
         )
         dlg.run()
         dlg.destroy()
@@ -680,14 +682,14 @@ class ConsultPanel(Gtk.Box):
     def _show_model_picker(self, models):
         """Show dialog for selecting models from OpenRouter catalog."""
         dlg = Gtk.Dialog(
-            title="Select Models from OpenRouter",
+            title=_("Select Models from OpenRouter"),
             transient_for=self.app,
             modal=True,
         )
         dlg.set_default_size(550, 500)
         dlg.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            "Add Selected", Gtk.ResponseType.OK,
+            _("Cancel"), Gtk.ResponseType.CANCEL,
+            _("Add Selected"), Gtk.ResponseType.OK,
         )
 
         box = dlg.get_content_area()
@@ -695,7 +697,7 @@ class ConsultPanel(Gtk.Box):
 
         # Search entry
         search = Gtk.SearchEntry()
-        search.set_placeholder_text("Filter models...")
+        search.set_placeholder_text(_("Filter models..."))
         search.set_margin_start(8)
         search.set_margin_end(8)
         search.set_margin_top(4)
@@ -705,7 +707,8 @@ class ConsultPanel(Gtk.Box):
         info = Gtk.Label()
         info.set_markup(
             f'<span size="small" foreground="{CATPPUCCIN["overlay1"]}">'
-            f"{len(models)} models available. Check ones to add.</span>"
+            + _("Models available: {n}. Check the ones to add.").format(n=len(models))
+            + "</span>"
         )
         info.set_xalign(0)
         info.set_margin_start(8)
@@ -724,7 +727,8 @@ class ConsultPanel(Gtk.Box):
                 try:
                     pp = float(pricing.get("prompt", "0")) * 1_000_000
                     cp = float(pricing.get("completion", "0")) * 1_000_000
-                    price_str = f"${pp:.2f} / ${cp:.2f} per 1M"
+                    price_str = _("{input} / {output} per 1M tokens").format(
+                        input=f"${pp:.2f}", output=f"${cp:.2f}")
                 except (ValueError, TypeError):
                     pass
             pick_store.append([mid in existing, name, mid, price_str])
@@ -759,7 +763,7 @@ class ConsultPanel(Gtk.Box):
 
         cell_name = Gtk.CellRendererText()
         cell_name.set_property("ellipsize", Pango.EllipsizeMode.END)
-        col_name = Gtk.TreeViewColumn("Model", cell_name, text=1)
+        col_name = Gtk.TreeViewColumn(_("Model"), cell_name, text=1)
         col_name.set_expand(True)
         col_name.set_sort_column_id(1)
         tree.append_column(col_name)
@@ -771,7 +775,7 @@ class ConsultPanel(Gtk.Box):
         tree.append_column(col_id)
 
         cell_price = Gtk.CellRendererText()
-        col_price = Gtk.TreeViewColumn("Price", cell_price, text=3)
+        col_price = Gtk.TreeViewColumn(_("Price"), cell_price, text=3)
         col_price.set_min_width(130)
         tree.append_column(col_price)
 

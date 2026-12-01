@@ -22,6 +22,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango
 
+from bterminal.i18n import _
 from bterminal.config import (
     CATPPUCCIN,
     CTX_DB,
@@ -36,14 +37,14 @@ class _CtxExportDialog(Gtk.Dialog):
 
     def __init__(self, parent):
         super().__init__(
-            title="Export Context",
+            title=_("Export Context"),
             transient_for=parent,
             modal=True,
             destroy_with_parent=True,
         )
         self.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            "Export", Gtk.ResponseType.OK,
+            _("Cancel"), Gtk.ResponseType.CANCEL,
+            _("Export"), Gtk.ResponseType.OK,
         )
         self.set_default_size(500, 450)
         self.set_default_response(Gtk.ResponseType.OK)
@@ -54,9 +55,9 @@ class _CtxExportDialog(Gtk.Dialog):
 
         # Select all / Deselect all
         sel_box = Gtk.Box(spacing=8)
-        btn_all = Gtk.Button(label="Select All")
+        btn_all = Gtk.Button(label=_("Select All"))
         btn_all.connect("clicked", lambda _: self._set_all(True))
-        btn_none = Gtk.Button(label="Deselect All")
+        btn_none = Gtk.Button(label=_("Deselect All"))
         btn_none.connect("clicked", lambda _: self._set_all(False))
         sel_box.pack_start(btn_all, False, False, 0)
         sel_box.pack_start(btn_none, False, False, 0)
@@ -120,7 +121,7 @@ class _CtxExportDialog(Gtk.Dialog):
             ).fetchone()["c"]
             if scount:
                 self.store.append(proj_iter, [
-                    True, "\U0001f4cb", f"Summaries ({scount})", "summaries", pname,
+                    True, "\U0001f4cb", _("Summaries ({n})").format(n=scount), "summaries", pname,
                 ])
             # Images
             _ensure_images_table()
@@ -139,7 +140,7 @@ class _CtxExportDialog(Gtk.Dialog):
         shared = db.execute("SELECT key FROM shared ORDER BY key").fetchall()
         if shared:
             shared_iter = self.store.append(None, [
-                True, "\U0001f517", "Shared", "shared", "",
+                True, "\U0001f517", _("Shared"), "shared", "",
             ])
             for entry in shared:
                 self.store.append(shared_iter, [
@@ -287,14 +288,14 @@ class _CtxImportDialog(Gtk.Dialog):
 
     def __init__(self, parent):
         super().__init__(
-            title="Import Context",
+            title=_("Import Context"),
             transient_for=parent,
             modal=True,
             destroy_with_parent=True,
         )
         self.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            "Import", Gtk.ResponseType.OK,
+            _("Cancel"), Gtk.ResponseType.CANCEL,
+            _("Import"), Gtk.ResponseType.OK,
         )
         self.set_default_size(500, 450)
         self.set_default_response(Gtk.ResponseType.OK)
@@ -306,21 +307,21 @@ class _CtxImportDialog(Gtk.Dialog):
 
         # File chooser
         file_box = Gtk.Box(spacing=8)
-        file_box.pack_start(Gtk.Label(label="File:"), False, False, 0)
+        file_box.pack_start(Gtk.Label(label=_("File:")), False, False, 0)
         self.file_entry = Gtk.Entry(hexpand=True)
-        self.file_entry.set_placeholder_text("Select JSON file\u2026")
+        self.file_entry.set_placeholder_text(_("Select JSON file\u2026"))
         self.file_entry.set_editable(False)
         file_box.pack_start(self.file_entry, True, True, 0)
-        btn_browse = Gtk.Button(label="Browse\u2026")
+        btn_browse = Gtk.Button(label=_("Browse\u2026"))
         btn_browse.connect("clicked", self._on_browse)
         file_box.pack_start(btn_browse, False, False, 0)
         box.pack_start(file_box, False, False, 0)
 
         # Select all / Deselect all
         sel_box = Gtk.Box(spacing=8)
-        btn_all = Gtk.Button(label="Select All")
+        btn_all = Gtk.Button(label=_("Select All"))
         btn_all.connect("clicked", lambda _: self._set_all(True))
-        btn_none = Gtk.Button(label="Deselect All")
+        btn_none = Gtk.Button(label=_("Deselect All"))
         btn_none.connect("clicked", lambda _: self._set_all(False))
         sel_box.pack_start(btn_all, False, False, 0)
         sel_box.pack_start(btn_none, False, False, 0)
@@ -354,7 +355,7 @@ class _CtxImportDialog(Gtk.Dialog):
         box.pack_start(scroll, True, True, 0)
 
         # Overwrite option
-        self.chk_overwrite = Gtk.CheckButton(label="Overwrite existing entries")
+        self.chk_overwrite = Gtk.CheckButton(label=_("Overwrite existing entries"))
         box.pack_start(self.chk_overwrite, False, False, 0)
 
         self.import_data = None
@@ -362,13 +363,13 @@ class _CtxImportDialog(Gtk.Dialog):
 
     def _on_browse(self, button):
         dlg = Gtk.FileChooserDialog(
-            title="Select context file",
+            title=_("Select context file"),
             parent=self,
             action=Gtk.FileChooserAction.OPEN,
         )
         dlg.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            Gtk.STOCK_OPEN, Gtk.ResponseType.OK,
+            _("Cancel"), Gtk.ResponseType.CANCEL,
+            _("Open"), Gtk.ResponseType.OK,
         )
         filt = Gtk.FileFilter()
         filt.set_name("JSON files")
@@ -397,7 +398,7 @@ class _CtxImportDialog(Gtk.Dialog):
                 modal=True,
                 message_type=Gtk.MessageType.ERROR,
                 buttons=Gtk.ButtonsType.OK,
-                text=f"Failed to load file: {e}",
+                text=_("Failed to load file: {error}").format(error=e),
             )
             dlg.run()
             dlg.destroy()
@@ -432,7 +433,7 @@ class _CtxImportDialog(Gtk.Dialog):
             scount = len(summaries_by_proj.get(proj_name, []))
             if scount:
                 self.store.append(proj_iter, [
-                    True, "\U0001f4cb", f"Summaries ({scount})", "summaries", proj_name,
+                    True, "\U0001f4cb", _("Summaries ({n})").format(n=scount), "summaries", proj_name,
                 ])
             for img in images_by_proj.get(proj_name, []):
                 self.store.append(proj_iter, [
@@ -444,7 +445,7 @@ class _CtxImportDialog(Gtk.Dialog):
         shared = data.get("shared", [])
         if shared:
             shared_iter = self.store.append(None, [
-                True, "\U0001f517", "Shared", "shared", "",
+                True, "\U0001f517", _("Shared"), "shared", "",
             ])
             for entry in shared:
                 self.store.append(shared_iter, [

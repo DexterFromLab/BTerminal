@@ -1,67 +1,55 @@
 # BTerminal
 
-A GTK 3 terminal emulator built for developers who work with SSH servers and AI coding CLIs (Claude Code, GitHub Copilot CLI, Aider). Combines session management, macro automation, a persistent context database, multi-model AI consultation, task orchestration, git awareness, a skills library and a global rules system in a single window. Ships with Catppuccin Mocha (dark) and Latte (light) themes.
+A GTK 3 terminal emulator built for developers who work with SSH servers and AI coding CLIs (Claude Code, GitHub Copilot CLI, OpenAI Codex CLI). Combines session management, macro automation, a persistent context database, multi-model AI consultation, task orchestration, git awareness, a skills library and a global rules system in a single window. Ships with Catppuccin Mocha (dark) and Latte (light) themes.
 
-**Current release: v1.3.1**
+**Current release: v1.5.0**
 
 ![BTerminal](screenshot.png)
 
-## What's new in v1.3.1
+## What's new in v1.5.0
 
-Stability & UX bug-fix release driven by manual QA in Polish locale.
-All fixes verified end-to-end on real VM with semi-automatic UI driver
-(`tools/_e2e_ui_driver.sh` + `tools/_e2e_atspi_driver.py`).
+The first public release since v1.3.x; it also carries everything from the
+internal v1.4 line.
 
-**Aider provider:**
-- Aider session now receives `--read AIDER.md` (or `CLAUDE.md` fallback)
-  at spawn, so the LLM sees project conventions from prompt #1 instead
-  of relying on auto-discovery (which aider 0.86.2 does not do).
-- Active ctx rules are materialized to a per-spawn temp file and
-  passed via `--read` — rules reach the LLM context immediately
-  rather than waiting for the periodic PTY-feed threshold.
+**OpenAI Codex CLI replaces Aider.** Codex is a first-class provider next to
+Claude Code and GitHub Copilot CLI (session dialog, provider logo, intro
+prompt, resume, statistics bar with ChatGPT plan limits). Aider and the
+bundled Ollama stack are gone; an old Aider session opens with a notice
+telling you how to move it to another CLI.
 
-**Pull Ollama model dialog:**
-- Curated dropdown of 7 recommended tags (qwen2.5-coder, deepseek-coder-v2,
-  codellama, llama3.1, qwen2.5, llava) plus free-form Entry for new
-  releases.
-- "Browse all models on ollama.com →" link button.
-- Warning dialog before pulling models below 3 B parameters (qwen 0.5b
-  cannot follow Aider's edit format).
-- Pull failure messages now stripped of ANSI cursor sequences and
-  mapped to short Polish text (`Model 'X' nie istnieje w bibliotece
-  Ollama. Sprawdź pisownię na ollama.com/library.` etc.) instead of
-  multi-line stderr dumps.
+**Agent usage window (Tools → Agent usage…).** One place for every Claude
+Code, Codex and Copilot session on the machine — also those started outside
+BTerminal: tokens, cache reads, cost, tok/h, 5 h / 7 d plan-limit history,
+tokens over time, and breakdowns per project, model and subagent. Logs are
+indexed incrementally into a local SQLite file
+(`~/.local/share/bterminal/usage.db`); history survives when the CLIs
+delete old transcripts.
 
-**Options dialog:**
-- Wider default size (720 × content) + min size 680 × 480 + resizable
-  so longer Polish (and other non-English) labels fit without left-edge
-  cropping.
-- Persistent vertical scrollbar (≥ 12 px) with overlay-scrolling off so
-  expanded `AI providers` + `Local Models` sections stay navigable.
-- Theme combo Save now applies the picked target directly via a new
-  idempotent `_set_theme(target)` setter — fixes the Light → Dark
-  regression after Dark → Light.
+**Accurate tokens and cost.** Subagent transcripts are counted, each API
+response is counted once (Claude Code writes it on several log lines), cost
+is priced per response and model. Built-in Anthropic and OpenAI price tables
+(with long-context rates) can be edited in **Options → Model prices**; only
+your changes are stored in `~/.config/bterminal/pricing.json`. On
+subscription logins the dollar amount is the API-price equivalent, not your
+bill.
 
-**Polish locale completeness:**
-- `Diagnostyka…` / `Zainstaluj zależności…` Tools menu items.
-- `Dodaj wskazówkę vision przy wklejaniu obrazów do sesji Copilot`
-  Options checkbox.
-- `Pobierz model Ollama` / `Pobierz` / `Pobieranie nieudane` /
-  `Model pobrany` Pull dialog strings.
-- `Nowa sesja AI…` File menu (replaces `Nowa sesja Claude Code…` that
-  predated multi-provider work; clicking it opens the same
-  provider-picker the sidebar `Add ▾` uses).
+**Comms — agents talking to each other.** A hub (any BTerminal in server
+mode) relays messages between agent tabs on one or many machines: direct
+messages, channels, presence, a messenger-style chat view with avatars.
 
-**Test infrastructure:**
-- `tools/_e2e_live_monitor.sh` rewritten to action-driven mode —
-  screenshots taken only on `tag <name>` instead of polling every
-  N seconds. Eliminates thousands of duplicate frames per test run.
-- New `tools/_e2e_atspi_driver.py` accessibility-tree driver lets pin
-  tests click GTK widgets by label (XPath-equivalent) instead of
-  flaky `xdotool mousemove` coordinates.
-- 14 new pytest pin tests under `tests/e2e/test_*` — one per fixed
-  bug — each combining structural source/catalog parsing with
-  behavioural xvfb-driven contract checks.
+**Remote control over LAN** (`btctl`, off by default) and **Docker
+sessions** for Claude Code (opt-in per session, see
+[docs/docker-agent.md](docs/docker-agent.md)).
+
+**Complete UI translation** in 12 languages, including dialogs and the
+Cancel/OK buttons that used to follow the system language.
+
+**Fixes:** the statistics bar follows the tab's own CLI process (also after
+`/clear`), a large startup context no longer fails with E2BIG, the mouse
+wheel no longer changes drop-downs while scrolling a dialog, and three
+security fixes — ctx import cannot write outside its images folder, the
+Comms system account cannot be claimed, `options.json` is created with
+mode 0600.
 
 ## Features
 
@@ -74,7 +62,7 @@ All fixes verified end-to-end on real VM with semi-automatic UI driver
 - Clipboard image detection on paste (`Ctrl+Shift+V`) — saves the image to `copied_images/` in the project directory and pastes the path; right-click option to paste directly into ctx
 - Drag-and-drop file URIs into the terminal to paste paths
 
-### AI providers — Claude Code + GitHub Copilot CLI + Aider
+### AI providers — Claude Code + GitHub Copilot CLI + OpenAI Codex CLI
 
 BTerminal supports three AI CLI providers per session. Pick one in the
 "Add ▾ → AI Session" dialog dropdown; the choice is stored in
@@ -82,26 +70,47 @@ BTerminal supports three AI CLI providers per session. Pick one in the
 and drives spawn args, visual marker, log parsing, idle detection
 and task auto-trigger.
 
-| Feature | Claude Code (✨) | GitHub Copilot CLI (🤖) | Aider (🦫) |
+| Feature | Claude Code (✨) | GitHub Copilot CLI (🤖) | OpenAI Codex CLI (◎) |
 |---|---|---|---|
-| Binary | `claude` (npm `@anthropic-ai/claude-code`) | `copilot` (npm `@github/copilot`) | `aider` (pip / pipx `aider-chat`) |
-| Local LLM support | no (Anthropic API) | no (GitHub routing) | **yes** — Ollama / llama.cpp / vLLM via OpenAI-compatible endpoint |
-| Resume / Continue | `--resume` / `--continue` | `--resume` / `--continue` | `--restore-chat-history` |
-| Skip permissions | `--dangerously-skip-permissions` | `--yolo` / `--allow-all` | `--yes-always` |
+| Binary | `claude` (npm `@anthropic-ai/claude-code`) | `copilot` (npm `@github/copilot`) | `codex` (npm `@openai/codex`) |
+| Resume / Continue | `--resume` / `--continue` | `--resume` / `--continue` | `codex resume` (picker) / `codex resume --last` |
+| Skip permissions | `--dangerously-skip-permissions` | `--yolo` / `--allow-all` | `--dangerously-bypass-approvals-and-sandbox` |
 | Plan mode | n/a | `--plan` checkbox | n/a |
-| Granular permissions | n/a | `Allowed tools` textarea (`shell(rm)` etc.) | n/a |
+| Web search | n/a | n/a | `--search` checkbox |
+| Granular permissions | n/a | `Allowed tools` textarea (`shell(rm)` etc.) | n/a (sandbox / approval policy in `~/.codex/config.toml`) |
 | Sudo askpass | yes | no | no |
-| Session log | `~/.claude/projects/<sanitized>/*.jsonl` | `~/.copilot/session-state/<uuid>/events.jsonl` | `<project_dir>/.aider.chat.history.md` |
+| Session log | `~/.claude/projects/<sanitized>/*.jsonl` | `~/.copilot/session-state/<uuid>/events.jsonl` | `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl` (matched to the tab by `cwd`) |
 | Session index DB | n/a | `~/.copilot/session-store.db` (FTS5 search) | n/a |
-| Plan-usage gauge | 5 h / 7 d via Anthropic OAuth | n/a (Copilot has no public usage API) | n/a (off-process model dispatch — no per-call cost data) |
-| Context file | `CLAUDE.md` (cumulative) | `AGENTS.md` (auto-symlinked → `CLAUDE.md`) | `AIDER.md` (auto-symlinked → `CLAUDE.md`) |
-| Idle detection | VTE contents-changed | `events.jsonl` tail-f thread | VTE-silent debounce (no ready marker) |
-| Visual marker | ✨ icon, blue accent | 🤖 icon, green accent | 🦫 icon, peach accent |
-| Image paste handling | bare path — Anthropic auto-Reads | prefixed with vision hint (`User provided image: {path} — Read it before responding.`) | prefixed with `User provided image: {path} — describe what you see before editing any code.` (Aider routes to vision-capable model when configured) |
+| Plan-usage gauge | 5 h / 7 d via Anthropic OAuth | n/a (Copilot has no public usage API) | ChatGPT plan limits from the session log's `rate_limits`; cost at OpenAI API prices |
+| Context file | `CLAUDE.md` (cumulative) | `AGENTS.md` (auto-symlinked → `CLAUDE.md`) | `AGENTS.md` (shared with Copilot) |
+| Idle detection | VTE contents-changed | `events.jsonl` tail-f thread | VTE-silent debounce |
+| Visual marker | ✨ icon, blue accent | 🤖 icon, green accent | ◎ icon, mauve accent |
+| Image paste handling | bare path — Anthropic auto-Reads | prefixed with vision hint (`User provided image: {path} — Read it before responding.`) | bare path |
+
+Aider and the local-LLM (Ollama) stack are no longer bundled. A saved
+session that still says `provider: aider` opens a plain shell with a
+notice — edit it and pick another provider.
 
 Each tab gets a deterministic provider emoji + brand color in the tab
 label and a tooltip with the provider's long name. Sessions of the
 same name + provider get a `#N` suffix to disambiguate.
+
+**Remote control (R65).** A BTerminal on the LAN can be driven from another
+machine: list tabs with their state, open a saved session by name, read a tab's
+screen, type into it (e.g. an Anthropic login code), restart or close it.
+Off by default; switch it on in Options → „Sterowanie zdalne (LAN)”. HTTP with
+a persistent password, private networks only — see
+[docs/remote-control.md](docs/remote-control.md) and the `btctl` CLI.
+
+**Docker session (R63).** A Claude Code session can run inside its own
+container instead of on the host: tick "Uruchom w kontenerze Docker" in
+the session dialog and pick image / memory / CPU. The project directory
+is mounted at `/work`, the agent's home (claude login, config) lives in
+`~/.config/bterminal/docker/<session-id>/home` on the host, and the tab
+gets a green border plus a `docker` badge. Build the image with
+`docker/agent/build.sh`; details, mounts and limits in
+[docs/docker-agent.md](docs/docker-agent.md). Sessions without
+`run_mode` keep running natively — the switch is opt-in per session.
 
 Common to both providers (capability-gated in
 `~/.config/bterminal/providers.json`): saved session configs (project
@@ -110,81 +119,9 @@ bar (tokens / cost / response count; Copilot tabs hide the plan-usage
 gauge), periodic rules re-injection, task auto-trigger loop, "Open
 with" context menu, provider-aware intro prompt header.
 
-`memory_wizard` accepts `--provider {claude|copilot|aider}` and
+`memory_wizard` accepts `--provider {claude|copilot}` and
 auto-detects the active provider from `ai_sessions.json` when the flag
 is omitted.
-
-#### Local LLM via Ollama (experimental)
-
-The Aider provider (🦫) routes through any OpenAI-compatible endpoint,
-which means you can run BTerminal entirely against a **local model** —
-zero recurring cost, fully offline once the model is pulled, and no
-data leaves your machine. Default config wires it to Ollama on
-`localhost:11434` with Qwen2.5-Coder 0.5B as the smallest sensible
-starter.
-
-**Hardware matrix** — what fits each tier (Q4 quantized, CPU
-inference unless GPU column applies):
-
-| RAM available | CPU-only | With ≥12GB GPU | With ≥24GB GPU |
-|---|---|---|---|
-| 1–2 GB | `qwen2.5-coder:0.5b` (~400MB) | — | — |
-| 2–4 GB | `tinyllama:1.1b`, `qwen2.5-coder:1.5b` | — | — |
-| 4–8 GB | `phi3:mini`, `qwen2.5-coder:3b`, `llama3.2:3b` | — | — |
-| 8–16 GB | `qwen2.5-coder:7b`, `llama3.1:8b` | + 14B with GPU offload | — |
-| 16–32 GB | (same as 8–16) | `qwen2.5-coder:14b` | — |
-| 32+ GB | (same) | (same) | `qwen2.5-coder:32b` |
-
-`bterminal/system_probe.py:recommend_models(probe_system())` does this
-selection automatically — surfaced in **File → Options → Local Models
-(Ollama)** as a "Fits this machine:" panel. Each suggested model is
-either 💻 (CPU-only fits) or 🚀 (GPU-accelerated tier).
-
-**Quick start**:
-
-```bash
-# 1. Install Ollama (one-time, requires sudo for systemd unit):
-./install.sh --selected llama
-# Or skip the BT installer and use ollama's own:
-curl -fsSL https://ollama.com/install.sh | sh
-
-# 2. Pull the starter model:
-ollama pull qwen2.5-coder:0.5b
-
-# 3. Start the daemon (auto-runs as systemd service after install):
-ollama serve &
-
-# 4. Open BT, "Add ▾ → AI Session", pick provider 🦫 Aider, save.
-# 5. Connect — argv defaults wire it to localhost:11434/v1.
-```
-
-Customize via **File → Options → Local Models (Ollama) → Set as
-default for…** to map any installed model to a specific provider, or
-edit `~/.config/bterminal/providers.json` for permanent overrides
-(`providers.aider.capabilities.default_model` and
-`local_endpoint_url`).
-
-**Troubleshooting**:
-
-- *"Connection refused on :11434"* — daemon not running. `ollama serve`
-  in a terminal, or `systemctl --user status ollama` (the apt install
-  enables a user-scoped service).
-- *"model not found"* — `ollama list` to inventory; `ollama pull
-  <name>` to fetch. Names must match exactly (case-sensitive,
-  including the `:tag` suffix).
-- *Slow inference* (>10s/token on CPU) — pull a smaller model
-  (`:0.5b`/`:1.5b`); or set up GPU offload via Ollama's
-  `OLLAMA_GPU_LAYERS` env var; or run llama.cpp's `llama-server`
-  with `--n-gpu-layers 99` and point Aider's
-  `--openai-api-base` at it.
-- *Aider hangs after first prompt* — Ollama's `--stream` default
-  conflicts with Aider's `--no-stream` (BT default). Either flip
-  Aider to streaming via the session dialog or restart the daemon.
-- *"Unknown provider 'aider'"* in BT after upgrade — old
-  `~/.config/bterminal/providers.json` user override doesn't list
-  the new provider. Either delete that file (lets BT use bundled
-  defaults) or add the `aider` block manually (see `bterminal/
-  providers/defaults.json` for a full reference).
 
 #### Tips: pasting images into AI sessions
 
@@ -227,9 +164,11 @@ provider-aware reference into the prompt:
   placeholder, or `null` for bare path). Override the bundled
   defaults by adding the file with just the keys you want changed.
 
-GitHub Copilot CLI is **optional** — `install.sh` detects it but never
-auto-installs (Copilot requires an active subscription). Install
-manually with `npm install -g @github/copilot`.
+`install.sh` installs GitHub Copilot CLI (`npm install -g @github/copilot`)
+and OpenAI Codex CLI (`npm install -g @openai/codex`) next to Claude Code.
+Using them still needs an account: Copilot asks for `/login` (active
+Copilot subscription), Codex for `codex login` (ChatGPT plan) unless
+`OPENAI_API_KEY` is set.
 
 #### Development workflow
 
@@ -555,8 +494,24 @@ The sidebar has eight built-in tabs: **Sessions**, **Ctx**, **Consult**, **Tasks
 | `Ctrl+B` | Toggle sidebar |
 | `Ctrl+G` | Toggle Git panel (Claude Code tabs) |
 | `F5` | Refresh Git panel |
-| `Ctrl+Shift+C` | Copy |
+| `Ctrl+Shift+C` | Copy selection (URLs split across lines are rejoined) |
 | `Ctrl+Shift+V` | Paste (detects clipboard images) |
+
+`Ctrl+C` keeps its terminal meaning (SIGINT) — copying is always `Ctrl+Shift+C`.
+
+## Copying from the terminal
+
+* **Selection** — `Ctrl+Shift+C` or right-click → **Copy**. With nothing selected the
+  shortcut does nothing; **Select All** in the same menu selects the visible buffer first.
+* **Wrapped URLs** — a triple click selects the whole logical line, and copying rejoins
+  a URL the terminal broke across rows, so the clipboard holds the full address without
+  line breaks or padding spaces.
+* **Login URL** — when an OAuth login address is on screen, a bar appears above the
+  terminal with **Copy login URL** (the same entry shows up in the right-click menu).
+  It copies the complete, rejoined address and confirms with a short message.
+* Text goes to both CLIPBOARD and PRIMARY, so middle-click paste works too. On Wayland
+  the window must have focus; if the clipboard refuses the write, a one-line message
+  says so instead of failing silently.
 
 ## Configuration
 
@@ -599,7 +554,6 @@ bterminal/                     ← Python package (~50 modules)
 ├── app.py                     ← BTerminalApp orchestrator, ShrinkableBin
 ├── config.py                  ← paths, options, Catppuccin palette, CSS
 ├── i18n.py                    ← gettext, SUPPORTED_LANGUAGES, live refresh
-├── system_probe.py            ← RAM/GPU detection, Ollama model recommender
 ├── models.py                  ← JsonListManager, SessionManager,
 │                                AISessionManager, ConsultManager,
 │                                SessionPasswordCache
@@ -613,8 +567,7 @@ bterminal/                     ← Python package (~50 modules)
 │   ├── claude.py              ← Claude Code spawn args, log parsing
 │   ├── copilot.py             ← GitHub Copilot CLI + events.jsonl tail
 │   ├── copilot_session_store.py ← FTS5 session index
-│   ├── aider.py               ← Aider provider (OpenAI-compatible endpoint)
-│   ├── aider_probe.py         ← Ollama model presence + curated suggestions
+│   ├── codex.py               ← OpenAI Codex CLI spawn args (resume / search)
 │   ├── defaults.json          ← bundled provider/capability defaults
 │   └── ctx_defaults.py        ← built-in ctx entries per provider
 ├── ctx/
@@ -624,12 +577,12 @@ bterminal/                     ← Python package (~50 modules)
 └── ui/
     ├── stats.py               ← SessionStatsBar (Claude-only)
     ├── sidebar.py             ← SessionSidebar
-    ├── terminal_tab.py        ← TerminalTab + spawn_{claude,copilot,aider,ssh}
+    ├── terminal_tab.py        ← TerminalTab + spawn_ai_cli / spawn_ssh
     ├── dialogs/
     │   ├── sessions.py        ← SessionDialog, MacroDialog
     │   ├── ai_session.py      ← provider-aware AI session dialog
     │   ├── claude_code.py     ← legacy Claude dialog + _build_intro_prompt
-    │   └── options.py         ← OptionsDialog (incl. Local Models panel)
+    │   └── options.py         ← OptionsDialog
     └── panels/                ← 8 sidebar panels: consult, ctx_manager,
                                   files, git, memory, plugin_manager,
                                   skills, tasks

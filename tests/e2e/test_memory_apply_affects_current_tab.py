@@ -123,7 +123,7 @@ def test_terminal_tab_does_not_cache_inject_every_in_attribute():
 def test_multi_tab_all_see_updated_value_after_apply(tmp_path):
     """Pin: two terminal tabs reading the same DB must both observe an
     Apply from Memory panel — they all read the same file, none of
-    them holds a snapshot. Reproduces the "I have 3 aider tabs open
+    them holds a snapshot. Reproduces the "I have 3 codex tabs open
     and Apply only affected the first one" failure mode."""
     db = tmp_path / "ctx.db"
     _seed_db(db, "shared_proj", 100, 200)

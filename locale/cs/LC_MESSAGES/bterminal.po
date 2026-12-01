@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  bterminal\n"
 "Report-Msgid-Bugs-To: bartoszczarnota1@gmail.com\n"
-"POT-Creation-Date: 2026-05-16 10:31+0200\n"
+"POT-Creation-Date: 2026-09-02 17:25+0200\n"
 "PO-Revision-Date: 2026-05-05 13:39+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -80,8 +80,8 @@ msgstr "Kontrola aktualizací"
 msgid "Connecting to server... ({seconds}s)"
 msgstr "Připojování k serveru... ({seconds} s)"
 
-#: bterminal/updater.py:131 bterminal/ui/dialogs/options.py:298
-#: bterminal/ui/dialogs/options.py:629 bterminal/ui/dialogs/options.py:809
+#: bterminal/updater.py:131 bterminal/ui/dialogs/options.py:311
+#: bterminal/ui/dialogs/options.py:642 bterminal/ui/dialogs/options.py:822
 msgid "Cancel"
 msgstr "Zrušit"
 
@@ -130,15 +130,37 @@ msgstr "Errata BTerminalu"
 msgid "No errata entries."
 msgstr "Žádné záznamy errata."
 
-#: bterminal/updater.py:568
+#: bterminal/updater.py:618
+msgid "Local changes detected"
+msgstr "Zjištěny místní změny"
+
+#: bterminal/updater.py:621
+msgid ""
+"The repository has uncommitted local changes that would conflict with the "
+"update.\n"
+"\n"
+"Reset to the upstream version and discard ALL local changes (tracked and "
+"untracked)?\n"
+"\n"
+"This cannot be undone."
+msgstr ""
+"Repozitář obsahuje neodevzdané místní změny, které by kolidovaly s "
+"aktualizací.\n"
+"\n"
+"Vrátit se na vzdálenou verzi a zahodit VŠECHNY místní změny (sledované i "
+"nesledované)?\n"
+"\n"
+"Tuto akci nelze vrátit zpět."
+
+#: bterminal/updater.py:645
 msgid "BTerminal update"
 msgstr "Aktualizace BTerminalu"
 
-#: bterminal/updater.py:577
+#: bterminal/updater.py:654
 msgid "Update in progress…"
 msgstr "Probíhá aktualizace…"
 
-#: bterminal/updater.py:667
+#: bterminal/updater.py:750
 msgid ""
 "The new version of BTerminal could not be installed.\n"
 "\n"
@@ -150,7 +172,7 @@ msgstr ""
 "Předchozí verze byla automaticky obnovena — BTerminal nadále funguje "
 "normálně."
 
-#: bterminal/updater.py:673
+#: bterminal/updater.py:756
 #, python-brace-format
 msgid ""
 "Installation failed and no previous version is available to restore.\n"
@@ -163,11 +185,28 @@ msgstr ""
 "Podrobnosti:\n"
 "{details}"
 
-#: bterminal/ui/terminal_tab.py:661
+#: bterminal/ui/comms_bar.py:37
+msgid "Comms: click to open this agent's conversation (Ctrl+Shift+M)"
+msgstr "Comms: kliknutím otevřete konverzaci tohoto agenta (Ctrl+Shift+M)"
+
+
+#: bterminal/ui/comms_bar.py:77
+#, python-brace-format
+msgid "{n} new from {who}"
+msgstr "{n} nových od {who}"
+
+
+#: bterminal/ui/comms_bar.py:80
+#, python-brace-format
+msgid "{n} on channel"
+msgstr "{n} na kanálu"
+
+
+#: bterminal/ui/terminal_tab.py:696
 msgid "Brakuje modelu lokalnego dla aidera"
 msgstr "Chybí místní model pro aider"
 
-#: bterminal/ui/terminal_tab.py:663
+#: bterminal/ui/terminal_tab.py:698
 #, python-format
 msgid ""
 "Model '%s' nie jest pobrany w Ollamie. Aider wystartuje, ale przy pierwszym "
@@ -176,32 +215,32 @@ msgstr ""
 "Model '%s' není stažen v Ollamě. Aider se spustí, ale při prvním promptu "
 "vypíše litellm.NotFoundError. Co chcete udělat?"
 
-#: bterminal/ui/terminal_tab.py:676
+#: bterminal/ui/terminal_tab.py:711
 msgid "Uruchom wizarda"
 msgstr "Spustit průvodce"
 
-#: bterminal/ui/terminal_tab.py:678
+#: bterminal/ui/terminal_tab.py:713
 msgid "Wybierz inny model"
 msgstr "Vybrat jiný model"
 
-#: bterminal/ui/terminal_tab.py:679
+#: bterminal/ui/terminal_tab.py:714
 msgid "Pomiń (uruchom mimo to)"
 msgstr "Přeskočit (přesto spustit)"
 
-#: bterminal/ui/terminal_tab.py:680 bterminal/ui/terminal_tab.py:708
+#: bterminal/ui/terminal_tab.py:715 bterminal/ui/terminal_tab.py:743
 #: bterminal/ui/dialogs/sudo_password.py:50
 msgid "Anuluj"
 msgstr "Zrušit"
 
-#: bterminal/ui/terminal_tab.py:702
+#: bterminal/ui/terminal_tab.py:737
 msgid "Wybierz model lokalny"
 msgstr "Vyberte místní model"
 
-#: bterminal/ui/terminal_tab.py:709 bterminal/ui/dialogs/sudo_password.py:51
+#: bterminal/ui/terminal_tab.py:744 bterminal/ui/dialogs/sudo_password.py:51
 msgid "OK"
 msgstr "OK"
 
-#: bterminal/ui/terminal_tab.py:717
+#: bterminal/ui/terminal_tab.py:752
 msgid "Dostępne modele Ollama:"
 msgstr "Dostupné modely Ollama:"
 
@@ -209,6 +248,421 @@ msgstr "Dostupné modely Ollama:"
 #, python-brace-format
 msgid "{app} Sessions"
 msgstr "Relace {app}"
+
+#: bterminal/ui/comms_view.py:54
+#, python-brace-format
+msgid "{n}s ago"
+msgstr "před {n} s"
+
+
+#: bterminal/ui/comms_view.py:56
+#, python-brace-format
+msgid "{n} min ago"
+msgstr "před {n} min"
+
+
+#: bterminal/ui/comms_view.py:58
+#, python-brace-format
+msgid "{n} h ago"
+msgstr "před {n} h"
+
+
+#: bterminal/ui/comms_view.py:59
+#, python-brace-format
+msgid "{n} d ago"
+msgstr "před {n} d"
+
+
+#: bterminal/ui/comms_view.py:115 bterminal/ui/comms_view.py:302
+msgid "live"
+msgstr "živě"
+
+
+#: bterminal/ui/comms_view.py:118 bterminal/ui/panels/comms.py:213
+#: bterminal/ui/panels/comms.py:351 bterminal/ui/panels/comms.py:484
+#: bterminal/ui/panels/comms.py:574 bterminal/ui/dialogs/options.py:447
+#: bterminal/ui/dialogs/options.py:535
+msgid "Refresh"
+msgstr "Obnovit"
+
+#: bterminal/ui/comms_view.py:139
+msgid "search agent or text"
+msgstr "hledat agenta nebo text"
+
+
+#: bterminal/ui/comms_view.py:158
+msgid "all history"
+msgstr "celá historie"
+
+
+#: bterminal/ui/comms_view.py:159
+msgid "Default: since the agent's current session started (what btmsg history shows)"
+msgstr "Výchozí: od začátku aktuální relace agenta (co ukazuje btmsg history)"
+
+
+#: bterminal/ui/comms_view.py:191 bterminal/ui/panels/comms.py:226
+msgid "Send"
+msgstr "Odeslat"
+
+#: bterminal/ui/comms_view.py:192
+msgid "Enter sends, Ctrl+Enter inserts a newline"
+msgstr "Enter odešle, Ctrl+Enter vloží nový řádek"
+
+
+#: bterminal/ui/comms_view.py:199
+msgid "↩ Reply"
+msgstr "↩ Odpovědět"
+
+
+#: bterminal/ui/comms_view.py:199
+msgid "Reply to the selected message"
+msgstr "Odpovědět na vybranou zprávu"
+
+
+#: bterminal/ui/comms_view.py:200
+msgid "⟲ Retract"
+msgstr "⟲ Stáhnout"
+
+
+#: bterminal/ui/comms_view.py:200
+msgid "Retract the selected message of yours (supersedes)"
+msgstr "Stáhnout vybranou vlastní zprávu (supersedes)"
+
+
+#: bterminal/ui/comms_view.py:201
+msgid "🔔 Nudge"
+msgstr "🔔 Pobídnout"
+
+
+#: bterminal/ui/comms_view.py:201
+msgid "Inject [COMMS] into the agent's terminal now"
+msgstr "Vložit [COMMS] do terminálu agenta hned"
+
+
+#: bterminal/ui/comms_view.py:202
+msgid "📣 Group"
+msgstr "📣 Skupina"
+
+
+#: bterminal/ui/comms_view.py:202
+msgid "Broadcast to the selected agent's group channel"
+msgstr "Rozeslat na kanál skupiny vybraného agenta"
+
+
+#: bterminal/ui/comms_view.py:222
+msgid "Recent events"
+msgstr "Poslední události"
+
+
+#: bterminal/ui/comms_view.py:234 bterminal/ui/comms_view.py:793
+msgid "Open terminal"
+msgstr "Otevřít terminál"
+
+
+#: bterminal/ui/comms_view.py:235
+msgid "Mute 30 min"
+msgstr "Ztlumit na 30 min"
+
+
+#: bterminal/ui/comms_view.py:236
+msgid "Unmute"
+msgstr "Zrušit ztlumení"
+
+
+#: bterminal/ui/comms_view.py:237 bterminal/ui/panels/comms.py:216
+msgid "Reset token"
+msgstr "Resetovat token"
+
+#: bterminal/ui/comms_view.py:261
+#, python-brace-format
+msgid "hub error: {msg}"
+msgstr "chyba hubu: {msg}"
+
+
+#: bterminal/ui/comms_view.py:262
+msgid "offline"
+msgstr "offline"
+
+
+#: bterminal/ui/comms_view.py:268
+msgid "Comms is off or the admin token is missing (File → Options → Comms)."
+msgstr "Comms je vypnutý nebo chybí administrátorský token (Soubor → Možnosti → Comms)."
+
+
+#: bterminal/ui/comms_view.py:301
+#, python-brace-format
+msgid "hub {url} · {n} online"
+msgstr "hub {url} · {n} online"
+
+
+#: bterminal/ui/comms_view.py:332
+msgid "reconnecting…"
+msgstr "opětovné připojování…"
+
+
+#: bterminal/ui/comms_view.py:370
+#, python-brace-format
+msgid "⏳ accepted, never injected · sent {t}"
+msgstr "⏳ přijato, nikdy nevloženo · odesláno {t}"
+
+
+#: bterminal/ui/comms_view.py:373
+#, python-brace-format
+msgid "👀 injected, still unread · injected {t}"
+msgstr "👀 vloženo, stále nepřečteno · vloženo {t}"
+
+
+#: bterminal/ui/comms_view.py:432
+msgid "NEEDS ATTENTION"
+msgstr "VYŽADUJE POZORNOST"
+
+
+#: bterminal/ui/comms_view.py:437
+msgid "CONVERSATIONS"
+msgstr "KONVERZACE"
+
+
+#: bterminal/ui/comms_view.py:453
+#, python-brace-format
+msgid "{role} · no messages yet"
+msgstr "{role} · zatím žádné zprávy"
+
+
+#: bterminal/ui/comms_view.py:456
+msgid "CHANNELS"
+msgstr "KANÁLY"
+
+
+#: bterminal/ui/comms_view.py:461
+#, python-brace-format
+msgid "{n} member(s) · empty"
+msgstr "{n} člen(ů) · prázdný"
+
+
+#: bterminal/ui/comms_view.py:467
+msgid "OFFLINE"
+msgstr "OFFLINE"
+
+
+#: bterminal/ui/comms_view.py:470
+#, python-brace-format
+msgid "last seen {t}"
+msgstr "naposledy viděn {t}"
+
+
+#: bterminal/ui/comms_view.py:531 bterminal/ui/comms_view.py:532
+#, python-brace-format
+msgid "✓ hub {t}"
+msgstr "✓ hub {t}"
+
+
+#: bterminal/ui/comms_view.py:534
+#, python-brace-format
+msgid "✓ terminal {t}"
+msgstr "✓ terminál {t}"
+
+
+#: bterminal/ui/comms_view.py:536
+msgid "⏳ terminal"
+msgstr "⏳ terminál"
+
+
+#: bterminal/ui/comms_view.py:538
+#, python-brace-format
+msgid "✓ inbox {t}"
+msgstr "✓ inbox {t}"
+
+
+#: bterminal/ui/comms_view.py:540
+#, python-brace-format
+msgid "⏳ inbox — unread for {t}"
+msgstr "⏳ inbox — nepřečteno od {t}"
+
+
+#: bterminal/ui/comms_view.py:543
+msgid "↩ replied"
+msgstr "↩ zodpovězeno"
+
+
+#: bterminal/ui/comms_view.py:550
+msgid "Pick a conversation"
+msgstr "Vyberte konverzaci"
+
+
+#: bterminal/ui/comms_view.py:560
+#, python-brace-format
+msgid "group channel · members: {m}"
+msgstr "kanál skupiny · členové: {m}"
+
+
+#: bterminal/ui/comms_view.py:567
+#, python-brace-format
+msgid "{role} · group {g} · {host} · {n} messages"
+msgstr "{role} · skupina {g} · {host} · {n} zpráv"
+
+
+#: bterminal/ui/comms_view.py:588
+#, python-brace-format
+msgid "replaces {t}"
+msgstr "nahrazuje {t}"
+
+
+#: bterminal/ui/comms_view.py:637
+msgid "Group channel. Use 📣 Group to broadcast as operator."
+msgstr "Kanál skupiny. Použijte 📣 Skupina k rozeslání jako operátor."
+
+
+#: bterminal/ui/comms_view.py:648
+#, python-brace-format
+msgid "status: {s}"
+msgstr "stav: {s}"
+
+
+#: bterminal/ui/comms_view.py:649
+#, python-brace-format
+msgid "host: {h}"
+msgstr "host: {h}"
+
+
+#: bterminal/ui/comms_view.py:650
+#, python-brace-format
+msgid "last seen: {t}"
+msgstr "naposledy viděn: {t}"
+
+
+#: bterminal/ui/comms_view.py:651
+#, python-brace-format
+msgid "muted until: {t}"
+msgstr "ztlumen do: {t}"
+
+
+#: bterminal/ui/comms_view.py:651
+msgid "not muted"
+msgstr "neztlumen"
+
+
+#: bterminal/ui/comms_view.py:652
+#, python-brace-format
+msgid "unread from hub view: {n}"
+msgstr "nepřečteno podle hubu: {n}"
+
+
+#: bterminal/ui/comms_view.py:654
+#, python-brace-format
+msgid "can message: {p}"
+msgstr "může psát: {p}"
+
+
+#: bterminal/ui/comms_view.py:666
+msgid "(no events yet)"
+msgstr "(zatím žádné události)"
+
+
+#: bterminal/ui/comms_view.py:683
+#, python-brace-format
+msgid "read {n} message(s)"
+msgstr "přečteno {n} zpráv"
+
+
+#: bterminal/ui/comms_view.py:685
+#, python-brace-format
+msgid "[COMMS] injected ({n})"
+msgstr "[COMMS] vloženo ({n})"
+
+
+#: bterminal/ui/comms_view.py:687
+msgid "registered (new)"
+msgstr "registrován (nový)"
+
+
+#: bterminal/ui/comms_view.py:687
+msgid "re-registered"
+msgstr "znovu registrován"
+
+
+#: bterminal/ui/comms_view.py:689
+#, python-brace-format
+msgid "session started on {h}"
+msgstr "relace zahájena na {h}"
+
+
+#: bterminal/ui/comms_view.py:691
+msgid "session ended"
+msgstr "relace ukončena"
+
+
+#: bterminal/ui/comms_view.py:695
+#, python-brace-format
+msgid "status {s}"
+msgstr "stav {s}"
+
+
+#: bterminal/ui/comms_view.py:697
+#, python-brace-format
+msgid "muted until {t}"
+msgstr "ztlumen do {t}"
+
+
+#: bterminal/ui/comms_view.py:697
+msgid "unmuted"
+msgstr "ztlumení zrušeno"
+
+
+#: bterminal/ui/comms_view.py:699
+msgid "nudged by operator"
+msgstr "pobídnut operátorem"
+
+
+#: bterminal/ui/comms_view.py:749
+#, python-brace-format
+msgid "Replying to {who}: {t}"
+msgstr "Odpověď pro {who}: {t}"
+
+
+#: bterminal/ui/comms_view.py:755
+msgid "Retract"
+msgstr "Stáhnout"
+
+
+#: bterminal/ui/comms_view.py:755
+msgid "Select one of your own messages first."
+msgstr "Nejprve vyberte jednu ze svých zpráv."
+
+
+#: bterminal/ui/comms_view.py:759
+#, python-brace-format
+msgid "Retracting: {t} — type the correction and send"
+msgstr "Stahování: {t} — napište opravu a odešlete"
+
+
+#: bterminal/ui/comms_view.py:776
+msgid "Broadcast"
+msgstr "Rozeslat"
+
+
+#: bterminal/ui/comms_view.py:776
+msgid "Type the message first; it goes to the agent's group channel."
+msgstr "Nejprve napište zprávu; půjde na kanál skupiny agenta."
+
+
+#: bterminal/ui/comms_view.py:793
+#, python-brace-format
+msgid "{login} runs on {host}, not in this BTerminal."
+msgstr "{login} běží na {host}, ne v tomto BTerminalu."
+
+
+#: bterminal/ui/comms_view.py:816 bterminal/ui/panels/comms.py:308
+msgid "Token reset"
+msgstr "Token resetován"
+
+#: bterminal/ui/comms_view.py:816 bterminal/ui/panels/comms.py:309
+#, python-brace-format
+msgid ""
+"New token for {login}:\n"
+"{token}"
+msgstr ""
+"Nový token pro {login}:\n"
+"{token}"
 
 #: bterminal/ui/panels/git.py:373
 #, python-brace-format
@@ -221,6 +675,253 @@ msgstr[2] "{n} souborů"
 #: bterminal/ui/panels/git.py:382
 msgid "Working tree clean"
 msgstr "Pracovní strom čistý"
+
+#: bterminal/ui/panels/comms.py:87
+#, python-brace-format
+msgid "Hub error: {msg}"
+msgstr "Chyba hubu: {msg}"
+
+#: bterminal/ui/panels/comms.py:103
+msgid "join token (server mode)"
+msgstr "připojovací token (režim serveru)"
+
+#: bterminal/ui/panels/comms.py:105
+msgid "Copy"
+msgstr "Kopírovat"
+
+#: bterminal/ui/panels/comms.py:106
+msgid "Copy join token to clipboard"
+msgstr "Zkopírovat připojovací token do schránky"
+
+#: bterminal/ui/panels/comms.py:114
+msgid "admin token of the remote hub (client mode)"
+msgstr "administrátorský token vzdáleného hubu (režim klienta)"
+
+#: bterminal/ui/panels/comms.py:118
+msgid "Connect"
+msgstr "Připojit"
+
+#: bterminal/ui/panels/comms.py:123
+msgid "💬 Open conversations (Ctrl+Shift+M)"
+msgstr "💬 Otevřít konverzace (Ctrl+Shift+M)"
+
+
+#: bterminal/ui/panels/comms.py:125
+msgid "Full-width conversation view with delivery state per message"
+msgstr "Zobrazení konverzací v plné šířce se stavem doručení každé zprávy"
+
+
+#: bterminal/ui/panels/comms.py:154
+msgid "Comms is off. Enable it in File → Options → Comms."
+msgstr "Comms je vypnutý. Zapněte ho v Soubor → Možnosti → Comms."
+
+#: bterminal/ui/panels/comms.py:159
+#, python-brace-format
+msgid "Hub running here: {url}"
+msgstr "Hub běží zde: {url}"
+
+#: bterminal/ui/panels/comms.py:163
+#, python-brace-format
+msgid "Remote hub: {url}"
+msgstr "Vzdálený hub: {url}"
+
+#: bterminal/ui/panels/comms.py:202 bterminal/ui/panels/comms.py:572
+msgid "Login"
+msgstr "Login"
+
+#: bterminal/ui/panels/comms.py:202
+msgid "Role"
+msgstr "Role"
+
+#: bterminal/ui/panels/comms.py:202 bterminal/ui/panels/comms.py:347
+msgid "Group"
+msgstr "Skupina"
+
+#: bterminal/ui/panels/comms.py:202
+msgid "Status"
+msgstr "Stav"
+
+#: bterminal/ui/panels/comms.py:202
+msgid "Unread"
+msgstr "Nepřečtené"
+
+#: bterminal/ui/panels/comms.py:202 bterminal/ui/panels/comms.py:347
+msgid "Description"
+msgstr "Popis"
+
+#: bterminal/ui/panels/comms.py:214
+msgid "New…"
+msgstr "Nový…"
+
+#: bterminal/ui/panels/comms.py:215
+msgid "Edit…"
+msgstr "Upravit…"
+
+#: bterminal/ui/panels/comms.py:217 bterminal/ui/dialogs/options.py:526
+msgid "Delete"
+msgstr "Smazat"
+
+#: bterminal/ui/panels/comms.py:223
+msgid "message to selected agent (as operator)"
+msgstr "zpráva vybranému agentovi (jako operátor)"
+
+#: bterminal/ui/panels/comms.py:228
+msgid "Agents"
+msgstr "Agenti"
+
+#: bterminal/ui/panels/comms.py:262 bterminal/ui/dialogs/claude_code.py:195
+msgid "Login:"
+msgstr "Login:"
+
+#: bterminal/ui/panels/comms.py:262 bterminal/ui/dialogs/claude_code.py:195
+msgid "Role:"
+msgstr "Role:"
+
+#: bterminal/ui/panels/comms.py:263 bterminal/ui/panels/comms.py:448
+#: bterminal/ui/dialogs/claude_code.py:195
+msgid "Description:"
+msgstr "Popis:"
+
+#: bterminal/ui/panels/comms.py:263
+msgid "Group:"
+msgstr "Skupina:"
+
+#: bterminal/ui/panels/comms.py:275
+msgid "New agent"
+msgstr "Nový agent"
+
+#: bterminal/ui/panels/comms.py:281
+msgid "Agent created"
+msgstr "Agent vytvořen"
+
+#: bterminal/ui/panels/comms.py:282
+#, python-brace-format
+msgid ""
+"Login: {login}\n"
+"Token (give it to the agent's session):\n"
+"{token}"
+msgstr ""
+"Login: {login}\n"
+"Token (zadejte ho v relaci agenta):\n"
+"{token}"
+
+#: bterminal/ui/panels/comms.py:293
+msgid "Edit agent"
+msgstr "Upravit agenta"
+
+#: bterminal/ui/panels/comms.py:320
+#, python-brace-format
+msgid "Delete agent {login} and all its messages?"
+msgstr "Smazat agenta {login} a všechny jeho zprávy?"
+
+#: bterminal/ui/panels/comms.py:347
+msgid "Members"
+msgstr "Členové"
+
+#: bterminal/ui/panels/comms.py:352
+msgid "New group…"
+msgstr "Nová skupina…"
+
+#: bterminal/ui/panels/comms.py:353
+msgid "Delete group"
+msgstr "Smazat skupinu"
+
+#: bterminal/ui/panels/comms.py:357
+msgid "Default policy:"
+msgstr "Výchozí politika:"
+
+#: bterminal/ui/panels/comms.py:359
+msgid "allow inside group, deny between groups"
+msgstr "povolit uvnitř skupiny, zakázat mezi skupinami"
+
+#: bterminal/ui/panels/comms.py:360
+msgid "allow everything"
+msgstr "povolit vše"
+
+#: bterminal/ui/panels/comms.py:361
+msgid "deny everything"
+msgstr "zakázat vše"
+
+#: bterminal/ui/panels/comms.py:366
+msgid "ACL matrix: row = sender group, column = recipient group"
+msgstr "Matice ACL: řádek = skupina odesílatele, sloupec = skupina příjemce"
+
+#: bterminal/ui/panels/comms.py:374
+msgid "Groups & ACL"
+msgstr "Skupiny a ACL"
+
+#: bterminal/ui/panels/comms.py:441
+msgid "New group"
+msgstr "Nová skupina"
+
+#: bterminal/ui/panels/comms.py:446
+msgid "Name:"
+msgstr "Název:"
+
+#: bterminal/ui/panels/comms.py:476
+msgid "agent"
+msgstr "agent"
+
+#: bterminal/ui/panels/comms.py:479
+msgid "text contains"
+msgstr "text obsahuje"
+
+#: bterminal/ui/panels/comms.py:489
+msgid "group channel (e.g. default)"
+msgstr "kanál skupiny (např. default)"
+
+#: bterminal/ui/panels/comms.py:492
+msgid "Show channel"
+msgstr "Zobrazit kanál"
+
+#: bterminal/ui/panels/comms.py:493
+msgid "auto 5s"
+msgstr "auto 5 s"
+
+#: bterminal/ui/panels/comms.py:499 bterminal/ui/panels/comms.py:572
+msgid "Time"
+msgstr "Čas"
+
+#: bterminal/ui/panels/comms.py:499
+msgid "From"
+msgstr "Od"
+
+#: bterminal/ui/panels/comms.py:499
+msgid "To"
+msgstr "Komu"
+
+#: bterminal/ui/panels/comms.py:499
+msgid "Flags"
+msgstr "Příznaky"
+
+#: bterminal/ui/panels/comms.py:499
+msgid "Message"
+msgstr "Zpráva"
+
+#: bterminal/ui/panels/comms.py:502
+msgid "Monitor"
+msgstr "Monitor"
+
+#: bterminal/ui/panels/comms.py:548
+#, python-brace-format
+msgid "Thread {a} ↔ {b}"
+msgstr "Vlákno {a} ↔ {b}"
+
+#: bterminal/ui/panels/comms.py:548
+msgid "(empty)"
+msgstr "(prázdné)"
+
+#: bterminal/ui/panels/comms.py:572
+msgid "Action"
+msgstr "Akce"
+
+#: bterminal/ui/panels/comms.py:572
+msgid "Detail"
+msgstr "Detail"
+
+#: bterminal/ui/panels/comms.py:575
+msgid "Audit"
+msgstr "Audit"
 
 #: bterminal/ui/dialogs/options.py:128
 msgid "Appearance"
@@ -289,77 +990,73 @@ msgstr ""
 "Automaticky přidat nápovědu k obrazu při vkládání obrázků do relací Copilot"
 
 #: bterminal/ui/dialogs/options.py:258
+msgid "Comms (agent messenger)"
+msgstr "Comms (messenger agentů)"
+
+#: bterminal/ui/dialogs/options.py:269
 msgid "AI Providers"
 msgstr "Poskytovatelé AI"
 
-#: bterminal/ui/dialogs/options.py:276
+#: bterminal/ui/dialogs/options.py:287
 msgid "Local Models (Ollama)"
 msgstr "Místní modely (Ollama)"
 
-#: bterminal/ui/dialogs/options.py:299
+#: bterminal/ui/dialogs/options.py:312
 msgid "Save"
 msgstr "Uložit"
 
-#: bterminal/ui/dialogs/options.py:432
+#: bterminal/ui/dialogs/options.py:445
 msgid "Start daemon"
 msgstr "Spustit démona"
 
-#: bterminal/ui/dialogs/options.py:433
+#: bterminal/ui/dialogs/options.py:446
 msgid "Stop daemon"
 msgstr "Zastavit démona"
 
-#: bterminal/ui/dialogs/options.py:434 bterminal/ui/dialogs/options.py:522
-msgid "Refresh"
-msgstr "Obnovit"
-
-#: bterminal/ui/dialogs/options.py:454
+#: bterminal/ui/dialogs/options.py:467
 msgid "Recommendations for this machine:"
 msgstr "Doporučení pro tento stroj:"
 
-#: bterminal/ui/dialogs/options.py:487
+#: bterminal/ui/dialogs/options.py:500
 msgid "Installed models:"
 msgstr "Nainstalované modely:"
 
-#: bterminal/ui/dialogs/options.py:509
+#: bterminal/ui/dialogs/options.py:522
 msgid "Pull…"
 msgstr "Stáhnout…"
 
-#: bterminal/ui/dialogs/options.py:513
-msgid "Delete"
-msgstr "Smazat"
-
-#: bterminal/ui/dialogs/options.py:517
+#: bterminal/ui/dialogs/options.py:530
 msgid "Set as default for…"
 msgstr "Nastavit jako výchozí pro…"
 
-#: bterminal/ui/dialogs/options.py:625
+#: bterminal/ui/dialogs/options.py:638
 msgid "Pull Ollama model"
 msgstr "Stáhnout model Ollama"
 
-#: bterminal/ui/dialogs/options.py:630
+#: bterminal/ui/dialogs/options.py:643
 msgid "Pull"
 msgstr "Stáhnout"
 
-#: bterminal/ui/dialogs/options.py:642
+#: bterminal/ui/dialogs/options.py:655
 msgid "Pick a model from the list below or type a custom tag."
 msgstr "Vyberte model ze seznamu níže nebo zadejte vlastní tag."
 
-#: bterminal/ui/dialogs/options.py:644
+#: bterminal/ui/dialogs/options.py:657
 msgid "Note: models below 3B parameters often fail with Aider's edit format."
 msgstr ""
 "Poznámka: modely s méně než 3 miliardami parametrů často selhávají s "
 "formátem úprav Aideru."
 
-#: bterminal/ui/dialogs/options.py:676
+#: bterminal/ui/dialogs/options.py:689
 msgid "Browse all models on ollama.com →"
 msgstr "Procházet všechny modely na ollama.com →"
 
-#: bterminal/ui/dialogs/options.py:696
+#: bterminal/ui/dialogs/options.py:709
 #, python-brace-format
 msgid "{name} has only {size}B parameters"
 msgstr "{name} má pouze {size}B parametrů"
 
-#: bterminal/ui/dialogs/options.py:699
+#: bterminal/ui/dialogs/options.py:712
 msgid ""
 "Models below 3B parameters often fail to follow Aider's edit format and "
 "produce empty or repeated responses. Are you sure you want to pull this "
@@ -369,17 +1066,81 @@ msgstr ""
 "Aideru a produkují prázdné nebo opakované odpovědi. Opravdu chcete stáhnout "
 "tento model?"
 
-#: bterminal/ui/dialogs/options.py:740
+#: bterminal/ui/dialogs/options.py:753
 msgid "Model pulled"
 msgstr "Model stažen"
 
-#: bterminal/ui/dialogs/options.py:740
+#: bterminal/ui/dialogs/options.py:753
 msgid "Pull failed"
 msgstr "Stahování selhalo"
 
-#: bterminal/ui/dialogs/options.py:810
+#: bterminal/ui/dialogs/options.py:823
 msgid "Apply"
 msgstr "Použít"
+
+#: bterminal/ui/dialogs/options.py:866
+msgid "Mode:"
+msgstr "Režim:"
+
+#: bterminal/ui/dialogs/options.py:868
+msgid "Off"
+msgstr "Vypnuto"
+
+#: bterminal/ui/dialogs/options.py:869
+msgid "Server (this BTerminal is the hub)"
+msgstr "Server (tento BTerminal je hub)"
+
+#: bterminal/ui/dialogs/options.py:870
+msgid "Client (connect to a hub)"
+msgstr "Klient (připojit se k hubu)"
+
+#: bterminal/ui/dialogs/options.py:876
+msgid "Server bind address:"
+msgstr "Adresa naslouchání serveru:"
+
+#: bterminal/ui/dialogs/options.py:883
+msgid "Server port:"
+msgstr "Port serveru:"
+
+#: bterminal/ui/dialogs/options.py:890
+msgid "Hub URL (client mode):"
+msgstr "URL hubu (režim klienta):"
+
+#: bterminal/ui/dialogs/options.py:897
+msgid "Join token (client mode):"
+msgstr "Připojovací token (režim klienta):"
+
+#: bterminal/ui/dialogs/options.py:905
+msgid ""
+"Changing the mode takes effect after restarting BTerminal. In server mode "
+"the join token is shown in the Comms panel."
+msgstr ""
+"Změna režimu se projeví po restartu BTerminalu. V režimu serveru je "
+"připojovací token zobrazen v panelu Comms."
+
+#: bterminal/ui/dialogs/claude_code.py:183
+msgid "Agent identity (Comms):"
+msgstr "Identita agenta (Comms):"
+
+#: bterminal/ui/dialogs/claude_code.py:186
+msgid ""
+"Login registers this tab on the Comms hub so other agents can message it. "
+"Leave empty to keep the session out of Comms."
+msgstr ""
+"Login zaregistruje tuto kartu na hubu Comms, aby jí ostatní agenti mohli "
+"psát. Ponechte prázdné, aby relace zůstala mimo Comms."
+
+#: bterminal/ui/dialogs/claude_code.py:198
+msgid "e.g. backend-dev (unique on the hub)"
+msgstr "např. backend-dev (jedinečný na hubu)"
+
+#: bterminal/ui/dialogs/claude_code.py:204
+msgid "role shown to other agents"
+msgstr "role zobrazená ostatním agentům"
+
+#: bterminal/ui/dialogs/claude_code.py:207
+msgid "one line: what this agent works on"
+msgstr "jeden řádek: na čem tento agent pracuje"
 
 #: bterminal/ui/dialogs/sudo_password.py:44
 msgid "BTerminal — sudo"
@@ -406,55 +1167,59 @@ msgstr ""
 "Kontext projektu ještě nebyl shromážděn. Sbírejte kontext při práci a "
 "ukládejte důležité poznatky: ctx set <project> <key> <value>"
 
-#: bterminal/app.py:199 bterminal/app.py:231 bterminal/app.py:472
+#: bterminal/app.py:205 bterminal/app.py:241 bterminal/app.py:506
 msgid "Sessions"
 msgstr "Relace"
 
-#: bterminal/app.py:202 bterminal/app.py:231 bterminal/app.py:473
+#: bterminal/app.py:208 bterminal/app.py:241 bterminal/app.py:507
 msgid "Ctx"
 msgstr "Ctx"
 
-#: bterminal/app.py:205 bterminal/app.py:232 bterminal/app.py:474
+#: bterminal/app.py:211 bterminal/app.py:242 bterminal/app.py:508
 msgid "Consult"
 msgstr "Consult"
 
-#: bterminal/app.py:208 bterminal/app.py:232 bterminal/app.py:475
+#: bterminal/app.py:214 bterminal/app.py:242 bterminal/app.py:509
 msgid "Tasks"
 msgstr "Úkoly"
 
-#: bterminal/app.py:211 bterminal/app.py:233
+#: bterminal/app.py:217 bterminal/app.py:243
 msgid "Memory"
 msgstr "Paměť"
 
-#: bterminal/app.py:214 bterminal/app.py:233
+#: bterminal/app.py:220 bterminal/app.py:243
 msgid "Skills"
 msgstr "Skills"
 
-#: bterminal/app.py:217 bterminal/app.py:234
+#: bterminal/app.py:223 bterminal/app.py:244
 msgid "Files"
 msgstr "Soubory"
 
-#: bterminal/app.py:220 bterminal/app.py:234 bterminal/app.py:476
+#: bterminal/app.py:226 bterminal/app.py:244 bterminal/app.py:510
 msgid "Plugins"
 msgstr "Pluginy"
 
-#: bterminal/app.py:252
+#: bterminal/app.py:230 bterminal/app.py:245
+msgid "Comms"
+msgstr "Comms"
+
+#: bterminal/app.py:263
 msgid "Hide sidebar (Ctrl+B)"
 msgstr "Skrýt boční panel (Ctrl+B)"
 
-#: bterminal/app.py:329
+#: bterminal/app.py:340
 msgid "Show sidebar (Ctrl+B)"
 msgstr "Zobrazit boční panel (Ctrl+B)"
 
-#: bterminal/app.py:339
+#: bterminal/app.py:350
 msgid "Toggle light/dark theme"
 msgstr "Přepnout světlý/tmavý motiv"
 
-#: bterminal/app.py:345
+#: bterminal/app.py:356
 msgid "Show Git panel (Ctrl+G)"
 msgstr "Zobrazit panel Git (Ctrl+G)"
 
-#: bterminal/app.py:394
+#: bterminal/app.py:407
 #, python-brace-format
 msgid ""
 "The file ~/.config/bterminal/options.json was corrupted — default settings "
@@ -467,79 +1232,84 @@ msgstr ""
 "\n"
 "Příčina: {exc_type}: {exc}"
 
-#: bterminal/app.py:456
+#: bterminal/app.py:490
 msgid "New local tab"
 msgstr "Nová místní karta"
 
-#: bterminal/app.py:457
+#: bterminal/app.py:491
 msgid "New SSH session…"
 msgstr "Nová SSH relace…"
 
-#: bterminal/app.py:458
+#: bterminal/app.py:492
 msgid "New AI session…"
 msgstr "Nová relace AI…"
 
-#: bterminal/app.py:460
+#: bterminal/app.py:494
 msgid "Options…"
 msgstr "Možnosti…"
 
-#: bterminal/app.py:462
+#: bterminal/app.py:496
 msgid "Quit"
 msgstr "Ukončit"
 
-#: bterminal/app.py:463
+#: bterminal/app.py:497
 msgid "File"
 msgstr "Soubor"
 
-#: bterminal/app.py:467
+#: bterminal/app.py:501
 msgid "Toggle sidebar (Ctrl+B)"
 msgstr "Přepnout boční panel (Ctrl+B)"
 
-#: bterminal/app.py:468
+#: bterminal/app.py:502
 msgid "Toggle Git panel (Ctrl+G)"
 msgstr "Přepnout panel Git (Ctrl+G)"
 
-#: bterminal/app.py:469
+#: bterminal/app.py:503
 msgid "Toggle theme ☀/🌙"
 msgstr "Přepnout motiv ☀/🌙"
 
-#: bterminal/app.py:485
+#: bterminal/app.py:519
 msgid "View"
 msgstr "Zobrazení"
 
-#: bterminal/app.py:489
+#: bterminal/app.py:523
 msgid "Check for updates"
 msgstr "Zkontrolovat aktualizace"
 
-#: bterminal/app.py:490
+#: bterminal/app.py:524
 msgid "Errata…"
 msgstr "Errata…"
 
-#: bterminal/app.py:493
+#: bterminal/app.py:527
 msgid "Diagnostics…"
 msgstr "Diagnostika…"
 
-#: bterminal/app.py:500
+#: bterminal/app.py:534
 msgid "Install dependencies…"
 msgstr "Nainstalovat závislosti…"
 
-#: bterminal/app.py:509
+#: bterminal/app.py:543
 msgid "Configure local model (aider)…"
 msgstr "Nakonfigurovat místní model (aider)…"
 
-#: bterminal/app.py:521
+#: bterminal/app.py:555
 msgid "Set sudo password…"
 msgstr "Set sudo password…"
 
-#: bterminal/app.py:525
+#: bterminal/app.py:559
 msgid "Clear sudo password"
 msgstr "Clear sudo password"
 
-#: bterminal/app.py:534
+#: bterminal/app.py:568
 msgid "Tools"
 msgstr "Nástroje"
 
-#: bterminal/app.py:825
+#: bterminal/app.py:768
+msgid "Agent conversations (Comms)"
+msgstr "Konverzace agentů (Comms)"
+
+
+#: bterminal/app.py:896
 msgid ""
 "tools/aider_setup_wizard nie znaleziony. Uruchom install.sh aby "
 "zaktualizować instalację."
@@ -547,9 +1317,2060 @@ msgstr ""
 "tools/aider_setup_wizard nenalezen. Spusťte install.sh pro aktualizaci "
 "instalace."
 
-#: bterminal/app.py:1663
+#: bterminal/app.py:1766
 msgid "Hasło sudo wyczyszczone z pamięci"
 msgstr "Hasło sudo wyczyszczone z pamięci"
 
 #~ msgid "New Claude Code session…"
 #~ msgstr "Nová relace Claude Code…"
+
+#: bterminal/providers/__init__.py
+#, python-format
+msgid "Provider '%s' was removed from BTerminal. Edit this session and pick another AI CLI (Claude Code, Copilot or Codex)."
+msgstr "Poskytovatel '%s' byl z BTerminalu odstraněn. Upravte tuto relaci a zvolte jiné AI CLI (Claude Code, Copilot nebo Codex)."
+
+#: bterminal/ui/stats/claude.py
+msgid "Estimate at Anthropic API prices (price list of {date}). On a Pro/Max plan this is the API-equivalent value of the usage, not your bill."
+msgstr "Odhad podle cen API Anthropic (ceník ze dne {date}). U plánu Pro/Max jde o hodnotu spotřeby v cenách API, ne o částku na faktuře."
+
+#: bterminal/ui/stats/widget.py
+msgid "Includes {n} subagent(s): {tok} tokens, {resp} responses, {cost}"
+msgstr "Včetně subagentů ({n}): {tok} tokenů, {resp} odpovědí, {cost}"
+
+#: bterminal/ui/stats/widget.py
+msgid "API responses in the main session"
+msgstr "Odpovědi API v hlavní relaci"
+
+#: bterminal/ui/stats/widget.py
+msgid "Subagents: {n} more responses"
+msgstr "Subagenti: dalších {n} odpovědí"
+
+#: bterminal/ui/stats/widget.py
+msgid "Input tokens (incl. cache writes)"
+msgstr "Vstupní tokeny (včetně zápisu do cache)"
+
+#: bterminal/ui/stats/widget.py
+msgid "Output tokens"
+msgstr "Výstupní tokeny"
+
+#: bterminal/ui/stats/widget.py
+msgid "Estimated cost"
+msgstr "Odhadované náklady"
+
+#: bterminal/ui/stats/widget.py
+msgid "Approximate price (model missing from the price list): {models}"
+msgstr "Přibližná cena (model chybí v ceníku): {models}"
+
+#: bterminal/ui/stats/copilot.py
+msgid "GitHub Copilot bills premium requests, not tokens."
+msgstr "GitHub Copilot účtuje prémiové požadavky, ne tokeny."
+
+#: bterminal/ui/stats/copilot.py
+msgid "The number of premium requests appears when the session ends."
+msgstr "Počet prémiových požadavků se zobrazí po skončení relace."
+
+#: bterminal/ui/stats/copilot.py
+msgid "{n} premium req."
+msgstr "{n} prém. požad."
+
+#: bterminal/ui/stats/copilot.py
+msgid "Premium requests in this session: {n}"
+msgstr "Prémiové požadavky v této relaci: {n}"
+
+#: bterminal/app.py:1107
+msgid "Select the AI session in the sidebar to run in a container."
+msgstr "Vyberte v postranním panelu relaci AI, kterou chcete spustit v kontejneru."
+
+#: bterminal/app.py:1305
+msgid "Cannot locate install.sh — set ~/.config/bterminal/repo_path."
+msgstr "Nelze najít install.sh — nastavte ~/.config/bterminal/repo_path."
+
+#: bterminal/app.py:1333
+msgid "BTerminal — Diagnostics"
+msgstr "BTerminal — Diagnostika"
+
+#: bterminal/app.py:1346
+#, python-brace-format
+msgid "Features disabled by missing tools: {n}"
+msgstr "Funkce vypnuté kvůli chybějícím nástrojům: {n}"
+
+#: bterminal/app.py:143
+#, python-brace-format
+msgid "Docker container: {name}\nImage: {image} · working directory /work"
+msgstr "Kontejner Docker: {name}\nObraz: {image} · pracovní adresář /work"
+
+#: bterminal/app.py:148
+msgid "(one-off)"
+msgstr "(jednorázově)"
+
+#: bterminal/app.py:872
+msgid "memory_wizard not found. Run install.sh first."
+msgstr "memory_wizard nebyl nalezen. Nejprve spusťte install.sh."
+
+#: bterminal/ctx/dialogs.py:106
+msgid "<small>⚠ Case matters! \"<tt>MyProject</tt>\" ≠ \"<tt>myproject</tt>\". The name must match exactly in all commands.</small>"
+msgstr "<small>⚠ Záleží na velikosti písmen! \"<tt>MyProject</tt>\" ≠ \"<tt>myproject</tt>\". Název musí ve všech příkazech přesně odpovídat.</small>"
+
+#: bterminal/ctx/dialogs.py:113
+msgid "Directory:"
+msgstr "Adresář:"
+
+#: bterminal/ctx/dialogs.py:120
+msgid "Project name:"
+msgstr "Název projektu:"
+
+#: bterminal/ctx/dialogs.py:138
+msgid "Add the <b>first context entry</b>. Claude reads these at the start of each session to understand the project.\n\nExamples:\n  Key: <tt>repo</tt>  Value: <tt>GitHub: .../MyRepo, branch: main</tt>\n  Key: <tt>stack</tt>  Value: <tt>Python 3.12, Flask, PostgreSQL</tt>"
+msgstr "Přidejte <b>první záznam kontextu</b>. Claude je čte na začátku každé relace, aby projektu porozuměl.\n\nPříklady:\n  Klíč: <tt>repo</tt>  Hodnota: <tt>GitHub: .../MyRepo, branch: main</tt>\n  Klíč: <tt>stack</tt>  Hodnota: <tt>Python 3.12, Flask, PostgreSQL</tt>"
+
+#: bterminal/ctx/dialogs.py:148
+msgid "Key:"
+msgstr "Klíč:"
+
+#: bterminal/ctx/dialogs.py:154
+msgid "Value:"
+msgstr "Hodnota:"
+
+#: bterminal/ctx/dialogs.py:178
+msgid "Review and confirm. The following actions will be performed:"
+msgstr "Zkontrolujte a potvrďte. Provedou se tyto akce:"
+
+#: bterminal/ctx/dialogs.py:194
+msgid "Step 1 of 3: Project registration"
+msgstr "Krok 1 ze 3: Registrace projektu"
+
+#: bterminal/ctx/dialogs.py:195
+msgid "Step 2 of 3: First context entry"
+msgstr "Krok 2 ze 3: První záznam kontextu"
+
+#: bterminal/ctx/dialogs.py:196
+msgid "Step 3 of 3: Confirm and create"
+msgstr "Krok 3 ze 3: Potvrzení a vytvoření"
+
+#: bterminal/ctx/dialogs.py:220
+#, python-brace-format
+msgid "register project <b>{name}</b>"
+msgstr "registrace projektu <b>{name}</b>"
+
+#: bterminal/ctx/dialogs.py:224
+#, python-brace-format
+msgid "add entry <b>{key}</b>"
+msgstr "přidání záznamu <b>{key}</b>"
+
+#: bterminal/ctx/dialogs.py:227
+msgid "Create <tt>CLAUDE.md</tt> in project directory"
+msgstr "Vytvoření <tt>CLAUDE.md</tt> v adresáři projektu"
+
+#: bterminal/ctx/dialogs.py:229
+msgid "(will be skipped if file already exists)"
+msgstr "(přeskočí se, pokud soubor už existuje)"
+
+#: bterminal/ctx/dialogs.py:238
+msgid "<span foreground=\"red\">Project name is required.</span>"
+msgstr "<span foreground=\"red\">Název projektu je povinný.</span>"
+
+#: bterminal/ctx/dialogs.py:244
+msgid "<span foreground=\"red\">Description is required.</span>"
+msgstr "<span foreground=\"red\">Popis je povinný.</span>"
+
+#: bterminal/ctx/dialogs.py:255
+msgid "<span foreground=\"red\">Key is required. E.g. \"repo\", \"stack\", \"notes\".</span>"
+msgstr "<span foreground=\"red\">Klíč je povinný. Např. \"repo\", \"stack\", \"notes\".</span>"
+
+#: bterminal/ctx/dialogs.py:262
+msgid "<span foreground=\"red\">Value is required. Describe something about the project.</span>"
+msgstr "<span foreground=\"red\">Hodnota je povinná. Popište něco o projektu.</span>"
+
+#: bterminal/ctx/dialogs.py:287
+#, python-brace-format
+msgid "ctx init failed: {error}"
+msgstr "ctx init selhal: {error}"
+
+#: bterminal/ctx/dialogs.py:294
+msgid "<span foreground=\"red\">ctx command not found.</span>"
+msgstr "<span foreground=\"red\">Příkaz ctx nebyl nalezen.</span>"
+
+#: bterminal/ctx/dialogs.py:307
+#, python-brace-format
+msgid "ctx set failed: {error}"
+msgstr "ctx set selhal: {error}"
+
+#: bterminal/ctx/dialogs.py:419
+msgid "New Project"
+msgstr "Nový projekt"
+
+#: bterminal/ctx/dialogs.py:452
+msgid "(optional) path to project directory"
+msgstr "(volitelné) cesta k adresáři projektu"
+
+#: bterminal/ctx/dialogs.py:454
+msgid "Browse…"
+msgstr "Procházet…"
+
+#: bterminal/ctx/dialogs.py:463
+msgid "Select directory"
+msgstr "Vyberte adresář"
+
+#: bterminal/ctx/dialogs.py:48
+msgid "Ctx — New Project Setup"
+msgstr "Ctx — Nastavení nového projektu"
+
+#: bterminal/ctx/dialogs.py:523
+msgid "Key"
+msgstr "Klíč"
+
+#: bterminal/ctx/dialogs.py:529
+msgid "Value"
+msgstr "Hodnota"
+
+#: bterminal/ctx/dialogs.py:540
+msgid "Add"
+msgstr "Přidat"
+
+#: bterminal/ctx/dialogs.py:540
+msgid "Edit"
+msgstr "Upravit"
+
+#: bterminal/ctx/dialogs.py:577
+msgid "Add entry"
+msgstr "Přidat záznam"
+
+#: bterminal/ctx/dialogs.py:595
+msgid "Edit entry"
+msgstr "Upravit záznam"
+
+#: bterminal/ctx/dialogs.py:622
+#, python-brace-format
+msgid "Delete entry \"{key}\"?"
+msgstr "Smazat záznam \"{key}\"?"
+
+#: bterminal/ctx/dialogs.py:85
+msgid "← Back"
+msgstr "← Zpět"
+
+#: bterminal/ctx/dialogs.py:86
+msgid "Next →"
+msgstr "Další →"
+
+#: bterminal/ctx/dialogs.py:87
+msgid "✓ Create"
+msgstr "✓ Vytvořit"
+
+#: bterminal/ctx/dialogs.py:97
+msgid "Register the project in the ctx database.\nThe <b>project name</b> is used in all ctx commands (e.g. <tt>ctx get MyProject</tt>).\n<b>Description</b> helps Claude understand the project purpose."
+msgstr "Zaregistrujte projekt v databázi ctx.\n<b>Název projektu</b> se používá ve všech příkazech ctx (např. <tt>ctx get MyProject</tt>).\n<b>Popis</b> pomáhá Claudovi pochopit účel projektu."
+
+#: bterminal/ctx/import_export.py:124
+#, python-brace-format
+msgid "Summaries ({n})"
+msgstr "Shrnutí ({n})"
+
+#: bterminal/ctx/import_export.py:143
+msgid "Shared"
+msgstr "Sdílené"
+
+#: bterminal/ctx/import_export.py:291
+msgid "Import Context"
+msgstr "Import kontextu"
+
+#: bterminal/ctx/import_export.py:298
+msgid "Import"
+msgstr "Importovat"
+
+#: bterminal/ctx/import_export.py:310
+msgid "File:"
+msgstr "Soubor:"
+
+#: bterminal/ctx/import_export.py:312
+msgid "Select JSON file…"
+msgstr "Vyberte soubor JSON…"
+
+#: bterminal/ctx/import_export.py:358
+msgid "Overwrite existing entries"
+msgstr "Přepsat existující záznamy"
+
+#: bterminal/ctx/import_export.py:366
+msgid "Select context file"
+msgstr "Vyberte soubor kontextu"
+
+#: bterminal/ctx/import_export.py:40
+msgid "Export Context"
+msgstr "Export kontextu"
+
+#: bterminal/ctx/import_export.py:401
+#, python-brace-format
+msgid "Failed to load file: {error}"
+msgstr "Soubor se nepodařilo načíst: {error}"
+
+#: bterminal/ctx/import_export.py:47
+msgid "Export"
+msgstr "Exportovat"
+
+#: bterminal/ctx/import_export.py:60
+msgid "Deselect All"
+msgstr "Zrušit výběr všech"
+
+#: bterminal/providers/claude.py:278
+msgid "Resume last session (--resume)"
+msgstr "Obnovit poslední relaci (--resume)"
+
+#: bterminal/providers/claude.py:280
+msgid "Skip permission prompts (--dangerously-skip-permissions)"
+msgstr "Přeskočit dotazy na oprávnění (--dangerously-skip-permissions)"
+
+#: bterminal/providers/claude.py:281
+msgid "Use sudo askpass"
+msgstr "Použít sudo askpass"
+
+#: bterminal/providers/codex.py:159
+msgid "Resume — pick a session (codex resume)"
+msgstr "Obnovit — vybrat relaci (codex resume)"
+
+#: bterminal/providers/codex.py:161
+msgid "Continue the most recent session (codex resume --last)"
+msgstr "Pokračovat v poslední relaci (codex resume --last)"
+
+#: bterminal/providers/codex.py:163
+msgid "Bypass approvals and sandbox (--dangerously-bypass-approvals-and-sandbox)"
+msgstr "Obejít schvalování a sandbox (--dangerously-bypass-approvals-and-sandbox)"
+
+#: bterminal/providers/codex.py:165
+msgid "Enable web search (--search)"
+msgstr "Povolit vyhledávání na webu (--search)"
+
+#: bterminal/providers/copilot.py:439
+msgid "Yolo mode (--yolo / --allow-all)"
+msgstr "Režim yolo (--yolo / --allow-all)"
+
+#: bterminal/providers/copilot.py:444
+msgid "Start in plan mode (--plan, read-only planning)"
+msgstr "Spustit v režimu plánování (--plan, plánování jen pro čtení)"
+
+#: bterminal/providers/copilot.py:450
+msgid "Allowed tools (one rule per line):"
+msgstr "Povolené nástroje (jedno pravidlo na řádek):"
+
+#: bterminal/providers/copilot.py:462
+msgid "Image paste template (optional):"
+msgstr "Šablona pro vložení obrázku (volitelné):"
+
+#: bterminal/ui/dialogs/ai_session.py:223
+msgid "Edit AI Session"
+msgstr "Upravit relaci AI"
+
+#: bterminal/ui/dialogs/ai_session.py:223
+msgid "Add AI Session"
+msgstr "Přidat relaci AI"
+
+#: bterminal/ui/dialogs/ai_session.py:251
+msgid "AI Provider:"
+msgstr "Poskytovatel AI:"
+
+#: bterminal/ui/dialogs/claude_code.py:150
+msgid "Folder:"
+msgstr "Složka:"
+
+#: bterminal/ui/dialogs/claude_code.py:150
+msgid "Project dir:"
+msgstr "Adresář projektu:"
+
+#: bterminal/ui/dialogs/claude_code.py:165
+msgid "(optional) folder for grouping"
+msgstr "(volitelné) složka pro seskupení"
+
+#: bterminal/ui/dialogs/claude_code.py:170
+msgid "path to project directory (required)"
+msgstr "cesta k adresáři projektu (povinné)"
+
+#: bterminal/ui/dialogs/claude_code.py:219
+msgid "Run with sudo (asks for password)"
+msgstr "Spustit pod sudo (vyžádá si heslo)"
+
+#: bterminal/ui/dialogs/claude_code.py:229
+msgid "Skip permissions (--dangerously-skip-permissions)"
+msgstr "Přeskočit oprávnění (--dangerously-skip-permissions)"
+
+#: bterminal/ui/dialogs/claude_code.py:235
+msgid "Run in a Docker container"
+msgstr "Spustit v kontejneru Docker"
+
+#: bterminal/ui/dialogs/claude_code.py:237
+msgid "The session starts in an isolated container: the project directory is mounted at /work and the agent configuration lives in the session directory on the host."
+msgstr "Relace se spustí v izolovaném kontejneru: adresář projektu je připojen do /work a konfigurace agenta je uložena v adresáři relace na hostiteli."
+
+#: bterminal/ui/dialogs/claude_code.py:243
+msgid "Image:"
+msgstr "Obraz:"
+
+#: bterminal/ui/dialogs/claude_code.py:243
+msgid "Memory:"
+msgstr "Paměť:"
+
+#: bterminal/ui/dialogs/claude_code.py:243
+msgid "CPU:"
+msgstr "CPU:"
+
+#: bterminal/ui/dialogs/claude_code.py:261
+msgid "Custom prompt (optional, appended after standard intro):"
+msgstr "Vlastní prompt (volitelné, připojí se za standardní úvod):"
+
+#: bterminal/ui/dialogs/claude_code.py:275
+msgid "Plugins for this project:"
+msgstr "Pluginy pro tento projekt:"
+
+#: bterminal/ui/dialogs/claude_code.py:279
+msgid "Untick plugins that should not be injected into this session's intro prompt. Saved per project — reopening this session respects the choice."
+msgstr "Odškrtněte pluginy, které se nemají vkládat do úvodního promptu této relace. Ukládá se pro každý projekt — při dalším otevření relace se volba zachová."
+
+#: bterminal/ui/dialogs/claude_code.py:311
+msgid "(no plugins or sidecar manifests available)"
+msgstr "(nejsou k dispozici žádné pluginy ani manifesty sidecar)"
+
+#: bterminal/ui/dialogs/claude_code.py:416
+msgid "The session stays native — you can turn container mode back on once the condition is met."
+msgstr "Relace zůstane nativní — kontejnerový režim můžete znovu zapnout, jakmile bude podmínka splněna."
+
+#: bterminal/ui/dialogs/claude_code.py:428
+msgid "Name is required."
+msgstr "Název je povinný."
+
+#: bterminal/ui/dialogs/claude_code.py:441
+#, python-brace-format
+msgid "Session name '{name}' is already in use. Choose a unique name."
+msgstr "Název relace '{name}' se už používá. Zvolte jedinečný název."
+
+#: bterminal/ui/dialogs/claude_code.py:446
+msgid "Project directory is required."
+msgstr "Adresář projektu je povinný."
+
+#: bterminal/ui/dialogs/claude_code.py:449
+#, python-brace-format
+msgid "Directory does not exist:\n{path}"
+msgstr "Adresář neexistuje:\n{path}"
+
+#: bterminal/ui/dialogs/claude_code.py:464
+msgid "Select project directory"
+msgstr "Vyberte adresář projektu"
+
+#: bterminal/ui/dialogs/claude_code.py:490
+#, python-brace-format
+msgid "Ctx project \"<b>{name}</b>\" is registered"
+msgstr "Projekt ctx \"<b>{name}</b>\" je zaregistrován"
+
+#: bterminal/ui/dialogs/claude_code.py:496
+msgid "<small>ℹ New project — ctx wizard will guide you after save</small>"
+msgstr "<small>ℹ Nový projekt — po uložení vás provede průvodce ctx</small>"
+
+#: bterminal/ui/dialogs/claude_code.py:95
+msgid "Edit Claude Session"
+msgstr "Upravit relaci Claude"
+
+#: bterminal/ui/dialogs/claude_code.py:95
+msgid "Add Claude Session"
+msgstr "Přidat relaci Claude"
+
+#: bterminal/ui/dialogs/options.py:332
+msgid "<small>Untick a provider to hide it from the <b>Add AI Session</b> dropdown. Existing sessions keep working — only new-session UI filters.</small>"
+msgstr "<small>Odškrtnutím poskytovatele ho skryjete z nabídky <b>Přidat relaci AI</b>. Stávající relace fungují dál — filtruje se jen rozhraní pro nové relace.</small>"
+
+#: bterminal/ui/dialogs/options.py:358
+msgid "<small><span foreground=\"orange\">⚠ binary not found on $PATH</span></small>"
+msgstr "<small><span foreground=\"orange\">⚠ program nebyl nalezen v $PATH</span></small>"
+
+#: bterminal/ui/dialogs/options.py:368
+msgid "<small><i>Disabling every provider leaves the dropdown empty — at least one must stay ticked.</i></small>"
+msgstr "<small><i>Vypnutím všech poskytovatelů zůstane nabídka prázdná — aspoň jeden musí zůstat zaškrtnutý.</i></small>"
+
+#: bterminal/ui/dialogs/options.py:42
+msgid "BTerminal Options"
+msgstr "Možnosti BTerminalu"
+
+#: bterminal/ui/dialogs/sessions.py:116
+msgid "Host is required."
+msgstr "Hostitel je povinný."
+
+#: bterminal/ui/dialogs/sessions.py:119
+msgid "Username is required."
+msgstr "Uživatelské jméno je povinné."
+
+#: bterminal/ui/dialogs/sessions.py:148
+msgid "Text to send"
+msgstr "Text k odeslání"
+
+#: bterminal/ui/dialogs/sessions.py:200
+msgid "Edit Macro"
+msgstr "Upravit makro"
+
+#: bterminal/ui/dialogs/sessions.py:200
+msgid "Add Macro"
+msgstr "Přidat makro"
+
+#: bterminal/ui/dialogs/sessions.py:226
+msgid "Steps:"
+msgstr "Kroky:"
+
+#: bterminal/ui/dialogs/sessions.py:240
+msgid "Add Step"
+msgstr "Přidat krok"
+
+#: bterminal/ui/dialogs/sessions.py:241
+msgid "Remove"
+msgstr "Odebrat"
+
+#: bterminal/ui/dialogs/sessions.py:242
+msgid "Move Up"
+msgstr "Posunout nahoru"
+
+#: bterminal/ui/dialogs/sessions.py:243
+msgid "Move Down"
+msgstr "Posunout dolů"
+
+#: bterminal/ui/dialogs/sessions.py:252
+msgid "Quick add:"
+msgstr "Rychlé přidání:"
+
+#: bterminal/ui/dialogs/sessions.py:264
+msgid "+ Delay"
+msgstr "+ Prodleva"
+
+#: bterminal/ui/dialogs/sessions.py:335
+msgid "Macro name is required."
+msgstr "Název makra je povinný."
+
+#: bterminal/ui/dialogs/sessions.py:338
+msgid "At least one step is required."
+msgstr "Je nutný alespoň jeden krok."
+
+#: bterminal/ui/dialogs/sessions.py:39
+msgid "Edit Session"
+msgstr "Upravit relaci"
+
+#: bterminal/ui/dialogs/sessions.py:39
+msgid "Add Session"
+msgstr "Přidat relaci"
+
+#: bterminal/ui/dialogs/sessions.py:60
+msgid "Host:"
+msgstr "Hostitel:"
+
+#: bterminal/ui/dialogs/sessions.py:60
+msgid "Username:"
+msgstr "Uživatelské jméno:"
+
+#: bterminal/ui/dialogs/sessions.py:60
+msgid "SSH Key:"
+msgstr "Klíč SSH:"
+
+#: bterminal/ui/dialogs/sessions.py:71
+msgid "(optional) path to private key"
+msgstr "(volitelné) cesta k soukromému klíči"
+
+#: bterminal/ui/panels/consult.py:137
+msgid "Set Default"
+msgstr "Nastavit jako výchozí"
+
+#: bterminal/ui/panels/consult.py:172
+msgid "Multi-Agent Debate"
+msgstr "Debata více agentů"
+
+#: bterminal/ui/panels/consult.py:194
+msgid "[CC] Claude Opus  (fixed)"
+msgstr "[CC] Claude Opus  (pevně)"
+
+#: bterminal/ui/panels/consult.py:210
+msgid "Rounds:"
+msgstr "Kola:"
+
+#: bterminal/ui/panels/consult.py:216
+msgid "Single pass"
+msgstr "Jeden průchod"
+
+#: bterminal/ui/panels/consult.py:241
+msgid "Override path or pick from dropdown"
+msgstr "Zadejte cestu nebo vyberte ze seznamu"
+
+#: bterminal/ui/panels/consult.py:244
+msgid "Browse"
+msgstr "Procházet"
+
+#: bterminal/ui/panels/consult.py:255
+msgid "Problem:"
+msgstr "Problém:"
+
+#: bterminal/ui/panels/consult.py:279
+msgid "Save tribunal settings for selected project"
+msgstr "Uložit nastavení tribunálu pro vybraný projekt"
+
+#: bterminal/ui/panels/consult.py:283
+msgid "Run Debate"
+msgstr "Spustit debatu"
+
+#: bterminal/ui/panels/consult.py:314
+msgid "Default:"
+msgstr "Výchozí:"
+
+#: bterminal/ui/panels/consult.py:388
+msgid "Add Model"
+msgstr "Přidat model"
+
+#: bterminal/ui/panels/consult.py:401
+msgid "Model ID (e.g. google/gemini-2.5-pro):"
+msgstr "ID modelu (např. google/gemini-2.5-pro):"
+
+#: bterminal/ui/panels/consult.py:408
+msgid "Display Name:"
+msgstr "Zobrazovaný název:"
+
+#: bterminal/ui/panels/consult.py:412
+msgid "Model Name"
+msgstr "Název modelu"
+
+#: bterminal/ui/panels/consult.py:442
+msgid "(none)"
+msgstr "(žádný)"
+
+#: bterminal/ui/panels/consult.py:481
+msgid "Select a project directory first."
+msgstr "Nejprve vyberte adresář projektu."
+
+#: bterminal/ui/panels/consult.py:534
+msgid "Enter a problem statement first."
+msgstr "Nejprve zadejte popis problému."
+
+#: bterminal/ui/panels/consult.py:554
+msgid "Select a model for Advocate and Critic."
+msgstr "Vyberte model pro Obhájce a Kritika."
+
+#: bterminal/ui/panels/consult.py:56
+msgid "API Key:"
+msgstr "Klíč API:"
+
+#: bterminal/ui/panels/consult.py:569
+msgid "Set an API key first (needed for OpenRouter models)."
+msgstr "Nejprve nastavte klíč API (potřebný pro modely OpenRouter)."
+
+#: bterminal/ui/panels/consult.py:613
+msgid "Tribunal"
+msgstr "Tribunál"
+
+#: bterminal/ui/panels/consult.py:641
+msgid "Set an API key first."
+msgstr "Nejprve nastavte klíč API."
+
+#: bterminal/ui/panels/consult.py:648
+msgid "Fetching..."
+msgstr "Načítání..."
+
+#: bterminal/ui/dialogs/options.py:514
+msgid "Show"
+msgstr "Zobrazit"
+
+#: bterminal/ui/panels/consult.py:669
+msgid "Fetch Models from OpenRouter"
+msgstr "Načíst modely z OpenRouter"
+
+#: bterminal/ui/panels/consult.py:676
+#, python-brace-format
+msgid "Fetch failed: {error}"
+msgstr "Načtení selhalo: {error}"
+
+#: bterminal/ui/panels/consult.py:684
+msgid "Select Models from OpenRouter"
+msgstr "Vybrat modely z OpenRouter"
+
+#: bterminal/ui/panels/consult.py:691
+msgid "Add Selected"
+msgstr "Přidat vybrané"
+
+#: bterminal/ui/panels/consult.py:699
+msgid "Filter models..."
+msgstr "Filtrovat modely..."
+
+#: bterminal/ui/panels/consult.py:709
+#, python-brace-format
+msgid "Models available: {n}. Check the ones to add."
+msgstr "Dostupné modely: {n}. Zaškrtněte ty, které chcete přidat."
+
+#: bterminal/ui/panels/consult.py:729
+#, python-brace-format
+msgid "{input} / {output} per 1M tokens"
+msgstr "{input} / {output} za 1M tokenů"
+
+#: bterminal/ui/panels/consult.py:765
+msgid "Model"
+msgstr "Model"
+
+#: bterminal/ui/panels/consult.py:777
+msgid "Price"
+msgstr "Cena"
+
+#: bterminal/ui/panels/ctx_manager.py:127
+msgid "Add ▾"
+msgstr "Přidat ▾"
+
+#: bterminal/ui/panels/ctx_manager.py:133
+msgid "New Entry"
+msgstr "Nový záznam"
+
+#: bterminal/ui/panels/ctx_manager.py:136
+msgid "Add Image"
+msgstr "Přidat obrázek"
+
+#: bterminal/ui/panels/ctx_manager.py:157
+msgid "More actions"
+msgstr "Další akce"
+
+#: bterminal/ui/panels/ctx_manager.py:159
+msgid "Export…"
+msgstr "Exportovat…"
+
+#: bterminal/ui/panels/ctx_manager.py:162
+msgid "Import…"
+msgstr "Importovat…"
+
+#: bterminal/ui/panels/ctx_manager.py:328
+msgid "<b>🔗 Shared</b>"
+msgstr "<b>🔗 Sdílené</b>"
+
+#: bterminal/ui/panels/ctx_manager.py:330
+msgid "Shared context entries available to all projects."
+msgstr "Sdílené záznamy kontextu dostupné všem projektům."
+
+#: bterminal/ui/panels/ctx_manager.py:350
+#, python-brace-format
+msgid "Dir: {path}"
+msgstr "Adresář: {path}"
+
+#: bterminal/ui/panels/ctx_manager.py:355
+#, python-brace-format
+msgid "Entries: {n}"
+msgstr "Záznamy: {n}"
+
+#: bterminal/ui/panels/ctx_manager.py:361
+#, python-brace-format
+msgid "Images: {n}"
+msgstr "Obrázky: {n}"
+
+#: bterminal/ui/panels/ctx_manager.py:371
+#, python-brace-format
+msgid "Last summary ({date})"
+msgstr "Poslední shrnutí ({date})"
+
+#: bterminal/ui/panels/ctx_manager.py:381
+msgid "Introductory prompt"
+msgstr "Úvodní prompt"
+
+#: bterminal/ui/panels/ctx_manager.py:415
+msgid "Image file not found."
+msgstr "Soubor obrázku nebyl nalezen."
+
+#: bterminal/ui/panels/ctx_manager.py:431
+msgid "Failed to load image."
+msgstr "Obrázek se nepodařilo načíst."
+
+#: bterminal/ui/panels/ctx_manager.py:452
+msgid "Add Entry"
+msgstr "Přidat záznam"
+
+#: bterminal/ui/panels/ctx_manager.py:460
+msgid "Paste Image from Clipboard"
+msgstr "Vložit obrázek ze schránky"
+
+#: bterminal/ui/panels/ctx_manager.py:469
+msgid "Edit Project"
+msgstr "Upravit projekt"
+
+#: bterminal/ui/panels/ctx_manager.py:475
+msgid "Delete Project"
+msgstr "Smazat projekt"
+
+#: bterminal/ui/panels/ctx_manager.py:479
+msgid "Delete Image"
+msgstr "Smazat obrázek"
+
+#: bterminal/ui/panels/ctx_manager.py:485
+msgid "Edit Entry"
+msgstr "Upravit záznam"
+
+#: bterminal/ui/panels/ctx_manager.py:489
+msgid "Delete Entry"
+msgstr "Smazat záznam"
+
+#: bterminal/ui/panels/ctx_manager.py:513
+#, python-brace-format
+msgid "Add entry to {project}"
+msgstr "Přidat záznam do {project}"
+
+#: bterminal/ui/panels/ctx_manager.py:575
+#, python-brace-format
+msgid "Edit: {key}"
+msgstr "Upravit: {key}"
+
+#: bterminal/ui/panels/ctx_manager.py:601
+#, python-brace-format
+msgid "Edit shared: {key}"
+msgstr "Upravit sdílené: {key}"
+
+#: bterminal/ui/panels/ctx_manager.py:635
+#, python-brace-format
+msgid "Delete entry \"{key}\" from {project}?"
+msgstr "Smazat záznam \"{key}\" z {project}?"
+
+#: bterminal/ui/panels/ctx_manager.py:657
+#, python-brace-format
+msgid "Delete project \"{project}\" and all its entries?"
+msgstr "Smazat projekt \"{project}\" a všechny jeho záznamy?"
+
+#: bterminal/ui/panels/ctx_manager.py:673
+#, python-brace-format
+msgid "Add image to {project}"
+msgstr "Přidat obrázek do {project}"
+
+#: bterminal/ui/panels/ctx_manager.py:716
+#, python-brace-format
+msgid "Delete image from {project}?"
+msgstr "Smazat obrázek z {project}?"
+
+#: bterminal/ui/panels/ctx_manager.py:758
+msgid "Save export file"
+msgstr "Uložit soubor exportu"
+
+#: bterminal/ui/panels/ctx_manager.py:783
+#, python-brace-format
+msgid "Failed to save: {error}"
+msgstr "Uložení selhalo: {error}"
+
+#: bterminal/ui/panels/files.py:122
+msgid "Refresh file tree"
+msgstr "Obnovit strom souborů"
+
+#: bterminal/ui/panels/files.py:184
+msgid "— Active tab —"
+msgstr "— Aktivní karta —"
+
+#: bterminal/ui/panels/files.py:204
+msgid "(tab)"
+msgstr "(karta)"
+
+#: bterminal/ui/panels/files.py:317
+msgid "meld not found.\nInstall it: sudo apt install meld"
+msgstr "meld nebyl nalezen.\nNainstalujte ho: sudo apt install meld"
+
+#: bterminal/ui/panels/files.py:322
+#, python-brace-format
+msgid "Failed to open meld:\n{error}"
+msgstr "meld se nepodařilo otevřít:\n{error}"
+
+#: bterminal/ui/panels/files.py:362
+msgid "Diff with commit"
+msgstr "Porovnat s commitem"
+
+#: bterminal/ui/panels/files.py:365
+msgid "Open Meld"
+msgstr "Otevřít Meld"
+
+#: bterminal/ui/panels/files.py:372
+#, python-brace-format
+msgid "File: {path}"
+msgstr "Soubor: {path}"
+
+#: bterminal/ui/panels/files.py:378
+msgid "Compare with:"
+msgstr "Porovnat s:"
+
+#: bterminal/ui/panels/files.py:384
+msgid "HEAD (last commit)"
+msgstr "HEAD (poslední commit)"
+
+#: bterminal/ui/panels/files.py:398
+msgid "Or enter commit hash / branch:"
+msgstr "Nebo zadejte hash commitu / větev:"
+
+#: bterminal/ui/panels/files.py:403
+msgid "e.g. a1b2c3d  or  main  or  HEAD~5"
+msgstr "např. a1b2c3d  nebo  main  nebo  HEAD~5"
+
+#: bterminal/ui/panels/files.py:412
+msgid "(not a git repository)"
+msgstr "(není repozitář git)"
+
+#: bterminal/ui/panels/files.py:431
+msgid "File is not in a git repository."
+msgstr "Soubor není v repozitáři git."
+
+#: bterminal/ui/panels/files.py:441
+#, python-brace-format
+msgid "git show failed:\n{error}"
+msgstr "git show selhal:\n{error}"
+
+#: bterminal/ui/panels/files.py:444
+#, python-brace-format
+msgid "git show error:\n{error}"
+msgstr "Chyba git show:\n{error}"
+
+#: bterminal/ui/panels/files.py:492
+msgid "Open in Meld"
+msgstr "Otevřít v Meld"
+
+#: bterminal/ui/panels/files.py:494
+msgid "Diff with commit…"
+msgstr "Porovnat s commitem…"
+
+#: bterminal/ui/panels/files.py:497
+msgid "Open With ▸"
+msgstr "Otevřít v ▸"
+
+#: bterminal/ui/panels/files.py:502
+msgid "Copy Path"
+msgstr "Kopírovat cestu"
+
+#: bterminal/ui/panels/files.py:503
+msgid "Copy Relative Path"
+msgstr "Kopírovat relativní cestu"
+
+#: bterminal/ui/panels/files.py:504
+msgid "Copy Name"
+msgstr "Kopírovat název"
+
+#: bterminal/ui/panels/files.py:507
+msgid "Paste Path to Terminal"
+msgstr "Vložit cestu do terminálu"
+
+#: bterminal/ui/panels/files.py:516
+msgid "Default App"
+msgstr "Výchozí aplikace"
+
+#: bterminal/ui/panels/files.py:525
+msgid "File Manager"
+msgstr "Správce souborů"
+
+#: bterminal/ui/panels/files.py:533
+msgid "Custom…"
+msgstr "Vlastní…"
+
+#: bterminal/ui/panels/files.py:544
+#, python-brace-format
+msgid "Command not found: {command}"
+msgstr "Příkaz nebyl nalezen: {command}"
+
+#: bterminal/ui/panels/files.py:548
+msgid "Open With"
+msgstr "Otevřít v"
+
+#: bterminal/ui/panels/files.py:556
+#, python-brace-format
+msgid "Command to open:\n{name}"
+msgstr "Příkaz pro otevření:\n{name}"
+
+#: bterminal/ui/panels/files.py:561
+msgid "e.g. code, gedit, idea, vim"
+msgstr "např. code, gedit, idea, vim"
+
+#: bterminal/ui/panels/git.py:109
+msgid "Branch"
+msgstr "Větev"
+
+#: bterminal/ui/panels/git.py:143
+msgid "Changes"
+msgstr "Změny"
+
+#: bterminal/ui/panels/git.py:150
+msgid "Stash"
+msgstr "Stash"
+
+#: bterminal/ui/panels/git.py:159
+msgid "Set up Git LFS"
+msgstr "Nastavit Git LFS"
+
+#: bterminal/ui/panels/git.py:165
+msgid "LFS / Binary"
+msgstr "LFS / Binární"
+
+#: bterminal/ui/panels/git.py:172
+msgid "Activity"
+msgstr "Aktivita"
+
+#: bterminal/ui/panels/git.py:187
+msgid "Log"
+msgstr "Historie"
+
+#: bterminal/ui/panels/git.py:259
+#, python-brace-format
+msgid "Not a git repo:\n{path}"
+msgstr "Není repozitář git:\n{path}"
+
+#: bterminal/ui/panels/git.py:262
+msgid "No project selected.\nOpen a Claude Code session\nwith project dir."
+msgstr "Není vybrán žádný projekt.\nOtevřete relaci Claude Code\ns adresářem projektu."
+
+#: bterminal/ui/panels/git.py:302
+#, python-brace-format
+msgid "up to date with {upstream}"
+msgstr "aktuální vůči {upstream}"
+
+#: bterminal/ui/panels/git.py:402
+msgid "(no commits)"
+msgstr "(žádné commity)"
+
+#: bterminal/ui/panels/git.py:456
+#, python-brace-format
+msgid "LFS tracking: {patterns}"
+msgstr "Sledováno LFS: {patterns}"
+
+#: bterminal/ui/panels/git.py:483
+#, python-brace-format
+msgid "Binary files tracked: {n}"
+msgstr "Sledované binární soubory: {n}"
+
+#: bterminal/ui/panels/git.py:488
+#, python-brace-format
+msgid "+{n} more"
+msgstr "+{n} dalších"
+
+#: bterminal/ui/panels/git.py:491
+msgid "Git LFS: not installed"
+msgstr "Git LFS: není nainstalován"
+
+#: bterminal/ui/panels/git.py:494
+msgid "Git LFS: not configured (recommended)"
+msgstr "Git LFS: není nastaven (doporučeno)"
+
+#: bterminal/ui/panels/git.py:497
+msgid "Git LFS: active"
+msgstr "Git LFS: aktivní"
+
+#: bterminal/ui/panels/git.py:500
+msgid "Git LFS: not needed"
+msgstr "Git LFS: není potřeba"
+
+#: bterminal/ui/panels/git.py:503
+msgid "No binary issues"
+msgstr "Žádné problémy s binárními soubory"
+
+#: bterminal/ui/panels/git.py:513
+#, python-brace-format
+msgid "Commits in the last 7 days: {n}"
+msgstr "Commity za posledních 7 dní: {n}"
+
+#: bterminal/ui/panels/git.py:515
+#, python-brace-format
+msgid "Commits in the last 30 days: {n}"
+msgstr "Commity za posledních 30 dní: {n}"
+
+#: bterminal/ui/panels/git.py:517
+#, python-brace-format
+msgid "Commits in total: {n}"
+msgstr "Commitů celkem: {n}"
+
+#: bterminal/ui/panels/git.py:523
+msgid "Authors (30 days):"
+msgstr "Autoři (30 dní):"
+
+#: bterminal/ui/panels/git.py:532
+#, python-brace-format
+msgid "Tags (total: {n}):"
+msgstr "Tagy (celkem: {n}):"
+
+#: bterminal/ui/panels/git.py:536
+msgid "No activity data"
+msgstr "Žádná data o aktivitě"
+
+#: bterminal/ui/panels/git.py:603
+msgid "Initialize git repository?"
+msgstr "Inicializovat repozitář git?"
+
+#: bterminal/ui/panels/git.py:605
+#, python-brace-format
+msgid "This will run 'git init' in:\n{path}"
+msgstr "Spustí se 'git init' v:\n{path}"
+
+#: bterminal/ui/panels/git.py:61
+msgid "Hide Git panel (Ctrl+G)"
+msgstr "Skrýt panel Git (Ctrl+G)"
+
+#: bterminal/ui/panels/git.py:71
+msgid "Refresh (F5)"
+msgstr "Obnovit (F5)"
+
+#: bterminal/ui/panels/memory.py:106
+msgid "prompts"
+msgstr "promptů"
+
+#: bterminal/ui/panels/memory.py:110
+msgid "Refresh CTX every:"
+msgstr "Obnovovat CTX každých:"
+
+#: bterminal/ui/panels/memory.py:134
+msgid "Rules"
+msgstr "Pravidla"
+
+#: bterminal/ui/panels/memory.py:159
+msgid "Rule"
+msgstr "Pravidlo"
+
+#: bterminal/ui/panels/memory.py:173
+msgid "New rule…"
+msgstr "Nové pravidlo…"
+
+#: bterminal/ui/panels/memory.py:191
+msgid "Session Logs"
+msgstr "Protokoly relací"
+
+#: bterminal/ui/panels/memory.py:214
+msgid "Collect & View"
+msgstr "Shromáždit a zobrazit"
+
+#: bterminal/ui/panels/memory.py:218
+msgid "↑ double-click to view"
+msgstr "↑ zobrazíte dvojklikem"
+
+#: bterminal/ui/panels/memory.py:227
+msgid "Change History"
+msgstr "Historie změn"
+
+#: bterminal/ui/panels/memory.py:261
+msgid "Auto-configure Wizard"
+msgstr "Průvodce automatickou konfigurací"
+
+#: bterminal/ui/panels/memory.py:269
+msgid "Analyzes project context and proposes rules automatically."
+msgstr "Analyzuje kontext projektu a automaticky navrhuje pravidla."
+
+#: bterminal/ui/panels/memory.py:275
+msgid "▶ Run Memory Wizard"
+msgstr "▶ Spustit průvodce pamětí"
+
+#: bterminal/ui/panels/memory.py:474
+msgid "✓ Saved"
+msgstr "✓ Uloženo"
+
+#: bterminal/ui/panels/memory.py:534
+#, python-brace-format
+msgid "Session log: {name}"
+msgstr "Protokol relace: {name}"
+
+#: bterminal/ui/panels/memory.py:572
+msgid "Collect log"
+msgstr "Shromáždit protokol"
+
+#: bterminal/ui/panels/memory.py:573
+msgid "Switch to an active Claude Code tab first."
+msgstr "Nejprve přepněte na aktivní kartu Claude Code."
+
+#: bterminal/ui/panels/memory.py:579
+msgid "Collecting…"
+msgstr "Shromažďování…"
+
+#: bterminal/ui/panels/memory.py:617
+#, python-brace-format
+msgid "Logs: {n}"
+msgstr "Protokoly: {n}"
+
+#: bterminal/ui/panels/memory.py:623
+msgid "✗ no logs found"
+msgstr "✗ nenalezeny žádné protokoly"
+
+#: bterminal/ui/panels/memory.py:648
+msgid "(no history yet)"
+msgstr "(zatím žádná historie)"
+
+#: bterminal/ui/panels/memory.py:650
+#, python-brace-format
+msgid "Error: {error}"
+msgstr "Chyba: {error}"
+
+#: bterminal/ui/panels/memory.py:656
+msgid "Select a project first."
+msgstr "Nejprve vyberte projekt."
+
+#: bterminal/ui/panels/memory.py:67
+msgid "Project:"
+msgstr "Projekt:"
+
+#: bterminal/ui/panels/memory.py:75
+msgid "Refresh project list"
+msgstr "Obnovit seznam projektů"
+
+#: bterminal/ui/panels/memory.py:91
+msgid "Injection Config"
+msgstr "Nastavení vkládání"
+
+#: bterminal/ui/panels/memory.py:99
+msgid "Inject rules every:"
+msgstr "Vkládat pravidla každých:"
+
+#: bterminal/ui/panels/plugin_manager.py:109
+msgid "Select a plugin to see details"
+msgstr "Vyberte plugin pro zobrazení podrobností"
+
+#: bterminal/ui/panels/plugin_manager.py:125
+msgid "Add File"
+msgstr "Přidat soubor"
+
+#: bterminal/ui/panels/plugin_manager.py:130
+msgid "Add Folder"
+msgstr "Přidat složku"
+
+#: bterminal/ui/panels/plugin_manager.py:214
+#, python-brace-format
+msgid "<small>Scope: <b>{name}</b> (per project)</small>"
+msgstr "<small>Rozsah: <b>{name}</b> (pro projekt)</small>"
+
+#: bterminal/ui/panels/plugin_manager.py:217
+msgid "<small>Scope: <b>global</b></small>"
+msgstr "<small>Rozsah: <b>globální</b></small>"
+
+#: bterminal/ui/panels/plugin_manager.py:284
+#, python-brace-format
+msgid "Version: {value}"
+msgstr "Verze: {value}"
+
+#: bterminal/ui/panels/plugin_manager.py:286
+#, python-brace-format
+msgid "Author: {value}"
+msgstr "Autor: {value}"
+
+#: bterminal/ui/panels/plugin_manager.py:287
+#, python-brace-format
+msgid "Status: {value}"
+msgstr "Stav: {value}"
+
+#: bterminal/ui/panels/plugin_manager.py:288
+#, python-brace-format
+msgid "Module: {value}"
+msgstr "Modul: {value}"
+
+#: bterminal/ui/panels/plugin_manager.py:357
+#, python-brace-format
+msgid "Plugin \"{name}\" toggle failed:\n{error}"
+msgstr "Přepnutí pluginu \"{name}\" selhalo:\n{error}"
+
+#: bterminal/ui/panels/plugin_manager.py:367
+msgid "Add Plugin File"
+msgstr "Přidat soubor pluginu"
+
+#: bterminal/ui/panels/plugin_manager.py:384
+msgid "Add Plugin Folder"
+msgstr "Přidat složku pluginu"
+
+#: bterminal/ui/panels/plugin_manager.py:409
+#, python-brace-format
+msgid "Failed to add plugin: {error}"
+msgstr "Plugin se nepodařilo přidat: {error}"
+
+#: bterminal/ui/panels/plugin_manager.py:425
+#, python-brace-format
+msgid "Remove plugin \"{name}\"?\nThis will delete the plugin files."
+msgstr "Odebrat plugin \"{name}\"?\nSoubory pluginu budou smazány."
+
+#: bterminal/ui/panels/plugin_manager.py:69
+msgid "Name"
+msgstr "Název"
+
+#: bterminal/ui/panels/plugin_manager.py:75
+msgid "Ver"
+msgstr "Verze"
+
+#: bterminal/ui/panels/plugin_manager.py:83
+msgid "Author"
+msgstr "Autor"
+
+#: bterminal/ui/panels/skills.py:118
+msgid "Move ↕"
+msgstr "Přesunout ↕"
+
+#: bterminal/ui/panels/skills.py:120
+msgid "Move between global and project"
+msgstr "Přesunout mezi globálními a projektovými"
+
+#: bterminal/ui/panels/skills.py:131
+msgid "+ New skill"
+msgstr "+ Nový skill"
+
+#: bterminal/ui/panels/skills.py:138
+msgid "Refresh list"
+msgstr "Obnovit seznam"
+
+#: bterminal/ui/panels/skills.py:216
+#, python-brace-format
+msgid "global: {path}"
+msgstr "globální: {path}"
+
+#: bterminal/ui/panels/skills.py:217
+#, python-brace-format
+msgid "project: {path}"
+msgstr "projekt: {path}"
+
+#: bterminal/ui/panels/skills.py:240
+#, python-brace-format
+msgid "Error reading file: {error}"
+msgstr "Chyba při čtení souboru: {error}"
+
+#: bterminal/ui/panels/skills.py:275
+msgid "No active Claude Code tab with a project directory."
+msgstr "Žádná aktivní karta Claude Code s adresářem projektu."
+
+#: bterminal/ui/panels/skills.py:277
+msgid "project"
+msgstr "projekt"
+
+#: bterminal/ui/panels/skills.py:280
+msgid "global"
+msgstr "globální"
+
+#: bterminal/ui/panels/skills.py:286
+msgid "Move skill"
+msgstr "Přesunout skill"
+
+#: bterminal/ui/panels/skills.py:287
+#, python-brace-format
+msgid "/{name} already exists in {location}."
+msgstr "/{name} už existuje (umístění: {location})."
+
+#: bterminal/ui/panels/skills.py:295
+#, python-brace-format
+msgid "Move failed: {error}"
+msgstr "Přesun selhal: {error}"
+
+#: bterminal/ui/panels/skills.py:310
+#, python-brace-format
+msgid "Delete /{name}?"
+msgstr "Smazat /{name}?"
+
+#: bterminal/ui/panels/skills.py:321
+#, python-brace-format
+msgid "Delete failed: {error}"
+msgstr "Smazání selhalo: {error}"
+
+#: bterminal/ui/panels/skills.py:329
+msgid "New skill"
+msgstr "Nový skill"
+
+#: bterminal/ui/panels/skills.py:354
+msgid "Location:"
+msgstr "Umístění:"
+
+#: bterminal/ui/panels/skills.py:355
+msgid "Global"
+msgstr "Globální"
+
+#: bterminal/ui/panels/skills.py:356
+msgid "Project"
+msgstr "Projekt"
+
+#: bterminal/ui/panels/skills.py:86
+msgid "Scope"
+msgstr "Rozsah"
+
+#: bterminal/ui/panels/skills.py:92
+msgid "Skill"
+msgstr "Skill"
+
+#: bterminal/ui/panels/tasks.py:129
+msgid "Task"
+msgstr "Úkol"
+
+#: bterminal/ui/panels/tasks.py:142
+msgid "↑  Move up"
+msgstr "↑  Posunout nahoru"
+
+#: bterminal/ui/panels/tasks.py:144
+msgid "Move selected task up"
+msgstr "Posunout vybraný úkol nahoru"
+
+#: bterminal/ui/panels/tasks.py:148
+msgid "↓  Move down"
+msgstr "↓  Posunout dolů"
+
+#: bterminal/ui/panels/tasks.py:150
+msgid "Move selected task down"
+msgstr "Posunout vybraný úkol dolů"
+
+#: bterminal/ui/panels/tasks.py:168
+msgid "▶ Start"
+msgstr "▶ Spustit"
+
+#: bterminal/ui/panels/tasks.py:173
+msgid "■ Stop"
+msgstr "■ Zastavit"
+
+#: bterminal/ui/panels/tasks.py:205
+msgid "Clear done tasks"
+msgstr "Odstranit dokončené úkoly"
+
+#: bterminal/ui/panels/tasks.py:209
+msgid "Reset all to open"
+msgstr "Vrátit vše na otevřené"
+
+#: bterminal/ui/panels/tasks.py:283
+msgid "Auto-trigger: ON"
+msgstr "Automatické spouštění: ZAP"
+
+#: bterminal/ui/panels/tasks.py:288
+msgid "Auto-trigger: OFF"
+msgstr "Automatické spouštění: VYP"
+
+#: bterminal/ui/panels/tasks.py:597
+msgid "Add Task"
+msgstr "Přidat úkol"
+
+#: bterminal/ui/panels/tasks.py:610
+msgid "Task ID (optional):"
+msgstr "ID úkolu (volitelné):"
+
+#: bterminal/ui/panels/tasks.py:614
+msgid "auto"
+msgstr "automaticky"
+
+#: bterminal/ui/panels/tasks.py:678
+msgid "Edit Task"
+msgstr "Upravit úkol"
+
+#: bterminal/ui/panels/tasks.py:689
+#, python-brace-format
+msgid "Edit task {task_id}:"
+msgstr "Upravit úkol {task_id}:"
+
+#: bterminal/ui/sidebar.py:1056
+#, python-brace-format
+msgid "Command '{command}' not found."
+msgstr "Příkaz '{command}' nebyl nalezen."
+
+#: bterminal/ui/sidebar.py:1062
+msgid "Open with custom command"
+msgstr "Otevřít vlastním příkazem"
+
+#: bterminal/ui/sidebar.py:1073
+#, python-brace-format
+msgid "Command to run in:\n{path}"
+msgstr "Příkaz ke spuštění v:\n{path}"
+
+#: bterminal/ui/sidebar.py:1078
+msgid "e.g. idea, nautilus, kitty"
+msgstr "např. idea, nautilus, kitty"
+
+#: bterminal/ui/sidebar.py:1156
+msgid "New session in Docker…"
+msgstr "Nová relace v Dockeru…"
+
+#: bterminal/ui/sidebar.py:1158
+msgid "Opens the new session dialog with container mode selected."
+msgstr "Otevře dialog nové relace s vybraným kontejnerovým režimem."
+
+#: bterminal/ui/sidebar.py:1162
+msgid "Last session in Docker"
+msgstr "Poslední relace v Dockeru"
+
+#: bterminal/ui/sidebar.py:1166
+msgid "No session has been opened in this BTerminal yet."
+msgstr "V tomto BTerminalu zatím nebyla otevřena žádná relace."
+
+#: bterminal/ui/sidebar.py:1171
+#, python-brace-format
+msgid "{name} in a container — one-off."
+msgstr "{name} v kontejneru — jednorázově."
+
+#: bterminal/ui/sidebar.py:1218
+#, python-brace-format
+msgid "Delete AI session \"{name}\"?"
+msgstr "Smazat relaci AI \"{name}\"?"
+
+#: bterminal/ui/sidebar.py:1232
+#, python-brace-format
+msgid "Also delete ctx project \"{name}\"?"
+msgstr "Smazat také projekt ctx \"{name}\"?"
+
+#: bterminal/ui/sidebar.py:1235
+msgid "This will remove all context entries for this project from the ctx database."
+msgstr "Tím se z databáze ctx odstraní všechny záznamy kontextu tohoto projektu."
+
+#: bterminal/ui/sidebar.py:242
+msgid "SSH Session"
+msgstr "Relace SSH"
+
+#: bterminal/ui/sidebar.py:245
+msgid "Local Terminal"
+msgstr "Místní terminál"
+
+#: bterminal/ui/sidebar.py:250
+msgid "AI Session"
+msgstr "Relace AI"
+
+#: bterminal/ui/sidebar.py:309
+#, python-brace-format
+msgid "Macro: {name}"
+msgstr "Makro: {name}"
+
+#: bterminal/ui/sidebar.py:535
+msgid "New folder…"
+msgstr "Nová složka…"
+
+#: bterminal/ui/sidebar.py:542
+msgid "Remove from folder"
+msgstr "Odebrat ze složky"
+
+#: bterminal/ui/sidebar.py:571
+msgid "Run"
+msgstr "Spustit"
+
+#: bterminal/ui/sidebar.py:593
+msgid "Rename folder…"
+msgstr "Přejmenovat složku…"
+
+#: bterminal/ui/sidebar.py:599
+msgid "Ungroup all"
+msgstr "Zrušit seskupení všech"
+
+#: bterminal/ui/sidebar.py:625
+msgid "Resume last session"
+msgstr "Obnovit poslední relaci"
+
+#: bterminal/ui/sidebar.py:649
+msgid "Run natively"
+msgstr "Spustit nativně"
+
+#: bterminal/ui/sidebar.py:651
+msgid "Run this session outside the container just this once — session settings stay unchanged."
+msgstr "Spustit tuto relaci mimo kontejner jen tentokrát — nastavení relace zůstane beze změny."
+
+#: bterminal/ui/sidebar.py:666
+msgid "Run as ▸"
+msgstr "Spustit jako ▸"
+
+#: bterminal/ui/sidebar.py:691
+msgid "Edit ctx…"
+msgstr "Upravit ctx…"
+
+#: bterminal/ui/sidebar.py:698
+msgid "Open with ▸"
+msgstr "Otevřít v ▸"
+
+#: bterminal/ui/sidebar.py:705
+msgid "Move to folder ▸"
+msgstr "Přesunout do složky ▸"
+
+#: bterminal/ui/sidebar.py:735
+msgid "Add Macro..."
+msgstr "Přidat makro..."
+
+#: bterminal/ui/sidebar.py:851
+#, python-brace-format
+msgid "Delete session \"{name}\"?"
+msgstr "Smazat relaci \"{name}\"?"
+
+#: bterminal/ui/sidebar.py:87
+msgid "Run this session in a container just this once — session settings stay unchanged."
+msgstr "Spustit tuto relaci v kontejneru jen tentokrát — nastavení relace zůstane beze změny."
+
+#: bterminal/ui/sidebar.py:871
+msgid "New folder"
+msgstr "Nová složka"
+
+#: bterminal/ui/sidebar.py:884
+msgid "Folder name:"
+msgstr "Název složky:"
+
+#: bterminal/ui/sidebar.py:899
+msgid "Rename folder"
+msgstr "Přejmenovat složku"
+
+#: bterminal/ui/sidebar.py:912
+msgid "New name:"
+msgstr "Nový název:"
+
+#: bterminal/ui/sidebar.py:997
+#, python-brace-format
+msgid "Delete macro \"{name}\"?"
+msgstr "Smazat makro \"{name}\"?"
+
+#: bterminal/ui/stats/widget.py:123
+msgid "Session duration"
+msgstr "Délka relace"
+
+#: bterminal/ui/stats/widget.py:125
+msgid "Prompts sent"
+msgstr "Odeslané prompty"
+
+#: bterminal/ui/stats/widget.py:127
+msgid "Responses received"
+msgstr "Přijaté odpovědi"
+
+#: bterminal/ui/stats/widget.py:133
+msgid "Cache hit rate — % of input tokens served from cache"
+msgstr "Míra zásahů cache — % vstupních tokenů obsloužených z cache"
+
+#: bterminal/ui/stats/widget.py:137
+msgid "Tokens per hour (throughput)"
+msgstr "Tokeny za hodinu (propustnost)"
+
+#: bterminal/ui/stats/widget.py:139
+msgid "Model used"
+msgstr "Použitý model"
+
+#: bterminal/ui/stats/widget.py:141
+msgid "Plan usage: current session (5h window)"
+msgstr "Využití plánu: aktuální relace (okno 5 h)"
+
+#: bterminal/ui/stats/widget.py:143
+msgid "Plan usage: weekly (7d window)"
+msgstr "Využití plánu: týdenní (okno 7 dní)"
+
+#: bterminal/ui/stats/widget.py:257
+#, python-brace-format
+msgid "{window}: {pct}% used"
+msgstr "{window}: využito {pct}%"
+
+#: bterminal/ui/stats/widget.py:259
+#, python-brace-format
+msgid "resets in {time}"
+msgstr "obnoví se za {time}"
+
+#: bterminal/ui/terminal_tab.py:101
+#, python-brace-format
+msgid "Local terminal: {name}"
+msgstr "Místní terminál: {name}"
+
+#: bterminal/ui/terminal_tab.py:108
+msgid "AI session"
+msgstr "Relace AI"
+
+#: bterminal/ui/terminal_tab.py:1997
+msgid "Save Image to Project"
+msgstr "Uložit obrázek do projektu"
+
+#: bterminal/ui/terminal_tab.py:2009
+msgid "Select project for image:"
+msgstr "Vyberte projekt pro obrázek:"
+
+#: bterminal/ui/terminal_tab.py:2069
+msgid "Paste Image to Project"
+msgstr "Vložit obrázek do projektu"
+
+#: bterminal/ui/terminal_tab.py:2081
+msgid "Select project:"
+msgstr "Vyberte projekt:"
+
+#: bterminal/ui/terminal_tab.py:816
+msgid "The container did not start"
+msgstr "Kontejner se nespustil"
+
+#: bterminal/ui/terminal_tab.py:821
+msgid "The same session without a container, on this machine"
+msgstr "Stejná relace bez kontejneru, na tomto počítači"
+
+#: bterminal/updater.py:294
+msgid "Cannot read LICENSE.md (neither remote nor local). Update aborted."
+msgstr "Nelze přečíst LICENSE.md (ani vzdálený, ani místní). Aktualizace přerušena."
+
+#: bterminal/ctx/import_export.py:58
+msgid "Select All"
+msgstr "Vybrat vše"
+
+#: bterminal/ui/dialogs/options.py:280
+msgid "Remote control (LAN)"
+msgstr "Vzdálené ovládání (LAN)"
+
+#: bterminal/ui/dialogs/options.py:448
+msgid "Messenger font:"
+msgstr "Písmo komunikátoru:"
+
+#: bterminal/ui/dialogs/options.py:456
+msgid "Font family and size of the conversation window; “Sans” = the system sans-serif font"
+msgstr "Rodina a velikost písma v okně konverzace; „Sans“ = systémové bezpatkové písmo"
+
+#: bterminal/ui/dialogs/options.py:487
+msgid "Allow controlling tabs from the local network"
+msgstr "Povolit ovládání karet z místní sítě"
+
+#: bterminal/ui/dialogs/options.py:492
+msgid "Listen address:"
+msgstr "Adresa naslouchání:"
+
+#: bterminal/ui/dialogs/options.py:499
+msgid "Port:"
+msgstr "Port:"
+
+#: bterminal/ui/dialogs/options.py:506
+msgid "Password:"
+msgstr "Heslo:"
+
+#: bterminal/ui/dialogs/options.py:518
+msgid "Generate"
+msgstr "Vygenerovat"
+
+#: bterminal/ui/dialogs/options.py:519
+msgid "New password; the old one stops working on all clients"
+msgstr "Nové heslo; staré přestane fungovat na všech klientech"
+
+#: bterminal/ui/dialogs/options.py:527
+msgid "The connection uses unencrypted HTTP, so only addresses from the local network are let in. Never expose this port to the internet — the password gives full control over the tabs. The change takes effect after restarting BTerminal. Client: tools/btctl."
+msgstr "Spojení používá nešifrované HTTP, proto jsou povoleny jen adresy z místní sítě. Tento port nikdy nevystavujte do internetu — heslo dává plnou kontrolu nad kartami. Změna se projeví po restartu BTerminalu. Klient: tools/btctl."
+
+#: bterminal/ui/terminal_tab.py:1212
+msgid "Paste"
+msgstr "Vložit"
+
+#: bterminal/ui/terminal_tab.py:1237
+msgid "Paste Image"
+msgstr "Vložit obrázek"
+
+#: bterminal/ui/terminal_tab.py:1308
+msgid "Could not copy — click the window and try again."
+msgstr "Kopírování se nezdařilo — klikněte do okna a zkuste to znovu."
+
+#: bterminal/ui/terminal_tab.py:1316
+msgid "No login URL on screen."
+msgstr "Na obrazovce není žádná přihlašovací adresa."
+
+#: bterminal/ui/terminal_tab.py:1322
+msgid "Login URL copied."
+msgstr "Přihlašovací adresa zkopírována."
+
+#: bterminal/ui/terminal_tab.py:1351
+msgid "Login URL on screen"
+msgstr "Na obrazovce je přihlašovací adresa"
+
+#: bterminal/ui/terminal_tab.py:1354
+msgid "Copy login URL"
+msgstr "Kopírovat přihlašovací adresu"
+
+#: bterminal/ui/terminal_tab.py:1355
+msgid "Copies the full URL, unwrapped"
+msgstr "Zkopíruje celou adresu bez zalomení"
+
+#: bterminal/ui/panels/files.py
+msgid "Open"
+msgstr "Otevřít"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last 24 hours"
+msgstr "Posledních 24 hodin"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last 7 days"
+msgstr "Posledních 7 dní"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last 30 days"
+msgstr "Posledních 30 dní"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last 90 days"
+msgstr "Posledních 90 dní"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "All history"
+msgstr "Celá historie"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Main session"
+msgstr "Hlavní relace"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Subagent (no type)"
+msgstr "Subagent (bez typu)"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Codex history comes from its session logs. Claude reports only the current state, so BTerminal records a sample every 5 minutes while it is running — gaps mean BTerminal was closed."
+msgstr "Historie Codexu pochází z jeho protokolů relací. Claude hlásí jen aktuální stav, proto BTerminal ukládá vzorek každých 5 minut, dokud běží — mezery znamenají, že byl BTerminal zavřený."
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "No limit data in this period"
+msgstr "Za toto období nejsou data o limitech"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "No usage in this period"
+msgstr "Za toto období žádné využití"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "All agents"
+msgstr "Všichni agenti"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Read new entries from the session logs"
+msgstr "Načíst nové záznamy z protokolů relací"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Estimate at API list prices — the API-equivalent value of the usage, not your bill."
+msgstr "Odhad podle ceníku API — hodnota využití v cenách API, ne vaše faktura."
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "No plan limit data yet."
+msgstr "Zatím žádná data o limitech plánu."
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Agent usage"
+msgstr "Využití agentů"
+
+#: bterminal/app.py
+msgid "Agent usage…"
+msgstr "Využití agentů…"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Tokens"
+msgstr "Tokeny"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "input + cache writes + output"
+msgstr "vstup + zápisy do cache + výstup"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Cache reads"
+msgstr "Čtení z cache"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "cheap re-reads of the context"
+msgstr "levné opakované čtení kontextu"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Cost"
+msgstr "Náklady"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "at API prices"
+msgstr "v cenách API"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Tokens per hour"
+msgstr "Tokeny za hodinu"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "per active hour"
+msgstr "na aktivní hodinu"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "main sessions"
+msgstr "hlavní relace"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Responses"
+msgstr "Odpovědi"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "model requests"
+msgstr "požadavky na model"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Premium requests"
+msgstr "Prémiové požadavky"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Charts need the python3-gi-cairo package."
+msgstr "Grafy vyžadují balíček python3-gi-cairo."
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Reading session logs…"
+msgstr "Čtení protokolů relací…"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Computing…"
+msgstr "Výpočet…"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Bars: tokens per hour"
+msgstr "Sloupce: tokeny za hodinu"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Bars: tokens per day"
+msgstr "Sloupce: tokeny za den"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "5 h"
+msgstr "5 h"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "7 days"
+msgstr "7 dní"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Period:"
+msgstr "Období:"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Agent:"
+msgstr "Agent:"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Plan limits"
+msgstr "Limity plánu"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Tokens over time"
+msgstr "Tokeny v čase"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "tok/h"
+msgstr "tok/h"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last activity"
+msgstr "Poslední aktivita"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Projects"
+msgstr "Projekty"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Agent"
+msgstr "Agent"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Input"
+msgstr "Vstup"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Output"
+msgstr "Výstup"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Cache writes"
+msgstr "Zápisy do cache"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Models"
+msgstr "Modely"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Agent type"
+msgstr "Typ agenta"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Runs"
+msgstr "Spuštění"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Share of tokens"
+msgstr "Podíl tokenů"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Subagents"
+msgstr "Subagenti"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Error: {message}"
+msgstr "Chyba: {message}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Active hours in the period: {n}"
+msgstr "Aktivní hodiny v období: {n}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Updated {time}"
+msgstr "Aktualizováno {time}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Reading session logs: {done} of {total} files"
+msgstr "Čtení protokolů relací: {done} z {total} souborů"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "{model} — price estimated from a similar model"
+msgstr "{model} — cena odhadnuta podle podobného modelu"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Subagent runs are counted separately from the main sessions that started them."
+msgstr "Spuštění subagentů se počítají odděleně od hlavních relací, které je spustily."
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Main sessions (without subagents)"
+msgstr "Hlavní relace (bez subagentů)"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Claude history since {date}."
+msgstr "Historie Claude od {date}."
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Input: {n}"
+msgstr "Vstup: {n}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Cache writes: {n}"
+msgstr "Zápisy do cache: {n}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Output: {n}"
+msgstr "Výstup: {n}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Costs are estimates at API list prices (price list of {date}, editable in Options → Model prices). On a subscription plan (Claude Pro/Max, ChatGPT) this is the API-equivalent value, not your bill. Copilot is billed in premium requests."
+msgstr "Náklady jsou odhady podle ceníku API (ceník z {date}, lze upravit v Možnosti → Ceny modelů). U předplatného (Claude Pro/Max, ChatGPT) jde o hodnotu v cenách API, ne o vaši fakturu. Copilot se účtuje v prémiových požadavcích."
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "(resets in {time})"
+msgstr "(obnoví se za {time})"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Built-in prices for the selected model (a model you added yourself is removed)"
+msgstr "Vestavěné ceny pro vybraný model (model přidaný vámi se odstraní)"
+
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Cache read"
+msgstr "Čtení z cache"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Cache write (short)"
+msgstr "Zápis do cache (krátký)"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Cache write (long)"
+msgstr "Zápis do cache (dlouhý)"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Add model…"
+msgstr "Přidat model…"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Restore selected"
+msgstr "Obnovit vybraný"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Restore all defaults"
+msgstr "Obnovit všechny výchozí"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Add model"
+msgstr "Přidat model"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Prices in USD per 1 million tokens, used to estimate costs in the tab bar and in Tools → Agent usage. Built-in price list of {date}; your changes are saved in {path} and bold rows differ from the built-in list. Short / long cache write: Claude 5 min / 1 h, OpenAI 30 min / 12 h."
+msgstr "Ceny v USD za 1 milion tokenů, slouží k odhadu nákladů v liště karty a v Nástroje → Využití agentů. Vestavěný ceník z {date}; vaše změny se ukládají do {path} a tučné řádky se liší od vestavěného ceníku. Krátký / dlouhý zápis do cache: Claude 5 min / 1 h, OpenAI 30 min / 12 h."
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "{model} — added by you"
+msgstr "{model} — přidáno vámi"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Model ID exactly as in the logs (e.g. gpt-6.3-sol):"
+msgstr "ID modelu přesně jako v protokolech (např. gpt-6.3-sol):"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Starting prices are copied from the closest known model."
+msgstr "Výchozí ceny se zkopírují z nejbližšího známého modelu."
+
+#: bterminal/ui/dialogs/options.py
+msgid "Model prices"
+msgstr "Ceny modelů"
+
+#: bterminal/ui/dialogs/options.py
+msgid "Could not save model prices: {error}"
+msgstr "Ceny modelů se nepodařilo uložit: {error}"
+
+#: bterminal/ui/stats/codex.py
+msgid "Estimate at OpenAI API prices (price list of {date}). When Codex is signed in with ChatGPT, usage is covered by the plan — this is the API-equivalent value, not your bill."
+msgstr "Odhad podle cen OpenAI API (ceník z {date}). Když je Codex přihlášen přes ChatGPT, využití pokrývá předplatné — jde o hodnotu v cenách API, ne o vaši fakturu."
+
+#: bterminal/docker_runtime.py
+msgid "Container mode is currently available only for Claude Code (session: {provider})."
+msgstr "Režim kontejneru je zatím dostupný jen pro Claude Code (relace: {provider})."
+
+#: bterminal/docker_runtime.py
+msgid "The docker command was not found. Install Docker or keep the session native."
+msgstr "Příkaz docker nebyl nalezen. Nainstalujte Docker, nebo ponechte relaci nativní."
+
+#: bterminal/docker_runtime.py
+msgid "Docker is installed, but the daemon is not responding (check: docker info)."
+msgstr "Docker je nainstalovaný, ale démon neodpovídá (zkontrolujte: docker info)."
+
+#: bterminal/docker_runtime.py
+msgid "Image {image} not found. Build it with docker/agent/build.sh or choose another image in the session settings."
+msgstr "Obraz {image} nebyl nalezen. Sestavte ho pomocí docker/agent/build.sh, nebo zvolte jiný obraz v nastavení relace."

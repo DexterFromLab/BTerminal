@@ -156,13 +156,13 @@ def test_registry_register_adds_plugin_provider():
 
 def test_registry_register_does_not_evict_bundled_providers():
     """Adding a plugin doesn't unregister the 3 bundled providers
-    (claude/copilot/aider). Pin so a future register() refactor
+    (claude/copilot/codex). Pin so a future register() refactor
     that mutates _providers can't accidentally truncate."""
     cfg = load_providers_config()
     reg = ProviderRegistry(config=cfg)
     reg.register(FullPluginProvider())
 
-    for bundled in ("claude", "copilot", "aider"):
+    for bundled in ("claude", "copilot", "codex"):
         assert reg.has(bundled), (
             f"bundled provider {bundled!r} evicted by register()"
         )
@@ -177,7 +177,7 @@ def test_registry_names_includes_plugin_after_register():
     reg.register(FullPluginProvider())
     names = reg.names()
     assert "plugin-cli-full" in names
-    assert {"claude", "copilot", "aider"}.issubset(set(names))
+    assert {"claude", "copilot", "codex"}.issubset(set(names))
 
 
 def test_register_overrides_provider_with_same_name():
@@ -186,11 +186,11 @@ def test_register_overrides_provider_with_same_name():
     (advanced use case — mostly we don't, but the API allows it)."""
     cfg = load_providers_config()
     reg = ProviderRegistry(config=cfg)
-    fake_aider = FullPluginProvider()
-    fake_aider.name = "aider"  # collide with bundled
-    reg.register(fake_aider)
-    # The bundled aider is replaced
-    assert reg.get("aider") is fake_aider
+    fake_codex = FullPluginProvider()
+    fake_codex.name = "codex"  # collide with bundled
+    reg.register(fake_codex)
+    # The bundled codex is replaced
+    assert reg.get("codex") is fake_codex
 
 
 # ─── Branch (a): Full caps — all dispatchers handle plugin ──────────────
@@ -332,7 +332,7 @@ def test_stats_only_plugin_factory_returns_none_without_reader():
     """`create_stats_reader_for_ai_config` checks
     `_READER_CLASSES` independently of `capabilities.stats_bar`.
     Plugin has stats_bar=True but the reader registry only knows
-    aider/claude/copilot — factory returns None.
+    claude/codex/copilot — factory returns None.
 
     Effect: TerminalTab spawns the plugin's tab WITHOUT a
     SessionStatsBar. The user sees no stats — graceful, not
@@ -453,12 +453,10 @@ def test_dispatcher_skips_plugin_without_context_file(tmp_path):
                  return_value=reg):
         results = ensure_context_files_for_all_providers(tmp_path)
 
-    # 3 bundled (CLAUDE.md=self + AGENTS.md + AIDER.md) — plugin
-    # with no context_file isn't in the results
+    # 3 bundled (CLAUDE.md=self + AGENTS.md shared by Copilot/Codex) —
+    # plugin with no context_file isn't in the results
     assert all(fn != "plugin" for fn in results.keys())
-    assert "CLAUDE.md" in results  # bundled
-    assert "AGENTS.md" in results
-    assert "AIDER.md" in results
+    assert set(results) == {"CLAUDE.md", "AGENTS.md"}
 
 
 # ─── REST surface dispatches plugin name correctly ──────────────────────
@@ -477,7 +475,7 @@ def test_rest_route_signature_accepts_arbitrary_provider_name():
 def test_route_post_tabs_ai_does_not_hardcode_provider_names():
     """Source-grep: the dispatch handler `_route_post_tabs_ai`
     doesn't have an enum / set check restricting providers to
-    {claude, copilot, aider}. Plugin names route through the
+    {claude, copilot, codex}. Plugin names route through the
     same code path."""
     src = (REPO_ROOT / "bterminal" / "debug_rest.py").read_text()
     fn_start = src.find("def _route_post_tabs_ai")
@@ -485,9 +483,9 @@ def test_route_post_tabs_ai_does_not_hardcode_provider_names():
     body = src[fn_start:fn_end]
     # No exhaustive provider whitelist
     forbidden_patterns = [
-        '{"claude", "copilot", "aider"}',
-        '["claude", "copilot", "aider"]',
-        '("claude", "copilot", "aider")',
+        '{"claude", "copilot", "codex"}',
+        '["claude", "copilot", "codex"]',
+        '("claude", "copilot", "codex")',
     ]
     for pat in forbidden_patterns:
         assert pat not in body, (
@@ -545,7 +543,7 @@ def test_plugin_re_registration_replaces_old_instance():
 
 def test_bundled_provider_dispatch_unaffected_by_plugin_registration():
     """Adding a plugin does NOT change behavior for
-    claude/copilot/aider dispatches. Pin parity isolation."""
+    claude/copilot/codex dispatches. Pin parity isolation."""
     from bterminal.ui.terminal_tab import (
         should_inject_rules, should_run_auto_trigger,
     )
@@ -556,13 +554,13 @@ def test_bundled_provider_dispatch_unaffected_by_plugin_registration():
     reg_with_plugin = ProviderRegistry(config=cfg)
     reg_with_plugin.register(FullPluginProvider())
 
-    aider_cfg = {"provider": "aider", "name": "x",
+    codex_cfg = {"provider": "codex", "name": "x",
                  "project_dir": "/tmp/p"}
     # Same behavior regardless of plugin presence
-    assert (should_inject_rules(aider_cfg, reg_alone)
-            == should_inject_rules(aider_cfg, reg_with_plugin))
-    assert (should_run_auto_trigger(aider_cfg, reg_alone)
-            == should_run_auto_trigger(aider_cfg, reg_with_plugin))
+    assert (should_inject_rules(codex_cfg, reg_alone)
+            == should_inject_rules(codex_cfg, reg_with_plugin))
+    assert (should_run_auto_trigger(codex_cfg, reg_alone)
+            == should_run_auto_trigger(codex_cfg, reg_with_plugin))
 
 
 # ─── Migration markers ─────────────────────────────────────────────────
@@ -579,7 +577,7 @@ def test_no_plugin_provider_class_in_bundled_providers_module():
     # Bundled 3
     assert '"claude":' in src
     assert '"copilot":' in src
-    assert '"aider":' in src
+    assert '"codex":' in src
 
 
 def test_register_method_documented_for_plugin_authors():

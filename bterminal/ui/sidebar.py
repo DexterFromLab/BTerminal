@@ -72,6 +72,29 @@ def session_supports_resume_menu(session, registry) -> bool:
     return bool(getattr(provider.capabilities, "resume_flag", False))
 
 
+def docker_menu_state(session):
+    """Stan pozycji „Uruchom w kontenerze Docker” dla tej sesji (ZAD-043).
+
+    Zwraca `(aktywna, podpowiedź)`. Gdy Dockera nie da się użyć (brak
+    demona, brak obrazu, provider bez trybu kontenerowego), pozycja jest
+    nieaktywna, a podpowiedzią jest komunikat walidacji — użytkownik czyta
+    wprost, czego brakuje, zamiast klikać w martwą pozycję.
+    """
+    from bterminal import docker_runtime
+
+    ok, message = docker_runtime.validate(session)
+    if ok:
+        return True, _("Run this session in a container just this once — "
+                       "session settings stay unchanged.")
+    return False, message
+
+
+def resolve_last_session_id(in_process_id, options):
+    """Id sesji dla „Ostatniej sesji w Dockerze”: najpierw ostatnia otwarta w
+    tym procesie, potem `last_session_id` zapamiętane w opcjach."""
+    return str(in_process_id or (options or {}).get("last_session_id") or "").strip()
+
+
 def build_run_as_menu_items(session, registry):
     """Pure helper for task #60 'Run as ▸' submenu population.
 
@@ -213,28 +236,36 @@ class SessionSidebar(Gtk.Box):
         btn_box = Gtk.Box(spacing=4)
         btn_box.set_border_width(6)
 
-        btn_add = Gtk.MenuButton(label="Add \u25BE")
+        btn_add = Gtk.MenuButton(label=_("Add \u25BE"))
         btn_add.get_style_context().add_class("sidebar-btn")
         add_menu = Gtk.Menu()
-        item_session = Gtk.MenuItem(label="SSH Session")
+        item_session = Gtk.MenuItem(label=_("SSH Session"))
         item_session.connect("activate", lambda _: self._on_add(None))
         add_menu.append(item_session)
-        item_terminal = Gtk.MenuItem(label="Local Terminal")
+        item_terminal = Gtk.MenuItem(label=_("Local Terminal"))
         item_terminal.connect("activate", lambda _: self.app.add_local_tab())
         add_menu.append(item_terminal)
         # T2.5+ "AI Session" opens AISessionDialog with a provider
         # dropdown — user picks Claude / Copilot inside the dialog.
-        item_ai = Gtk.MenuItem(label="AI Session")
+        item_ai = Gtk.MenuItem(label=_("AI Session"))
         item_ai.connect("activate", lambda _: self._on_add_claude())
         add_menu.append(item_ai)
+        # ZAD-043: Docker pod ręką — nowa sesja kontenerowa i ostatnia sesja
+        # uruchomiona w kontenerze. Pozycje budowane przy każdym otwarciu
+        # menu, bo ich stan zależy od Dockera i od ostatniej sesji.
+        add_menu.append(Gtk.SeparatorMenuItem())
+        self._add_menu = add_menu
+        self._add_menu_docker_items = []
+        btn_add.connect("toggled", self._on_add_menu_toggled)
+        self._refresh_add_menu_docker_items()
         add_menu.show_all()
         btn_add.set_popup(add_menu)
 
-        btn_edit = Gtk.Button(label="Edit")
+        btn_edit = Gtk.Button(label=_("Edit"))
         btn_edit.get_style_context().add_class("sidebar-btn")
         btn_edit.connect("clicked", self._on_edit)
 
-        btn_delete = Gtk.Button(label="Delete")
+        btn_delete = Gtk.Button(label=_("Delete"))
         btn_delete.get_style_context().add_class("sidebar-btn")
         btn_delete.connect("clicked", self._on_delete)
 
@@ -275,7 +306,7 @@ class SessionSidebar(Gtk.Box):
                 "\u25B6",  # ▶
                 macro["name"],
                 macro_id,
-                f"Macro: {macro['name']}",
+                _("Macro: {name}").format(name=macro['name']),
                 CATPPUCCIN["green"],
                 Pango.Weight.NORMAL,
                 None,
@@ -289,7 +320,26 @@ class SessionSidebar(Gtk.Box):
         the visual marker (R7a) that matches the spawned tab. Options
         list reads from R4.2's `provider_options` first, falling back
         to top-level keys so legacy session entries keep rendering.
+
+        A session whose provider was removed from BTerminal (aider) is
+        rendered with a warning marker instead of the fallback provider's
+        logo — otherwise it masquerades as a Claude session. The tooltip
+        carries the same message the tab prints when it is opened.
         """
+        from bterminal.providers import removed_provider_message
+        removed_note = removed_provider_message(session.get("provider", "claude"))
+        if removed_note:
+            self.store.append(parent_iter, [
+                "⚠",  # ⚠
+                session["name"],
+                f"claude:{session['id']}",  # same handlers as other AI rows
+                removed_note,
+                CATPPUCCIN["overlay1"],
+                Pango.Weight.NORMAL,
+                None,
+            ])
+            return
+
         opts = []
         opt_source = session.get("provider_options") or session
         for key, label in (
@@ -482,14 +532,14 @@ class SessionSidebar(Gtk.Box):
             submenu.append(item)
         if existing:
             submenu.append(Gtk.SeparatorMenuItem())
-        item_new = Gtk.MenuItem(label="New folder\u2026")
+        item_new = Gtk.MenuItem(label=_("New folder\u2026"))
         item_new.connect("activate",
                          lambda _, sid=session_id, m=manager:
                          self._move_to_new_folder(sid, m))
         submenu.append(item_new)
         if current_folder:
             submenu.append(Gtk.SeparatorMenuItem())
-            item_rm = Gtk.MenuItem(label="Remove from folder")
+            item_rm = Gtk.MenuItem(label=_("Remove from folder"))
             item_rm.connect("activate",
                             lambda _, sid=session_id, m=manager:
                             self._move_to_folder(sid, "", m))
@@ -499,6 +549,13 @@ class SessionSidebar(Gtk.Box):
     def _on_button_press(self, widget, event):
         if event.button == 3:  # right click
             path_info = self.tree.get_path_at_pos(int(event.x), int(event.y))
+            if not path_info:
+                # ZAD-043: puste miejsce paska — te same skróty do Dockera,
+                # co w „Add ▾”.
+                menu = self._build_docker_bar_menu()
+                menu.show_all()
+                menu.popup_at_pointer(event)
+                return True
             if path_info:
                 path = path_info[0]
                 self.tree.get_selection().select_path(path)
@@ -511,15 +568,15 @@ class SessionSidebar(Gtk.Box):
                     sid, mid = parts[1], parts[2]
                     menu = Gtk.Menu()
 
-                    item_run = Gtk.MenuItem(label="Run")
+                    item_run = Gtk.MenuItem(label=_("Run"))
                     item_run.connect("activate", lambda _, s=sid, m=mid: self._run_macro(s, m))
                     menu.append(item_run)
 
-                    item_edit = Gtk.MenuItem(label="Edit")
+                    item_edit = Gtk.MenuItem(label=_("Edit"))
                     item_edit.connect("activate", lambda _, s=sid, m=mid: self._edit_macro(s, m))
                     menu.append(item_edit)
 
-                    item_delete = Gtk.MenuItem(label="Delete")
+                    item_delete = Gtk.MenuItem(label=_("Delete"))
                     item_delete.connect("activate", lambda _, s=sid, m=mid: self._delete_macro(s, m))
                     menu.append(item_delete)
 
@@ -533,13 +590,13 @@ class SessionSidebar(Gtk.Box):
                     manager = self.app.claude_manager if is_claude else self.app.session_manager
                     menu = Gtk.Menu()
 
-                    item_rename = Gtk.MenuItem(label="Rename folder\u2026")
+                    item_rename = Gtk.MenuItem(label=_("Rename folder\u2026"))
                     item_rename.connect(
                         "activate",
                         lambda _, fn=folder_name, m=manager: self._rename_folder(fn, m))
                     menu.append(item_rename)
 
-                    item_delete = Gtk.MenuItem(label="Ungroup all")
+                    item_delete = Gtk.MenuItem(label=_("Ungroup all"))
                     item_delete.connect(
                         "activate",
                         lambda _, fn=folder_name, m=manager: self._ungroup_folder(fn, m))
@@ -554,7 +611,7 @@ class SessionSidebar(Gtk.Box):
                     config = self.app.claude_manager.get(claude_id)
                     menu = Gtk.Menu()
 
-                    item_connect = Gtk.MenuItem(label="Connect")
+                    item_connect = Gtk.MenuItem(label=_("Connect"))
                     item_connect.connect("activate", lambda _, cid=claude_id: self._connect_claude(cid))
                     menu.append(item_connect)
 
@@ -565,7 +622,7 @@ class SessionSidebar(Gtk.Box):
                     if config:
                         from bterminal.providers import get_registry as _gr
                         if session_supports_resume_menu(config, _gr()):
-                            item_resume = Gtk.MenuItem(label="Resume last session")
+                            item_resume = Gtk.MenuItem(label=_("Resume last session"))
                             item_resume.connect(
                                 "activate",
                                 lambda _, cfg=config:
@@ -574,6 +631,31 @@ class SessionSidebar(Gtk.Box):
                             )
                             menu.append(item_resume)
 
+                    # ZAD-043: jednorazowe uruchomienie w wybranym trybie.
+                    # Zapisany `run_mode` sesji zostaje bez zmian.
+                    if config:
+                        item_docker = Gtk.MenuItem(
+                            label=_("Run in a Docker container"))
+                        docker_ok, docker_hint = docker_menu_state(config)
+                        item_docker.set_sensitive(docker_ok)
+                        item_docker.set_tooltip_text(docker_hint)
+                        item_docker.connect(
+                            "activate",
+                            lambda _, cid=claude_id: self.run_claude_session(
+                                cid, "docker"),
+                        )
+                        menu.append(item_docker)
+
+                        item_native = Gtk.MenuItem(label=_("Run natively"))
+                        item_native.set_tooltip_text(
+                            _("Run this session outside the container just this once — session settings stay unchanged."))
+                        item_native.connect(
+                            "activate",
+                            lambda _, cid=claude_id: self.run_claude_session(
+                                cid, "native"),
+                        )
+                        menu.append(item_native)
+
                     # Task #60: ad-hoc spawn with a different provider
                     # (clones config, doesn't mutate saved JSON).
                     if config:
@@ -581,7 +663,7 @@ class SessionSidebar(Gtk.Box):
                         run_as_items = build_run_as_menu_items(
                             config, get_registry())
                         if run_as_items:
-                            item_run_as = Gtk.MenuItem(label="Run as ▸")
+                            item_run_as = Gtk.MenuItem(label=_("Run as ▸"))
                             submenu = Gtk.Menu()
                             for prov_name, label in run_as_items:
                                 sub_item = Gtk.MenuItem(label=label)
@@ -596,31 +678,31 @@ class SessionSidebar(Gtk.Box):
                             item_run_as.set_submenu(submenu)
                             menu.append(item_run_as)
 
-                    item_edit = Gtk.MenuItem(label="Edit")
+                    item_edit = Gtk.MenuItem(label=_("Edit"))
                     item_edit.connect("activate", lambda _, cid=claude_id: self._edit_claude(cid))
                     menu.append(item_edit)
 
-                    item_delete = Gtk.MenuItem(label="Delete")
+                    item_delete = Gtk.MenuItem(label=_("Delete"))
                     item_delete.connect("activate", lambda _, cid=claude_id: self._delete_claude(cid))
                     menu.append(item_delete)
 
                     menu.append(Gtk.SeparatorMenuItem())
 
-                    item_ctx = Gtk.MenuItem(label="Edit ctx\u2026")
+                    item_ctx = Gtk.MenuItem(label=_("Edit ctx\u2026"))
                     item_ctx.connect("activate", lambda _, cid=claude_id: self._edit_ctx(cid))
                     menu.append(item_ctx)
 
                     project_dir = config.get("project_dir", "") if config else ""
                     if project_dir and os.path.isdir(project_dir):
                         menu.append(Gtk.SeparatorMenuItem())
-                        item_open = Gtk.MenuItem(label="Open with \u25B8")
+                        item_open = Gtk.MenuItem(label=_("Open with \u25B8"))
                         item_open.set_submenu(
                             self._build_open_with_submenu(project_dir))
                         menu.append(item_open)
 
                     menu.append(Gtk.SeparatorMenuItem())
 
-                    item_folder = Gtk.MenuItem(label="Move to folder \u25B8")
+                    item_folder = Gtk.MenuItem(label=_("Move to folder \u25B8"))
                     cur_folder = config.get("folder", "").strip() if config else ""
                     item_folder.set_submenu(
                         self._build_move_to_folder_submenu(
@@ -636,27 +718,27 @@ class SessionSidebar(Gtk.Box):
                     session = self.app.session_manager.get(session_id)
                     menu = Gtk.Menu()
 
-                    item_connect = Gtk.MenuItem(label="Connect")
+                    item_connect = Gtk.MenuItem(label=_("Connect"))
                     item_connect.connect("activate", lambda _: self._connect_session(session_id))
                     menu.append(item_connect)
 
-                    item_edit = Gtk.MenuItem(label="Edit")
+                    item_edit = Gtk.MenuItem(label=_("Edit"))
                     item_edit.connect("activate", lambda _: self._edit_session(session_id))
                     menu.append(item_edit)
 
-                    item_delete = Gtk.MenuItem(label="Delete")
+                    item_delete = Gtk.MenuItem(label=_("Delete"))
                     item_delete.connect("activate", lambda _: self._delete_session(session_id))
                     menu.append(item_delete)
 
                     menu.append(Gtk.SeparatorMenuItem())
 
-                    item_add_macro = Gtk.MenuItem(label="Add Macro...")
+                    item_add_macro = Gtk.MenuItem(label=_("Add Macro..."))
                     item_add_macro.connect("activate", lambda _: self._add_macro(session_id))
                     menu.append(item_add_macro)
 
                     menu.append(Gtk.SeparatorMenuItem())
 
-                    item_folder = Gtk.MenuItem(label="Move to folder \u25B8")
+                    item_folder = Gtk.MenuItem(label=_("Move to folder \u25B8"))
                     cur_folder = session.get("folder", "").strip() if session else ""
                     item_folder.set_submenu(
                         self._build_move_to_folder_submenu(
@@ -766,7 +848,7 @@ class SessionSidebar(Gtk.Box):
             modal=True,
             message_type=Gtk.MessageType.QUESTION,
             buttons=Gtk.ButtonsType.YES_NO,
-            text=f"Delete session \"{session['name']}\"?",
+            text=_("Delete session \"{name}\"?").format(name=session['name']),
         )
         if dlg.run() == Gtk.ResponseType.YES:
             self.app.session_manager.delete(session_id)
@@ -786,20 +868,20 @@ class SessionSidebar(Gtk.Box):
     def _move_to_new_folder(self, session_id, manager):
         """Prompt for new folder name and move session there."""
         dlg = Gtk.Dialog(
-            title="New folder",
+            title=_("New folder"),
             transient_for=self.app,
             modal=True,
             destroy_with_parent=True,
         )
         dlg.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            Gtk.STOCK_OK, Gtk.ResponseType.OK,
+            _("Cancel"), Gtk.ResponseType.CANCEL,
+            _("OK"), Gtk.ResponseType.OK,
         )
         dlg.set_default_response(Gtk.ResponseType.OK)
         box = dlg.get_content_area()
         box.set_border_width(12)
         box.set_spacing(8)
-        lbl = Gtk.Label(label="Folder name:")
+        lbl = Gtk.Label(label=_("Folder name:"))
         box.pack_start(lbl, False, False, 0)
         entry = Gtk.Entry()
         entry.set_activates_default(True)
@@ -814,20 +896,20 @@ class SessionSidebar(Gtk.Box):
     def _rename_folder(self, old_name, manager):
         """Rename a folder — updates all sessions that belong to it."""
         dlg = Gtk.Dialog(
-            title="Rename folder",
+            title=_("Rename folder"),
             transient_for=self.app,
             modal=True,
             destroy_with_parent=True,
         )
         dlg.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            Gtk.STOCK_OK, Gtk.ResponseType.OK,
+            _("Cancel"), Gtk.ResponseType.CANCEL,
+            _("OK"), Gtk.ResponseType.OK,
         )
         dlg.set_default_response(Gtk.ResponseType.OK)
         box = dlg.get_content_area()
         box.set_border_width(12)
         box.set_spacing(8)
-        lbl = Gtk.Label(label="New name:")
+        lbl = Gtk.Label(label=_("New name:"))
         box.pack_start(lbl, False, False, 0)
         entry = Gtk.Entry()
         entry.set_text(old_name)
@@ -912,7 +994,7 @@ class SessionSidebar(Gtk.Box):
             modal=True,
             message_type=Gtk.MessageType.QUESTION,
             buttons=Gtk.ButtonsType.YES_NO,
-            text=f'Delete macro "{macro_name}"?',
+            text=_('Delete macro "{name}"?').format(name=macro_name),
         )
         if dlg.run() == Gtk.ResponseType.YES:
             session["macros"] = [
@@ -939,7 +1021,7 @@ class SessionSidebar(Gtk.Box):
     def _build_open_with_submenu(self, project_dir):
         submenu = Gtk.Menu()
 
-        item_fm = Gtk.MenuItem(label="File Manager")
+        item_fm = Gtk.MenuItem(label=_("File Manager"))
         item_fm.connect("activate",
                         lambda _, d=project_dir: self._open_with_app("xdg-open", d))
         submenu.append(item_fm)
@@ -954,7 +1036,7 @@ class SessionSidebar(Gtk.Box):
 
         submenu.append(Gtk.SeparatorMenuItem())
 
-        item_custom = Gtk.MenuItem(label="Custom\u2026")
+        item_custom = Gtk.MenuItem(label=_("Custom\u2026"))
         item_custom.connect("activate",
                             lambda _, d=project_dir: self._open_with_custom(d))
         submenu.append(item_custom)
@@ -971,16 +1053,16 @@ class SessionSidebar(Gtk.Box):
                 transient_for=self.app, modal=True,
                 message_type=Gtk.MessageType.ERROR,
                 buttons=Gtk.ButtonsType.OK,
-                text=f"Command '{command}' not found.")
+                text=_("Command '{command}' not found.").format(command=command))
             dlg.run()
             dlg.destroy()
 
     def _open_with_custom(self, project_dir):
         dlg = Gtk.Dialog(
-            title="Open with custom command",
+            title=_("Open with custom command"),
             transient_for=self.app, modal=True)
-        dlg.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-                        Gtk.STOCK_OK, Gtk.ResponseType.OK)
+        dlg.add_buttons(_("Cancel"), Gtk.ResponseType.CANCEL,
+                        _("OK"), Gtk.ResponseType.OK)
         box = dlg.get_content_area()
         box.set_spacing(8)
         box.set_margin_start(12)
@@ -988,12 +1070,12 @@ class SessionSidebar(Gtk.Box):
         box.set_margin_top(12)
         box.set_margin_bottom(12)
 
-        lbl = Gtk.Label(label=f"Command to run in:\n{project_dir}")
+        lbl = Gtk.Label(label=_("Command to run in:\n{path}").format(path=project_dir))
         lbl.set_xalign(0)
         box.pack_start(lbl, False, False, 0)
 
         entry = Gtk.Entry()
-        entry.set_placeholder_text("e.g. idea, nautilus, kitty")
+        entry.set_placeholder_text(_("e.g. idea, nautilus, kitty"))
         entry.set_activates_default(True)
         box.pack_start(entry, False, False, 0)
 
@@ -1025,6 +1107,85 @@ class SessionSidebar(Gtk.Box):
         if config:
             self.app.open_claude_tab(config)
 
+    # ─── ZAD-043: Docker z menu ─────────────────────────────────────────────
+
+    def run_claude_session(self, claude_id, run_mode):
+        """Uruchom sesję z nadpisanym trybem — tylko na ten raz."""
+        config = self.app.claude_manager.get(claude_id)
+        if config:
+            self.app.open_claude_tab(config, run_mode_override=run_mode)
+
+    def last_session_config(self):
+        """Wpis ostatnio otwieranej sesji AI albo None (żadnej nie było)."""
+        from bterminal.config import _OPTIONS
+
+        session_id = resolve_last_session_id(
+            getattr(self.app, "_last_ai_session_id", ""), _OPTIONS)
+        return self.app.claude_manager.get(session_id) if session_id else None
+
+    def _new_docker_session(self):
+        """„Nowa sesja w Dockerze…” — dialog z zaznaczonym trybem kontenerowym."""
+        from bterminal import _run_ctx_wizard_if_needed  # lazy: Etap 7
+        from bterminal.ui.dialogs.ai_session import AISessionDialog
+
+        dlg = AISessionDialog(self.app)
+        dlg.preset_docker(True)
+        while True:
+            if dlg.run() != Gtk.ResponseType.OK:
+                break
+            if dlg.validate():
+                data = _run_ctx_wizard_if_needed(dlg, dlg.get_data())
+                self.app.claude_manager.add(data)
+                self.refresh()
+                break
+        dlg.destroy()
+
+    def _run_last_session_in_docker(self):
+        config = self.last_session_config()
+        if config:
+            self.app.open_claude_tab(config, run_mode_override="docker")
+
+    def _build_docker_bar_menu(self):
+        menu = Gtk.Menu()
+        for item in self._docker_menu_items():
+            menu.append(item)
+        return menu
+
+    def _docker_menu_items(self):
+        """Pozycje „Nowa sesja w Dockerze…” i „Ostatnia sesja w Dockerze”."""
+        item_new = Gtk.MenuItem(label=_("New session in Docker…"))
+        item_new.set_tooltip_text(
+            _("Opens the new session dialog with container mode selected."))
+        item_new.connect("activate", lambda _: self._new_docker_session())
+
+        last = self.last_session_config()
+        item_last = Gtk.MenuItem(label=_("Last session in Docker"))
+        if last is None:
+            item_last.set_sensitive(False)
+            item_last.set_tooltip_text(
+                _("No session has been opened in this BTerminal yet."))
+        else:
+            docker_ok, docker_hint = docker_menu_state(last)
+            item_last.set_sensitive(docker_ok)
+            item_last.set_tooltip_text(
+                _("{name} in a container — one-off.").format(name=last.get('name', ''))
+                if docker_ok else docker_hint)
+            item_last.connect(
+                "activate", lambda _: self._run_last_session_in_docker())
+        return [item_new, item_last]
+
+    def _on_add_menu_toggled(self, button):
+        if button.get_active():
+            self._refresh_add_menu_docker_items()
+
+    def _refresh_add_menu_docker_items(self):
+        for item in getattr(self, "_add_menu_docker_items", []):
+            self._add_menu.remove(item)
+        self._add_menu_docker_items = self._docker_menu_items()
+        for item in self._add_menu_docker_items:
+            self._add_menu.append(item)
+        self._add_menu.show_all()
+
     def _edit_claude(self, claude_id):
         from bterminal import _run_ctx_wizard_if_needed  # lazy: Etap 7
         from bterminal.ui.dialogs.ai_session import AISessionDialog
@@ -1054,7 +1215,7 @@ class SessionSidebar(Gtk.Box):
             modal=True,
             message_type=Gtk.MessageType.QUESTION,
             buttons=Gtk.ButtonsType.YES_NO,
-            text=f"Delete Claude session \"{config['name']}\"?",
+            text=_("Delete AI session \"{name}\"?").format(name=config['name']),
         )
         if dlg.run() == Gtk.ResponseType.YES:
             self.app.claude_manager.delete(claude_id)
@@ -1068,10 +1229,10 @@ class SessionSidebar(Gtk.Box):
                         modal=True,
                         message_type=Gtk.MessageType.QUESTION,
                         buttons=Gtk.ButtonsType.YES_NO,
-                        text=f"Also delete ctx project \"{ctx_name}\"?",
+                        text=_("Also delete ctx project \"{name}\"?").format(name=ctx_name),
                     )
                     ctx_dlg.format_secondary_text(
-                        "This will remove all context entries for this project from the ctx database."
+                        _("This will remove all context entries for this project from the ctx database.")
                     )
                     if ctx_dlg.run() == Gtk.ResponseType.YES:
                         subprocess.run(

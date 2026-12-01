@@ -44,6 +44,8 @@ from bterminal.config import (
     show_info_dialog,
     TERMINAL_PALETTE,
 )
+from bterminal import docker_runtime, remote_control
+from bterminal.i18n import _
 from bterminal.ui.stats import SessionStatsBar
 
 
@@ -96,14 +98,14 @@ def compute_tab_label(
     if kind == "local" or (ai_config is None and kind == "local"):
         return {
             "display": f"{_LOCAL_TAB_ICON} {session_name}",
-            "tooltip": f"Local terminal: {session_name}",
+            "tooltip": _("Local terminal: {name}").format(name=session_name),
             "color": None,
         }
 
     # AI session (default)
     provider_name = (ai_config or {}).get("provider", "claude")
     icon = _DEFAULT_AI_FALLBACK_ICON
-    long_label = "AI session"
+    long_label = _("AI session")
     provider_color: str | None = None
     if registry is not None and registry.has(provider_name):
         provider = registry.get(provider_name)
@@ -128,6 +130,95 @@ def compute_tab_label(
 # threshold is almost certainly a corrupt context or an accidental
 # `ctx set` of file contents — refuse loudly so the user notices.
 _RULES_INJECT_MAX_BYTES = 50 * 1024 * 1024  # 50 MB hard cap
+
+# PRB-003: Linux ogranicza POJEDYNCZY argument execve do MAX_ARG_STRLEN,
+# czyli 32 stron pamięci = 128 KiB. Intro prompt jedzie wewnątrz argumentu
+# `bash -c`, więc projekt z dużym kontekstem ctx wysadzał spawn przez E2BIG:
+# VTE nie uruchamiała niczego, a zakładka zostawała pusta. Zapas do 128 KiB
+# pokrywa prolog sudo, eksporty Comms i cytowanie shlex.
+_INTRO_ARGV_MAX_BYTES = 96 * 1024
+
+
+def intro_prompt_fits_argv(intro_prompt: str) -> bool:
+    """Czy kontekst startowy zmieści się w argumencie execve (PRB-003).
+
+    Czysta funkcja — testy sprawdzają próg bez GTK i bez spawnu.
+    """
+    return len((intro_prompt or "").encode("utf-8")) <= _INTRO_ARGV_MAX_BYTES
+
+
+#: Markery bracketed paste (DEC 2004). CLI w trybie raw traktuje wszystko
+#: między nimi jako JEDNO wklejenie, więc wieloliniowy kontekst nie rozpada
+#: się na osobne wiadomości, a Enter za markerem końca jest jednoznaczny.
+_PASTE_BEGIN = b"\x1b[200~"
+_PASTE_END = b"\x1b[201~"
+
+
+#: Ślady w buforze terminala mówiące, że CLI narysowało pole wejścia.
+#: Sam tryb surowy nie wystarcza — Claude Code przełącza terminal po 0,45 s,
+#: a pole wejścia rysuje wiele sekund później (tym dłużej, im więcej serwerów
+#: MCP i historii); wklejenie wysłane w tym oknie przepada bez śladu i slot
+#: zostaje pusty, więc drugiej szansy już nie ma.
+_CLI_READY_MARKERS = (
+    "for shortcuts",        # stopka Claude Code
+    "bypass permissions",   # tryb uprawnień w stopce
+    "\u276f",               # ❯ — znak zachęty
+    "Try \"",               # podpowiedź w pustym polu
+    "context left",         # stopka Codex CLI („100% context left”)
+)
+
+#: Ile razy najwyżej ponawiamy wklejenie, gdy nie dotarło, i co ile sekund.
+_INTRO_MAX_ATTEMPTS = 5
+_INTRO_RETRY_SEC = 3
+#: Po tylu sekundach próbujemy mimo braku znaku zachęty — provider może
+#: rysować interfejs, którego nie znamy, a cisza jest lepsza niż nic.
+_INTRO_READY_GRACE_SEC = 45.0
+
+
+def cli_ready_for_intro(screen_text: str) -> bool:
+    """Czy CLI zdążyło narysować interfejs i czyta wejście."""
+    if not screen_text:
+        return False
+    return any(marker in screen_text for marker in _CLI_READY_MARKERS)
+
+
+def intro_delivery_probe(intro_prompt: str) -> str:
+    """Fragment kontekstu, po którym poznajemy, że wklejenie dotarło.
+
+    Bierzemy koniec promptu: zaraz po wklejeniu widać go przy kursorze,
+    a po zatwierdzeniu — w historii rozmowy.
+    """
+    for line in reversed((intro_prompt or "").split("\n")):
+        line = line.strip()
+        if len(line) >= 20:
+            return line[:60]
+    return ""
+
+
+def intro_was_delivered(screen_text: str, intro_prompt: str) -> bool:
+    """Czy wklejony kontekst widać w buforze terminala."""
+    probe = intro_delivery_probe(intro_prompt)
+    if not probe:
+        return True          # nie ma czego sprawdzać — nie zapętlaj ponowień
+    return probe in (screen_text or "")
+
+
+def build_intro_inject_payload(intro_prompt: str) -> bytes:
+    """Bajty kontekstu startowego podawane do PTY jednym `feed_child`.
+
+    Enter NIE może iść osobnym, opóźnionym wywołaniem: VTE wypycha do PTY
+    porcjami w pętli głównej i 149 kB schodzi ~3,7 s, więc Enter wysłany
+    po stałym czasie lądował w środku strumienia — CLI brało go za kolejną
+    linię wklejenia, reszta tekstu dopływała po nim i nic się nie wysyłało
+    (dokładnie to widać było w zakładce: pełny kontekst w polu, zero
+    wysłanych wiadomości). Doklejony do tej samej porcji CR jest zawsze
+    ostatni, bo VTE zachowuje kolejność — wyścig znika niezależnie od
+    rozmiaru kontekstu i szybkości maszyny.
+    """
+    body = (intro_prompt or "").rstrip("\n").encode("utf-8")
+    if not body:
+        return b""
+    return _PASTE_BEGIN + body + _PASTE_END + b"\r"
 
 # Key groups used by the typing guard (_typing_state_after_key).
 # Raw GDK integer values so the sets are importable without GTK,
@@ -159,7 +250,7 @@ def extract_rules_inject_bytes(
     rules_inject pass.
 
     R7b (pinned by #93): the rules block format MUST be identical
-    across all AI providers — Claude/Copilot/Aider all receive the
+    across all AI providers — Claude/Copilot/Codex all receive the
     same bytes. The format is whatever `ctx rules inject <project>`
     produces, stripped of trailing whitespace, encoded as UTF-8. The
     `provider_name` argument is kept in the signature on purpose:
@@ -244,6 +335,16 @@ def should_run_auto_trigger(ai_config: dict | None, registry) -> bool:
     return bool(provider.capabilities.task_auto_trigger)
 
 
+def _set_accel_hint(item, keyval, mods):
+    """Podpowiedź skrótu po prawej stronie pozycji menu (bez grupy skrótów)."""
+    try:
+        child = item.get_child()
+        if isinstance(child, Gtk.AccelLabel):
+            child.set_accel(keyval, mods)
+    except Exception:
+        pass
+
+
 class TerminalTab(Gtk.Box):
     """Zakładka terminala — lokalny shell lub SSH."""
 
@@ -299,6 +400,14 @@ class TerminalTab(Gtk.Box):
         self.terminal.connect("key-press-event", self._on_key_press)
         self.terminal.connect("button-press-event", self._on_button_press)
 
+        # Pasek „Kopiuj adres logowania” (ZAD-047) — stan przed podpięciem
+        # sygnału, bo contents-changed potrafi przyjść zaraz po spawnie.
+        self._login_bar = None
+        self._login_url = None
+        self._login_scan_timer = None
+        self._notice_bar = None
+        self.terminal.connect("contents-changed", self._on_contents_changed_login)
+
         # Drag & drop — accept files, paste path into terminal
         self.terminal.drag_dest_set(
             Gtk.DestDefaults.ALL,
@@ -319,8 +428,22 @@ class TerminalTab(Gtk.Box):
         self._task_session_id = str(uuid.uuid4())
         self._inject_pending = None  # (project, count, refresh_every) when rules inject is due
         self._inject_pending_ts = 0.0  # monotonic ts when pending was set (for hard-cap force-fire)
+        # Comms (2026-09): "[COMMS] …" line waiting for a quiet moment, and
+        # the per-tab inbox poller that produces it (comms/notifier.py).
+        self._comms_pending = None
+        self._comms_pending_ts = 0.0
+        # PRB-003: kontekst startowy za duży na argv czeka tu na pierwszy
+        # spokojny moment i wchodzi przez PTY (patrz queue_intro_prompt).
+        self._intro_pending = None
+        self._intro_pending_ts = 0.0
+        self._intro_text = ""        # kopia do sprawdzenia dostarczenia i ponowień
+        self._intro_attempts = 0
+        self._child_alive = True
+        self._child_pid = None
+        self._comms_notifier = None
         self._last_content_change = 0.0  # monotonic ts of last VTE contents-changed event
         self._user_is_typing = False  # True while user has uncommitted text in the input line
+        self._last_key_ts = 0.0  # monotonic time of the last key press (typing guard staleness)
         self._stats_bar = None
         # Per-tab plugin gating (Etap 8). None = backwards-compat: every
         # globally-enabled plugin contributes to this tab's intro prompt and
@@ -357,6 +480,11 @@ class TerminalTab(Gtk.Box):
                     self.ai_config, _reg,
                 )
                 if reader is not None:
+                    # Czytnik wiąże się z procesem CLI tej zakładki (Claude:
+                    # ~/.claude/sessions/<pid>.json) — po /clear nie zostaje
+                    # na starym pliku, a dwie zakładki w jednym katalogu nie
+                    # podbierają sobie sesji.
+                    reader.set_process_getter(lambda: self._child_pid)
                     widget_opts = stats_widget_options_for_ai_config(
                         self.ai_config, _reg,
                     )
@@ -488,6 +616,69 @@ class TerminalTab(Gtk.Box):
         return f'export SUDO_ASKPASS={quoted}\n'
 
     @staticmethod
+    def _build_docker_spawn_script(argv, log_path=None):
+        """Skrypt startowy sesji kontenerowej: `docker run …` + `exec bash`.
+
+        Ten sam kształt co natywny (`exec bash` trzyma zakładkę otwartą po
+        wyjściu z CLI), tyle że poleceniem jest `docker run`. Gdy podano
+        `log_path`, zapisujemy tam wywołanie i kod wyjścia — to jedyny
+        ślad, gdy kontener nie wstanie (R63 p. 6).
+        """
+        cmd = " ".join(shlex.quote(x) for x in argv)
+        if not log_path:
+            return f"{cmd}\nexec bash\n"
+        log = shlex.quote(str(log_path))
+        # W logu maskujemy wartości wyglądające na sekret — plik zostaje
+        # na dysku i trafia do zgłoszeń błędów.
+        logged = " ".join(shlex.quote(x) for x in docker_runtime.mask_argv(argv))
+        return (
+            f'printf \'%s docker run\\n\' "$(date -Is)" >> {log}\n'
+            f'printf \'%s\\n\' {shlex.quote(logged)} >> {log}\n'
+            f'{cmd}\n'
+            f'rc=$?\n'
+            f'printf \'exit %s\\n\' "$rc" >> {log}\n'
+            'exec bash\n'
+        )
+
+    @staticmethod
+    def _build_docker_error_script(message, log_path=None):
+        """Czytelny komunikat po polsku, gdy kontenera nie da się uruchomić."""
+        lines = "".join(
+            f'printf "  %s\\n" {shlex.quote(part)}\n'
+            for part in (str(message).splitlines() or [""])
+        )
+        log_line = (f'printf "\\nLog: %s\\n" {shlex.quote(str(log_path))}\n'
+                    if log_path else "")
+        return (
+            'printf "\\n\\033[1;31m━━━ Sesja w kontenerze Docker nie wystartowała ━━━\\033[0m\\n\\n"\n'
+            f'{lines}'
+            'printf "\\nMożesz uruchomić tę sesję natywnie przyciskiem nad terminalem\\n"\n'
+            'printf "albo wyłączyć tryb kontenerowy w ustawieniach sesji.\\n\\n"\n'
+            f'{log_line}'
+            'exec bash\n'
+        )
+
+    @staticmethod
+    def _build_notice_script(notice):
+        """Skrypt: wypisz komunikat i zostaw interaktywną powłokę."""
+        return f"printf '\\n%s\\n\\n' {shlex.quote(notice)}\nexec bash\n"
+
+    def _spawn_notice_shell(self, notice, work_dir):
+        """Powłoka z komunikatem zamiast CLI (wycofany provider)."""
+        self.terminal.spawn_async(
+            Vte.PtyFlags.DEFAULT,
+            work_dir,
+            ["/bin/bash", "-c", self._build_notice_script(notice)],
+            None,
+            GLib.SpawnFlags.DEFAULT,
+            None,
+            None,
+            -1,
+            None,
+            self._on_child_spawned,
+        )
+
+    @staticmethod
     def _build_binary_not_found_script(provider):
         """Generic 'binary not found' error message for any provider.
 
@@ -517,48 +708,8 @@ class TerminalTab(Gtk.Box):
         )
 
     @staticmethod
-    def _materialize_rules_file(config):
-        """BUG#3: materialize ctx rules to a per-spawn temp file and
-        store path in `config["provider_options"]["rules_file"]`.
-        Provider's build_argv may surface this as --read so the LLM
-        sees rules from prompt #1 instead of waiting for the periodic
-        PTY-feed inject_every threshold."""
-        project_dir = config.get("project_dir")
-        if not project_dir:
-            return
-        try:
-            from bterminal.ctx.helpers import _resolve_ctx_project_name
-            proj = _resolve_ctx_project_name(project_dir)
-        except Exception:
-            return
-        if not proj:
-            return
-        try:
-            result = subprocess.run(
-                ["ctx", "rules", "inject", proj],
-                capture_output=True, text=True, timeout=5,
-            )
-            block = result.stdout.strip()
-        except Exception:
-            return
-        if not block:
-            return
-        # Per-spawn temp file. PID + monotonic time = unique enough.
-        import tempfile
-        fd, path = tempfile.mkstemp(
-            prefix=f"_bt_aider_rules_{os.getpid()}_",
-            suffix=".md",
-        )
-        try:
-            with os.fdopen(fd, "w") as f:
-                f.write(block)
-        except Exception:
-            return
-        opts = config.setdefault("provider_options", {})
-        opts["rules_file"] = path
-
-    @staticmethod
-    def _build_spawn_script(provider, config, intro_prompt, askpass_path=None):
+    def _build_spawn_script(provider, config, intro_prompt, askpass_path=None,
+                            env_exports=""):
         """Pure function: bash -c script for spawning an AI CLI binary.
 
         argv comes from provider.build_argv(); we shlex-quote each
@@ -575,7 +726,6 @@ class TerminalTab(Gtk.Box):
         that skips the read-loop. On cache miss (None) or post-cancel
         fallback we revert to the legacy per-tab interactive read-loop.
         """
-        TerminalTab._materialize_rules_file(config)
         argv = provider.build_argv(config, intro_prompt)
         if not argv:
             # Provider couldn't build argv (typically: binary missing).
@@ -585,6 +735,9 @@ class TerminalTab(Gtk.Box):
 
         cmd_str = " ".join(shlex.quote(x) for x in argv)
         opts = config.get("provider_options") or config
+        # Comms (2026-09): identity exports go first so both the sudo
+        # prologue and the CLI see BTERMINAL_AGENT_* / BTERMINAL_COMMS_URL.
+        env_exports = env_exports or ""
         if opts.get("sudo") and provider.capabilities.supports_sudo:
             if askpass_path:
                 prologue = TerminalTab._build_shared_askpass_prologue(
@@ -592,8 +745,8 @@ class TerminalTab(Gtk.Box):
                 )
             else:
                 prologue = TerminalTab._INTERACTIVE_SUDO_READ_LOOP
-            return prologue + f"{cmd_str}\nexec bash\n"
-        return f"{cmd_str}\nexec bash\n"
+            return env_exports + prologue + f"{cmd_str}\nexec bash\n"
+        return env_exports + f"{cmd_str}\nexec bash\n"
 
     def _resolve_sudo_askpass_path(self):
         """BUG#31d: pull the shared askpass path from the app-level cache.
@@ -616,144 +769,73 @@ class TerminalTab(Gtk.Box):
         prompt()
         return cache.get_path()
 
-    def _aider_resolve_model(self, provider, config):
-        """Mirror AiderProvider.build_argv's --model resolution chain.
+    def _docker_session_env(self, config, comms_env=None):
+        """Zmienne środowiskowe przekazywane do kontenera.
 
-        Priority: per-session opts.model → global default_local_model_for_provider
-        → provider.capabilities.default_model → hardcoded fallback.
+        Sesja natywna dziedziczy środowisko procesu BTerminala i dokłada
+        `export` w prologu; kontener nie dziedziczy nic, więc te same
+        pary podajemy jawnie przez `-e`. Źródło jest jedno — mapa
+        tożsamości z comms (`spawn_env_map`) — plus rola sesji.
         """
-        opts = config.get("provider_options") or {}
-        model = opts.get("model")
-        if not model:
-            try:
-                from bterminal.config import _OPTIONS
-                mapping = _OPTIONS.get("default_local_model_for_provider") or {}
-                model = mapping.get("aider")
-            except Exception:
-                model = None
-        return (model
-                or getattr(provider.capabilities, "default_model", None)
-                or "openai/qwen2.5-coder:0.5b")
+        env = dict(comms_env or {})
+        rola = env.get("BTERMINAL_AGENT_ROLE") or (config.get("provider_options") or {}).get("rola")
+        if rola:
+            env["OPERATY_ROLA"] = str(rola)
+        return env
 
-    def _aider_resolve_missing_model(self, provider, config):
-        """Pre-spawn safety net for aider — see BUG#19.
+    def _docker_spawn(self, config, provider, intro_prompt, comms_env=None):
+        """Skrypt startowy sesji w kontenerze albo komunikat o błędzie (R63).
 
-        Returns:
-          - original (or amended) `config` dict to proceed with spawn
-          - None to abort spawn (user cancelled the dialog)
+        Polecenie CLI budujemy tym samym `provider.build_argv`, co natywnie —
+        `docker run` jest wyłącznie prefiksem.
         """
-        from bterminal.providers.aider import (
-            is_model_available, list_installed_models,
+        ok, message = docker_runtime.validate(config)
+        log_path = docker_runtime.run_log_path(config, CONFIG_DIR)
+        if not ok:
+            self._docker_offer_native(config, message)
+            return self._build_docker_error_script(message, log_path)
+
+        docker_runtime.prepare_state(
+            config, CONFIG_DIR,
+            managed_settings=(config.get("provider_options") or {}).get("managed_settings"),
         )
-        model = self._aider_resolve_model(provider, config)
-        if is_model_available(model):
-            return config
+        docker_argv = docker_runtime.build_argv(
+            config, provider.build_argv(config, intro_prompt), config_dir=CONFIG_DIR,
+            env=self._docker_session_env(config, comms_env),
+            project_dir=config.get("project_dir"),
+            agent_login=(comms_env or {}).get("BTERMINAL_AGENT_LOGIN"),
+        )
+        self._docker_container = docker_runtime.container_name(config)
+        return self._build_docker_spawn_script(docker_argv, log_path)
 
-        action, picked = self._aider_show_missing_model_dialog(
-            model, list_installed_models())
-
-        if action == "skip":
-            return config  # spawn anyway — user accepts raw litellm error
-        if action == "pick" and picked:
-            new_config = dict(config)
-            new_opts = dict(new_config.get("provider_options") or {})
-            new_opts["model"] = picked
-            new_config["provider_options"] = new_opts
-            return new_config
-        if action == "wizard":
-            # BUG#22: hand off to the CLI wizard in a fresh tab.
-            # After it exits, app._on_aider_wizard_done checks the sentinel
-            # and (if it matches this session_id) spawns aider with the
-            # newly-chosen model — no user click required.
-            # idle_add: we're still inside the dialog response handler.
-            # Deferring lets the dialog tear down before append_page +
-            # set_current_page run, otherwise GTK keeps focus on the
-            # (about-to-be-aborted) aider tab.
-            GLib.idle_add(self.app.open_aider_wizard_tab, config)
-            return None  # current spawn aborts; the wizard takes over
-        return None  # cancel / closed
-
-    def _aider_show_missing_model_dialog(self, missing_tag, installed):
-        """Show 3-option dialog. Returns (action, picked_model_or_None).
-
-        action ∈ {'wizard', 'pick', 'skip', 'cancel'}
-        """
+    def _docker_offer_native(self, config, message):
+        """Pasek nad terminalem z przyciskiem „Uruchom natywnie” (R63 p. 6)."""
         try:
-            from bterminal.config import _
+            bar = Gtk.InfoBar()
+            bar.set_message_type(Gtk.MessageType.WARNING)
+            label = Gtk.Label(label=(message or _("The container did not start")).splitlines()[0])
+            label.set_line_wrap(True)
+            label.set_xalign(0)
+            bar.get_content_area().pack_start(label, True, True, 0)
+            btn = bar.add_button(_("Run natively"), Gtk.ResponseType.OK)
+            btn.set_tooltip_text(_("The same session without a container, on this machine"))
+
+            def _on_response(_bar, response):
+                if response != Gtk.ResponseType.OK:
+                    return
+                fallback = dict(config)
+                opts = dict(fallback.get("provider_options") or {})
+                opts["run_mode"] = docker_runtime.RUN_MODE_NATIVE
+                fallback["provider_options"] = opts
+                _bar.destroy()
+                self.spawn_ai_cli(fallback)
+
+            bar.connect("response", _on_response)
+            self.pack_start(bar, False, False, 0)
+            self.reorder_child(bar, 0)
+            bar.show_all()
         except Exception:
-            def _(s):
-                return s
-
-        primary = _("Brakuje modelu lokalnego dla aidera")
-        secondary = _(
-            "Model '%s' nie jest pobrany w Ollamie. Aider wystartuje, "
-            "ale przy pierwszym promptcie wypisze litellm.NotFoundError. "
-            "Co chcesz zrobić?"
-        ) % missing_tag
-
-        dlg = Gtk.MessageDialog(
-            transient_for=self.app,
-            modal=True,
-            destroy_with_parent=True,
-            message_type=Gtk.MessageType.WARNING,
-            text=primary,
-        )
-        dlg.format_secondary_text(secondary)
-        dlg.add_button(_("Uruchom wizarda"), 1)
-        if installed:
-            dlg.add_button(_("Wybierz inny model"), 2)
-        dlg.add_button(_("Pomiń (uruchom mimo to)"), 3)
-        dlg.add_button(_("Anuluj"), Gtk.ResponseType.CANCEL)
-        resp = dlg.run()
-        dlg.destroy()
-
-        if resp == 1:
-            return ("wizard", None)
-        if resp == 2:
-            picked = self._aider_pick_installed_model(installed)
-            return ("pick", picked) if picked else ("cancel", None)
-        if resp == 3:
-            return ("skip", None)
-        return ("cancel", None)
-
-    def _aider_pick_installed_model(self, installed):
-        """Modal combo dialog over `installed`. Returns tag or None."""
-        try:
-            from bterminal.config import _
-        except Exception:
-            def _(s):
-                return s
-
-        dlg = Gtk.Dialog(
-            title=_("Wybierz model lokalny"),
-            transient_for=self.app,
-            modal=True,
-            destroy_with_parent=True,
-        )
-        dlg.add_buttons(
-            _("Anuluj"), Gtk.ResponseType.CANCEL,
-            _("OK"), Gtk.ResponseType.OK,
-        )
-        box = dlg.get_content_area()
-        box.set_spacing(8)
-        box.set_margin_start(12)
-        box.set_margin_end(12)
-        box.set_margin_top(12)
-        box.set_margin_bottom(12)
-        box.pack_start(Gtk.Label(label=_("Dostępne modele Ollama:")), False, False, 0)
-        combo = Gtk.ComboBoxText()
-        for tag in installed:
-            combo.append_text(tag)
-        combo.set_active(0)
-        box.pack_start(combo, False, False, 0)
-        dlg.show_all()
-        resp = dlg.run()
-        picked = combo.get_active_text() if resp == Gtk.ResponseType.OK else None
-        dlg.destroy()
-        # Aider expects `openai/<tag>` (litellm prefix), preserve convention.
-        if picked and "/" not in picked:
-            picked = "openai/" + picked
-        return picked
+            pass   # komunikat w terminalu zostaje niezależnie od paska
 
     def spawn_ai_cli(self, config):
         """Spawn an AI CLI session — provider-aware dispatch (T2.1).
@@ -768,38 +850,61 @@ class TerminalTab(Gtk.Box):
         only when both the session requests it and the provider
         capability supports_sudo is True.
 
-        Raises KeyError if the named provider isn't registered. The
-        caller (TerminalTab.__init__) shows a fallback error in the
-        terminal rather than crashing the GTK main loop.
+        Raises KeyError if the named provider isn't registered. Wyjątek:
+        provider wycofany z BTerminala (np. aider) — sesja zapisana
+        z nim otwiera zwykłą powłokę z komunikatem, co zrobić dalej.
         """
-        from bterminal.providers import get_registry
+        from bterminal.providers import get_registry, removed_provider_message
 
         provider_name = config.get("provider", "claude")
         try:
             provider = get_registry().get(provider_name)
         except KeyError:
-            # Re-raise with a friendlier message so callers can decide
-            # whether to surface in-terminal or in the GTK statusbar.
-            raise
+            notice = removed_provider_message(provider_name)
+            if notice is None:
+                raise
+            self._spawn_notice_shell(
+                notice,
+                config.get("project_dir") or os.environ.get("HOME", "/"),
+            )
+            return
 
         binary = provider.find_binary()
         work_dir = config.get("project_dir") or os.environ.get("HOME", "/")
-
-        # BUG#19: aider pre-spawn check — without an installed Ollama model
-        # the user would see a raw `litellm.NotFoundError` in VTE.
-        if binary and provider_name == "aider":
-            config = self._aider_resolve_missing_model(provider, config)
-            if config is None:
-                return  # user picked Anuluj / closed dialog
 
         intro_prompt = ""
         if not binary:
             script = self._build_binary_not_found_script(provider)
         else:
+            # Comms (2026-09): register this tab's agent on the hub BEFORE
+            # the intro prompt is computed — the "--- Comms ---" section
+            # embeds the peer list + unread counters returned here. Never
+            # blocks the spawn: hub down → onboarding None + error text.
+            from bterminal.comms import identity as _comms_identity
+            env_exports = ""
+            if _comms_identity.has_identity(config) and _comms_identity.comms_enabled():
+                _comms_identity.register_tab(self.app, self)
+                # F2 (ZAD-062): effort z hubu do argv tej sesji (kopia configu — nie do zapisu w ai_sessions.json)
+                _desired = _comms_identity.desired_at_spawn(_comms_identity.get_identity(config),
+                                                            _comms_identity.client_url())
+                if _desired.get("effort"):
+                    config = dict(config, fleet_effort=_desired.get("effort"))
+                env_exports = _comms_identity.spawn_env_exports(
+                    _comms_identity.get_identity(config),
+                    _comms_identity.client_url(),
+                    getattr(self, "_comms_session_id", "") or "",
+                )
             from bterminal.helpers import _compute_intro_prompt_for_tab
             intro_prompt = _compute_intro_prompt_for_tab(self.app, self) or ""
             from bterminal.debug_rest import record_feed
             record_feed("intro_prompt", intro_prompt.encode())
+            # PRB-003: prompt ponad limit execve nie jedzie w argv — spawn
+            # padłby na E2BIG bez żadnego komunikatu. Dostarczamy go po
+            # starcie przez PTY, tym samym slotem bezczynności co komunikator.
+            argv_prompt = intro_prompt
+            if not intro_prompt_fits_argv(intro_prompt):
+                argv_prompt = ""
+                self.queue_intro_prompt(intro_prompt)
             # BUG#31d: resolve shared askpass path before spawn so the
             # modal dialog (if needed) runs synchronously on the main
             # loop before terminal.spawn_async kicks in.
@@ -807,9 +912,23 @@ class TerminalTab(Gtk.Box):
             askpass_path = None
             if opts.get("sudo") and provider.capabilities.supports_sudo:
                 askpass_path = self._resolve_sudo_askpass_path()
-            script = self._build_spawn_script(
-                provider, config, intro_prompt, askpass_path=askpass_path,
-            )
+            if docker_runtime.is_docker(config):
+                # R63 (ZAD-036): to samo argv, tylko prefiks `docker run`.
+                # Tożsamość agenta jedzie przez `-e` zamiast prologu bash,
+                # bo kontener nie dziedziczy środowiska BTerminala.
+                script = self._docker_spawn(
+                    config, provider, argv_prompt,
+                    comms_env=_comms_identity.spawn_env_map(
+                        _comms_identity.get_identity(config),
+                        _comms_identity.client_url(),
+                        getattr(self, "_comms_session_id", "") or "",
+                    ) if _comms_identity.has_identity(config) else {},
+                )
+            else:
+                script = self._build_spawn_script(
+                    provider, config, argv_prompt, askpass_path=askpass_path,
+                    env_exports=env_exports,
+                )
 
         self.terminal.spawn_async(
             Vte.PtyFlags.DEFAULT,
@@ -821,15 +940,27 @@ class TerminalTab(Gtk.Box):
             None,
             -1,
             None,
-            None,
+            # R65 (ZAD-041): zapamiętujemy PID dziecka — zdalne „zamknij
+            # z kill” musi mieć co ubić, gdy zwykłe zamknięcie nie działa.
+            self._on_child_spawned,
         )
 
-        # BUG#27: providers that can't take intro_prompt via argv (aider —
-        # no --message-init) deliver it through the PTY after a delay.
-        # Default base-class implementation is a no-op, so Claude/Copilot
-        # paths are unchanged.
-        if binary and intro_prompt:
+        # BUG#27: hook for plugin providers that can't take intro_prompt
+        # via argv. Default base-class implementation is a no-op, so the
+        # bundled Claude/Copilot/Codex paths are unchanged.
+        if binary and intro_prompt and self._intro_pending is None:
             provider.inject_intro_prompt(self.terminal, intro_prompt)
+
+        # Comms (2026-09): start the inbox poller once the agent is registered.
+        if binary and getattr(self, "_comms_onboarding", None):
+            try:
+                from bterminal.comms.notifier import start_for_tab
+                start_for_tab(self)
+                # Etap C: slim Comms strip under the terminal (login, unread, queue).
+                from bterminal.ui.comms_bar import attach_comms_bar
+                attach_comms_bar(self)
+            except Exception:
+                pass
 
     # T4.6.1 (2026-05-07): the `spawn_claude` legacy alias was removed.
     # Callers must use spawn_ai_cli(config) directly. Sessions whose
@@ -873,11 +1004,11 @@ class TerminalTab(Gtk.Box):
             event.keyval,
             bool(mod & ctrl),
         )
+        self._last_key_ts = time.monotonic()
 
         # Ctrl+Shift+C: copy
         if mod == (ctrl | shift) and event.keyval in (Gdk.KEY_C, Gdk.KEY_c):
-            if terminal.get_has_selection():
-                terminal.copy_clipboard_format(Vte.Format.TEXT)
+            self.copy_selection()
             return True
 
         # Ctrl+Shift+V: paste (clipboard image → save & paste path, else text)
@@ -1068,34 +1199,44 @@ class TerminalTab(Gtk.Box):
         if event.button == 3:  # right click
             menu = Gtk.Menu()
 
-            item_copy = Gtk.MenuItem(label="Copy")
+            item_copy = Gtk.MenuItem(label=_("Copy"))
             item_copy.set_sensitive(terminal.get_has_selection())
-            item_copy.connect("activate", lambda _: terminal.copy_clipboard_format(Vte.Format.TEXT))
+            _set_accel_hint(item_copy, Gdk.KEY_c,
+                            Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK)
+            item_copy.connect("activate", lambda _i: self.copy_selection())
             menu.append(item_copy)
 
             clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
             has_image = clipboard.wait_is_image_available()
 
-            item_paste = Gtk.MenuItem(label="Paste")
+            item_paste = Gtk.MenuItem(label=_("Paste"))
+            _set_accel_hint(item_paste, Gdk.KEY_v,
+                            Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK)
             if has_image:
                 item_paste.connect("activate",
-                                   lambda _: self._paste_clipboard_image_path() or
+                                   lambda _i: self._paste_clipboard_image_path() or
                                    terminal.paste_clipboard())
             else:
-                item_paste.connect("activate", lambda _: terminal.paste_clipboard())
+                item_paste.connect("activate", lambda _i: terminal.paste_clipboard())
             menu.append(item_paste)
 
             menu.append(Gtk.SeparatorMenuItem())
 
-            item_select_all = Gtk.MenuItem(label="Select All")
-            item_select_all.connect("activate", lambda _: terminal.select_all())
+            item_select_all = Gtk.MenuItem(label=_("Select All"))
+            item_select_all.connect("activate", lambda _i: terminal.select_all())
             menu.append(item_select_all)
+
+            if self.screen_login_url():
+                menu.append(Gtk.SeparatorMenuItem())
+                item_login = Gtk.MenuItem(label=_("Copy login URL"))
+                item_login.connect("activate", lambda _i: self.copy_login_url())
+                menu.append(item_login)
 
             menu.append(Gtk.SeparatorMenuItem())
 
-            item_paste_img = Gtk.MenuItem(label="Paste Image")
+            item_paste_img = Gtk.MenuItem(label=_("Paste Image"))
             item_paste_img.set_sensitive(_clipboard_has_image_or_path())
-            item_paste_img.connect("activate", lambda _: self._on_paste_image_to_ctx())
+            item_paste_img.connect("activate", lambda _i: self._on_paste_image_to_ctx())
             menu.append(item_paste_img)
 
             menu.show_all()
@@ -1103,8 +1244,202 @@ class TerminalTab(Gtk.Box):
             return True
         return False
 
+    # ── kopiowanie z terminala (ZAD-047) ──────────────────────────────────
+
+    #: Zwłoka między zmianą ekranu a szukaniem adresu logowania.
+    _LOGIN_SCAN_DELAY_MS = 800
+    #: Jak długo wisi komunikat „skopiowano”.
+    _NOTICE_TIMEOUT_SEC = 4
+
+    def _selected_text(self):
+        """Zaznaczenie z VTE jako tekst; pusty napis, gdy nic nie zaznaczono."""
+        terminal = self.terminal
+        if not terminal.get_has_selection():
+            return ""
+        text = None
+        getter = getattr(terminal, "get_text_selected", None)
+        if getter is not None:
+            try:
+                got = getter(Vte.Format.TEXT)
+            except TypeError:      # starsze VTE: bez argumentu formatu
+                got = getter()
+            except Exception:
+                got = None
+            text = got[0] if isinstance(got, tuple) else got
+        if text is None:
+            terminal.copy_clipboard_format(Vte.Format.TEXT)
+            text = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text()
+        return text or ""
+
+    def _screen_text(self):
+        """Widoczny ekran zakładki jako tekst (pusty przy błędzie VTE)."""
+        try:
+            got = self.terminal.get_text_format(Vte.Format.TEXT)
+        except Exception:
+            return ""
+        text = got[0] if isinstance(got, tuple) else got
+        return text or ""
+
+    def screen_login_url(self):
+        """Adres logowania widoczny na ekranie zakładki albo None."""
+        return remote_control.find_login_url(self._screen_text())
+
+    def _write_clipboard(self, text):
+        """Tekst do CLIPBOARD i PRIMARY; False, gdy schowek go nie przyjął."""
+        if not text:
+            return False
+        try:
+            clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+            clipboard.set_text(text, -1)
+            clipboard.store()
+            # PRIMARY osobno, żeby wklejenie środkowym przyciskiem też działało.
+            Gtk.Clipboard.get(Gdk.SELECTION_PRIMARY).set_text(text, -1)
+            return clipboard.wait_for_text() == text
+        except Exception:
+            return False
+
+    def copy_selection(self):
+        """Ctrl+Shift+C i „Kopiuj”: zaznaczenie bez łamań z zawijania."""
+        raw = self._selected_text()
+        if not raw:
+            return False
+        if not self._write_clipboard(remote_control.join_wrapped_text(raw)):
+            self._show_notice(
+                _("Could not copy — click the window and try again."), warning=True)
+            return False
+        return True
+
+    def copy_login_url(self):
+        """Pełny adres logowania z ekranu do schowka."""
+        url = self.screen_login_url()
+        if not url:
+            self._show_notice(_("No login URL on screen."), warning=True)
+            return False
+        if not self._write_clipboard(url):
+            self._show_notice(
+                _("Could not copy — click the window and try again."), warning=True)
+            return False
+        self._show_notice(_("Login URL copied."))
+        return True
+
+    def _on_contents_changed_login(self, terminal):
+        """Zmiana ekranu odpala jedno sprawdzenie adresu, nie serię."""
+        if self._login_scan_timer is not None:
+            return
+        self._login_scan_timer = GLib.timeout_add(
+            self._LOGIN_SCAN_DELAY_MS, self._refresh_login_bar)
+
+    def _refresh_login_bar(self):
+        """Pasek z „Kopiuj adres logowania” pojawia się i znika razem z adresem."""
+        self._login_scan_timer = None
+        url = self.screen_login_url()
+        self._login_url = url
+        if url and self._login_bar is None:
+            self._login_bar = self._build_login_bar()
+        elif not url and self._login_bar is not None:
+            try:
+                self._login_bar.destroy()
+            except Exception:
+                pass
+            self._login_bar = None
+        return False   # jednorazowo (GLib.timeout_add)
+
+    def _build_login_bar(self):
+        try:
+            bar = Gtk.InfoBar()
+            bar.set_message_type(Gtk.MessageType.INFO)
+            label = Gtk.Label(label=_("Login URL on screen"))
+            label.set_xalign(0)
+            bar.get_content_area().pack_start(label, True, True, 0)
+            button = bar.add_button(_("Copy login URL"), Gtk.ResponseType.OK)
+            button.set_tooltip_text(_("Copies the full URL, unwrapped"))
+
+            def _on_response(_bar, response):
+                if response == Gtk.ResponseType.OK:
+                    self.copy_login_url()
+
+            bar.connect("response", _on_response)
+            self.pack_start(bar, False, False, 0)
+            self.reorder_child(bar, 0)
+            bar.show_all()
+            return bar
+        except Exception:
+            return None
+
+    def _show_notice(self, message, warning=False):
+        """Jednozdaniowy pasek nad terminalem zamiast cichej porażki."""
+        try:
+            if self._notice_bar is not None:
+                self._notice_bar.destroy()
+                self._notice_bar = None
+            bar = Gtk.InfoBar()
+            bar.set_message_type(
+                Gtk.MessageType.WARNING if warning else Gtk.MessageType.INFO)
+            label = Gtk.Label(label=message)
+            label.set_xalign(0)
+            bar.get_content_area().pack_start(label, True, True, 0)
+            self._notice_bar = bar
+            self.pack_start(bar, False, False, 0)
+            self.reorder_child(bar, 0)
+            bar.show_all()
+            GLib.timeout_add_seconds(self._NOTICE_TIMEOUT_SEC, self._hide_notice, bar)
+        except Exception:
+            pass
+
+    def _hide_notice(self, bar):
+        if self._notice_bar is bar:
+            self._notice_bar = None
+        try:
+            bar.destroy()
+        except Exception:
+            pass
+        return False
+
     def _on_child_exited(self, terminal, status):
+        # R64 (ZAD-037): obecność agenta liczy się ze stanu zakładki, więc
+        # koniec procesu musi być widoczny natychmiast — inaczej zamknięty
+        # agent świeciłby na zielono do wygaszenia po stronie hubu.
+        self._child_alive = False
+        notifier = getattr(self, "_comms_notifier", None)
+        if notifier is not None:
+            try:
+                notifier.report_presence_now()
+            except Exception:
+                pass
         self.app.on_tab_child_exited(self)
+
+    def _on_child_spawned(self, terminal, pid, error, *_args) -> None:
+        """Callback VTE po starcie procesu — zapisuje PID i ewentualny błąd."""
+        self._child_pid = None if (error is not None or not pid or pid < 0) else int(pid)
+        if error is not None:
+            self._child_alive = False
+            self._show_spawn_failure(error)
+
+    def _show_spawn_failure(self, error) -> None:
+        """Wypisuje w terminalu powód nieudanego startu procesu (PRB-003).
+
+        VTE zgłasza taki błąd wyłącznie w tym callbacku, a stderr
+        BTerminala zwykle idzie do /dev/null — bez tego użytkownik widzi
+        pustą zakładkę z migającym kursorem i nie ma z czego wnioskować.
+        """
+        try:
+            from bterminal.config import _
+        except Exception:
+            def _(s):
+                return s
+        detail = (getattr(error, "message", None) or str(error) or "").strip()
+        header = _("Nie udało się uruchomić procesu w tej zakładce.")
+        try:
+            self.terminal.feed(
+                ("\r\n\033[1;31m━━━ " + header + " ━━━\033[0m\r\n\r\n  "
+                 + detail.replace("\n", "\r\n  ") + "\r\n").encode("utf-8")
+            )
+        except Exception:
+            pass
+
+    def is_child_alive(self) -> bool:
+        """Czy proces agenta w tej zakładce jeszcze żyje (sygnał obecności)."""
+        return bool(getattr(self, "_child_alive", True))
 
     def _on_title_changed(self, terminal):
         title = terminal.get_window_title()
@@ -1123,6 +1458,7 @@ class TerminalTab(Gtk.Box):
     _IDLE_QUIET_SEC = 2.0
     _IDLE_HARD_CAP_SEC = 60.0
     _IDLE_POLL_SEC = 1
+    _TYPING_STALE_SEC = 30.0  # no key for this long → the typing guard no longer blocks injection
 
     def _on_contents_changed_tasks(self, terminal):
         """Record monotonic ts of last VTE content change.
@@ -1139,10 +1475,164 @@ class TerminalTab(Gtk.Box):
         is armed.
         """
         self._last_content_change = time.monotonic()
-        if self._task_idle_timer is None and (self._inject_pending or self._task_project):
+        if self._task_idle_timer is None and (
+            self._intro_pending or self._inject_pending
+            or self._comms_pending or self._task_project
+        ):
             self._task_idle_timer = GLib.timeout_add_seconds(
                 self._IDLE_POLL_SEC, self._idle_check_tick
             )
+
+    # ── Slot kontekstu startowego (PRB-003) ───────────────────────────────
+
+    def queue_intro_prompt(self, text: str) -> None:
+        """Kolejkuje kontekst startowy do wstrzyknięcia przez PTY po starcie.
+
+        Wołane ze `spawn_ai_cli`, gdy prompt nie mieści się w argumencie
+        execve. Zachowuje się jak slot komunikatora: czeka na pierwszy
+        spokojny moment (albo twardy limit `_IDLE_HARD_CAP_SEC`) i nie
+        wchodzi, gdy operator pisze w zakładce.
+        """
+        if not text:
+            return
+        self._intro_pending = text
+        self._intro_pending_ts = time.monotonic()
+        self._intro_text = text
+        if self._task_idle_timer is None:
+            self._task_idle_timer = GLib.timeout_add_seconds(
+                self._IDLE_POLL_SEC, self._idle_check_tick
+            )
+
+    def _screen_text(self) -> str:
+        """Widoczna treść terminala — do oceny, czy CLI jest gotowe."""
+        try:
+            import gi
+            gi.require_version("Vte", "2.91")
+            from gi.repository import Vte as _Vte
+            text = self.terminal.get_text_format(_Vte.Format.TEXT)
+        except Exception:
+            return ""
+        if isinstance(text, (list, tuple)):
+            text = text[0]
+        return text or ""
+
+    def _intro_wait_reason(self) -> str | None:
+        """Dlaczego kontekst jeszcze nie wszedł (albo None, gdy można wysłać)."""
+        if not self._intro_pending:
+            return None
+        waited = time.monotonic() - self._intro_pending_ts
+        if waited >= _INTRO_READY_GRACE_SEC:
+            return None          # nie znamy tego interfejsu — próbujemy mimo to
+        if not cli_ready_for_intro(self._screen_text()):
+            return f"CLI jeszcze się uruchamia ({int(waited)} s)"
+        return None
+
+    def _do_inject_intro(self) -> None:
+        """Wkleja kontekst startowy do PTY i sprawdza, czy faktycznie dotarł."""
+        text = self._intro_pending
+        self._intro_pending = None
+        if not text:
+            return
+        payload = build_intro_inject_payload(text)
+        if not payload:
+            return
+        from bterminal.debug_rest import record_feed
+        record_feed("intro_prompt", payload)
+        self._intro_attempts += 1
+        self.terminal.feed_child(payload)
+        # Wklejenie bywa połykane, gdy CLI akurat przemalowuje interfejs —
+        # sprawdzamy bufor i w razie czego ponawiamy, zamiast zostawiać
+        # zakładkę bez kontekstu (użytkownik nie ma jak tego zauważyć).
+        GLib.timeout_add_seconds(_INTRO_RETRY_SEC, self._verify_intro_delivery)
+
+    def _verify_intro_delivery(self) -> bool:
+        """Czy wklejony kontekst widać w terminalu; jeśli nie — ponów."""
+        text = self._intro_text
+        if not text or self._intro_pending:
+            return False
+        if intro_was_delivered(self._screen_text(), text):
+            return False
+        if self._intro_attempts >= _INTRO_MAX_ATTEMPTS:
+            return False
+        self._intro_pending = text
+        self._intro_pending_ts = time.monotonic()
+        if self._task_idle_timer is None:
+            self._task_idle_timer = GLib.timeout_add_seconds(
+                self._IDLE_POLL_SEC, self._idle_check_tick
+            )
+        return False
+
+    # ── Comms notification slot (2026-09) ─────────────────────────────────
+
+    def queue_comms_notification(self, text: str, on_injected=None, force: bool = False,
+                                 bypass_guard: bool = False) -> None:
+        """Called by comms/notifier.py on the GTK thread. Replaces any
+        pending line (newest counters win) and arms the idle poll so the
+        line is injected at the next quiet moment. `on_injected` runs right
+        after the bytes are fed (delivery confirmation → hub notified_at).
+        `force=True` (operator nudge) injects immediately, idle or not.
+
+        R64 (ZAD-037, PRB-002): `bypass_guard=True` (wybudzenie z panelu
+        operatora) wstrzykuje także wtedy, gdy operator pisze w zakładce —
+        wcześniej `force` przegrywał ze strażnikiem i wybudzenie po prostu
+        nie docierało.
+        """
+        if not text:
+            return
+        self._comms_pending = text
+        self._comms_pending_ts = time.monotonic()
+        self._comms_on_injected = on_injected
+        if force and (bypass_guard or not self._typing_blocks_injection()):
+            self._do_inject_comms()
+            return
+        if self._task_idle_timer is None:
+            self._task_idle_timer = GLib.timeout_add_seconds(
+                self._IDLE_POLL_SEC, self._idle_check_tick
+            )
+
+    def flush_comms_notification(self) -> bool:
+        """„Dostarcz teraz”: wstrzykuje czekającą kopertę mimo strażnika.
+
+        Zwraca False, gdy nic nie czeka — pasek Comms może wtedy zostawić
+        przycisk nieaktywny.
+        """
+        if not self._comms_pending:
+            return False
+        self._do_inject_comms()
+        return True
+
+    def comms_hold_reason(self) -> str | None:
+        """Dlaczego czekająca koperta jeszcze nie weszła (albo None).
+
+        Pasek Comms i wątek w widoku operatora pokazują to zdanie zamiast
+        milczącego „skolejkowane”.
+        """
+        if not self._comms_pending:
+            return None
+        if self._typing_blocks_injection():
+            since = max(0, int(time.monotonic() - self._comms_pending_ts))
+            return f"wstrzymane: operator pisze w tej zakładce ({since} s)"
+        waiting = max(0, int(time.monotonic() - self._comms_pending_ts))
+        return f"czeka na spokojny moment ({waiting} s)"
+
+    def _do_inject_comms(self) -> None:
+        text = self._comms_pending
+        self._comms_pending = None
+        callback = getattr(self, "_comms_on_injected", None)
+        self._comms_on_injected = None
+        if not text:
+            return
+        payload = (text.rstrip("\n")).encode("utf-8")
+        from bterminal.debug_rest import record_feed
+        record_feed("comms_notify", payload)
+        terminal = self.terminal
+        terminal.feed_child(payload)
+        GLib.timeout_add(100, lambda: terminal.feed_child(b"\r") or False)
+        if callback is not None:
+            try:
+                callback()
+            except Exception:
+                pass
 
     def _idle_check_tick(self):
         """Polled every 1s while pending / autorun is armed.
@@ -1156,12 +1646,21 @@ class TerminalTab(Gtk.Box):
         """
         # Never inject while the user has uncommitted text in the input line.
         # The poll loop continues so we fire as soon as they press Enter.
-        if self._user_is_typing:
+        if self._typing_blocks_injection():
+            return True
+
+        # Kontekst startowy ma pierwszeństwo, ale nie wolno go wysłać, zanim
+        # CLI narysuje pole wejścia — wcześniej wklejenie przepada bez śladu.
+        if self._intro_pending and self._intro_wait_reason() is not None:
             return True
 
         now = time.monotonic()
         quiet_for = now - self._last_content_change
         pending_age = (now - self._inject_pending_ts) if self._inject_pending else 0.0
+        if self._comms_pending:
+            pending_age = max(pending_age, now - self._comms_pending_ts)
+        if self._intro_pending:
+            pending_age = max(pending_age, now - self._intro_pending_ts)
 
         should_fire = quiet_for >= self._IDLE_QUIET_SEC or pending_age >= self._IDLE_HARD_CAP_SEC
         if not should_fire:
@@ -1183,11 +1682,24 @@ class TerminalTab(Gtk.Box):
         """
         self._task_idle_timer = None
 
+        # PRB-003: kontekst startowy idzie przed wszystkim innym — reguły,
+        # komunikaty i auto-trigger mają sens dopiero, gdy agent wie,
+        # nad czym pracuje.
+        if self._intro_pending:
+            self._do_inject_intro()
+            return False
+
         # Inject rules if due (only when no task is about to fire).
         # Gated by T3.7's rules_inject capability inside _do_inject_rules.
         if self._inject_pending:
             project, count, refresh_every = self._inject_pending
             self._do_inject_rules(project, count, refresh_every)
+            return False
+
+        # Comms (2026-09): a pending "[COMMS] …" line goes before the task
+        # auto-trigger — a message from a lead may void the next task.
+        if self._comms_pending:
+            self._do_inject_comms()
             return False
 
         # T3.6: capability gate — skip auto-trigger for non-supporting
@@ -1316,6 +1828,23 @@ class TerminalTab(Gtk.Box):
             # Race condition — another session claimed it between SELECT and INSERT
             db.rollback()
             return None
+
+    def _typing_blocks_injection(self) -> bool:
+        """Typing guard with staleness: uncommitted text blocks injection only
+        while keys keep coming. A prompt suggestion or a forgotten half-line
+        with no key press for _TYPING_STALE_SEC no longer holds the queue
+        (2026-09-07: agents on bt2 never received [COMMS])."""
+        if not self._user_is_typing:
+            return False
+        if self._typing_guard_active(self._last_key_ts, time.monotonic(), self._TYPING_STALE_SEC):
+            return True
+        self._user_is_typing = False
+        return False
+
+    @staticmethod
+    def _typing_guard_active(last_key_ts: float, now: float, stale_sec: float) -> bool:
+        """Pure helper: True while the last key press is younger than stale_sec."""
+        return (now - last_key_ts) < stale_sec
 
     @staticmethod
     def _typing_state_after_key(is_typing: bool, keyval: int, has_ctrl: bool) -> bool:
@@ -1465,19 +1994,19 @@ class TerminalTab(Gtk.Box):
         if not projects:
             return None
         dlg = Gtk.Dialog(
-            title="Save Image to Project",
+            title=_("Save Image to Project"),
             transient_for=self.app,
             modal=True,
         )
         dlg.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            Gtk.STOCK_OK, Gtk.ResponseType.OK,
+            _("Cancel"), Gtk.ResponseType.CANCEL,
+            _("OK"), Gtk.ResponseType.OK,
         )
         dlg.set_default_size(300, -1)
         box = dlg.get_content_area()
         box.set_border_width(12)
         box.set_spacing(8)
-        lbl = Gtk.Label(label="Select project for image:")
+        lbl = Gtk.Label(label=_("Select project for image:"))
         lbl.set_xalign(0)
         box.pack_start(lbl, False, False, 0)
         combo = Gtk.ComboBoxText()
@@ -1537,19 +2066,19 @@ class TerminalTab(Gtk.Box):
             return
 
         dlg = Gtk.Dialog(
-            title="Paste Image to Project",
+            title=_("Paste Image to Project"),
             transient_for=self.app,
             modal=True,
         )
         dlg.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            Gtk.STOCK_OK, Gtk.ResponseType.OK,
+            _("Cancel"), Gtk.ResponseType.CANCEL,
+            _("OK"), Gtk.ResponseType.OK,
         )
         dlg.set_default_size(300, -1)
         box = dlg.get_content_area()
         box.set_border_width(12)
         box.set_spacing(8)
-        lbl = Gtk.Label(label="Select project:")
+        lbl = Gtk.Label(label=_("Select project:"))
         lbl.set_xalign(0)
         box.pack_start(lbl, False, False, 0)
         combo = Gtk.ComboBoxText()

@@ -33,6 +33,8 @@ def test_defaults_has_claude_and_copilot():
     config = load_providers_config()
     assert "claude" in config["providers"]
     assert "copilot" in config["providers"]
+    assert "codex" in config["providers"]
+    assert "aider" not in config["providers"]  # wycofany 2026-12
     assert config["default_provider"] == "claude"
 
 
@@ -84,9 +86,18 @@ def test_defaults_copilot_capabilities_after_t4_2():
     assert caps["session_index_db_path"] is not None
 
 
-def test_defaults_claude_pricing_includes_known_models():
-    pricing = load_providers_config()["providers"]["claude"]["pricing"]
-    for model in ("claude-sonnet-4-6", "claude-opus-4-7", "claude-haiku-4-5"):
+def test_claude_pricing_has_single_source():
+    """Cennik Claude żyje tylko w bterminal/usage/pricing.py — defaults.json
+    nie trzyma drugiej (rozjeżdżającej się) kopii, a provider widzi
+    wspólny cennik."""
+    from bterminal.providers.claude import ClaudeProvider
+
+    claude_cfg = load_providers_config()["providers"]["claude"]
+    assert "pricing" not in claude_cfg
+    pricing = ClaudeProvider(claude_cfg).pricing
+    for model in ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5",
+                  "claude-fable-5-2", "claude-sonnet-4-6", "claude-opus-4-7",
+                  "claude-haiku-4-5"):
         assert model in pricing, f"missing pricing for {model}"
         for k in ("input", "output", "cache_read", "cache_write"):
             assert k in pricing[model], f"{model} missing {k}"
@@ -95,7 +106,7 @@ def test_defaults_claude_pricing_includes_known_models():
 
 def test_defaults_display_present_for_both():
     providers = load_providers_config()["providers"]
-    for name in ("claude", "copilot"):
+    for name in ("claude", "copilot", "codex"):
         d = providers[name]["display"]
         assert d["icon"]
         assert d["short_label"]
@@ -139,15 +150,15 @@ def test_user_override_wins_for_overridden_keys(tmp_path):
 
 
 def test_user_can_add_new_provider(tmp_path):
-    """User can append e.g. an aider provider via override."""
+    """User can append e.g. a plugin provider via override."""
     user_file = tmp_path / "providers.json"
     user_file.write_text(json.dumps({
         "providers": {
-            "aider": {
+            "plugin-cli": {
                 "display": {
                     "icon": "🛠",
-                    "short_label": "Aider",
-                    "long_label": "Aider",
+                    "short_label": "Plugin CLI",
+                    "long_label": "Plugin CLI",
                     "color": "#f9e2af"
                 },
                 "capabilities": {"intro_prompt": True}
@@ -157,8 +168,8 @@ def test_user_can_add_new_provider(tmp_path):
     config = load_providers_config(user_path=user_file)
     assert "claude" in config["providers"]
     assert "copilot" in config["providers"]
-    assert "aider" in config["providers"]
-    assert config["providers"]["aider"]["display"]["icon"] == "🛠"
+    assert "plugin-cli" in config["providers"]
+    assert config["providers"]["plugin-cli"]["display"]["icon"] == "🛠"
 
 
 def test_user_override_replaces_lists_wholesale(tmp_path):

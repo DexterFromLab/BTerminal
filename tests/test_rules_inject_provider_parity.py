@@ -2,7 +2,7 @@
 
 R7b: the rules-injection feed format MUST be identical across all AI
 providers. BTerminal stuffs `ctx rules inject <project>` stdout into
-VTE.feed_child() the exact same way for Claude, Copilot, and Aider —
+VTE.feed_child() the exact same way for Claude, Copilot, and Codex —
 no per-provider wrapping, no different newline conventions, no
 provider-specific prefix.
 
@@ -14,19 +14,12 @@ This test pins that contract via:
      fails this test, or (b) document the divergence in capabilities.
   2. The same helper is invoked from _do_inject_rules (production),
      so the test isn't testing a parallel reality.
-  3. Bonus: simulate the chat-history capture to assert that the
-     rules block reaches the user-turn position on Aider's side
-     (instead of being silently dropped at PTY boundary).
 
-The "100 prompts in Aider session" manual VM check from the auto-
-trigger plan is documented in tests/manual/README.md — when ollama
-becomes available, that's the integration smoke. The unit-level
-parity here is what catches dispatch divergence regardless of
-ollama availability.
+The unit-level parity here is what catches dispatch divergence
+without any AI CLI installed.
 """
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 import pytest
@@ -35,7 +28,7 @@ from bterminal.providers import get_registry
 from bterminal.ui.terminal_tab import extract_rules_inject_bytes
 
 REGISTRY = get_registry()
-PROVIDERS = ["claude", "copilot", "aider"]
+PROVIDERS = ["claude", "copilot", "codex"]
 
 
 # A representative rules stdout — what `ctx rules inject myproj`
@@ -55,7 +48,7 @@ SAMPLE_RULES_STDOUT = """## Project rules for myproj
 
 def test_rules_inject_bytes_identical_across_three_providers():
     """The headline #93 invariant. Same rules stdout → same bytes for
-    Claude / Copilot / Aider. If this fails, BT's PTY feed has
+    Claude / Copilot / Codex. If this fails, BT's PTY feed has
     diverged and at least one provider sees a different rules block."""
     bytes_per_provider = {
         name: extract_rules_inject_bytes(name, "myproj", SAMPLE_RULES_STDOUT)
@@ -196,49 +189,6 @@ def test_provider_declares_rules_inject_capability(provider_name):
     )
 
 
-# ─── "Captured by chat history" simulation (Aider's .md log) ──────────────
-
-
-def test_aider_chat_history_format_can_consume_rules_inject_bytes(tmp_path):
-    """Aider writes user turns to .aider.chat.history.md prefixed with
-    `#### `. Verify that the rules_inject bytes — which are NOT
-    prefixed with `#### ` because they're a raw paste — can be
-    detected when the chat history file is read back. This is the
-    'rules block appears in chat history' bonus from the auto-trigger
-    plan, simulated without an ollama daemon."""
-    rules_bytes = extract_rules_inject_bytes(
-        "aider", "myproj", SAMPLE_RULES_STDOUT)
-
-    # Simulate aider's chat-history capture: the bytes get prefixed by
-    # aider's `#### ` user-turn marker once flushed (we approximate
-    # what Aider does so AiderProvider.parse_session_stats and any
-    # downstream test can find the rules content).
-    history = tmp_path / ".aider.chat.history.md"
-    history.write_text(
-        "# aider chat\n\n"
-        "#### " + rules_bytes.decode("utf-8") + "\n\n"
-        "**Aider:** Acknowledged.\n"
-    )
-
-    text = history.read_text()
-    # Rules content shows up exactly as fed
-    assert "Project rules for myproj" in text
-    assert "Always reply concisely" in text
-    # And it lives inside a user-turn marker block (Aider format)
-    user_turn_re = re.compile(r"#### .*?Project rules", re.DOTALL)
-    assert user_turn_re.search(text), (
-        "rules block didn't land in a `#### ` user-turn block"
-    )
-
-    # The provider's own parser sees it as a response_count of >=1
-    aider = REGISTRY.get("aider")
-    stats = aider.parse_session_stats(str(history))
-    assert stats.response_count >= 1, (
-        f"AiderProvider.parse_session_stats didn't count the rules "
-        f"turn as a user-response: {stats!r}"
-    )
-
-
 # ─── Negative: an unrelated bytes path doesn't accidentally match ─────────
 
 
@@ -248,6 +198,6 @@ def test_extract_rules_inject_bytes_distinct_from_ctx_refresh_format():
     bytes do NOT include that label — pin the difference so the two
     feed paths can't be confused at the wire format level."""
     rules = "- be concise\n"
-    out = extract_rules_inject_bytes("aider", "myproj", rules)
+    out = extract_rules_inject_bytes("codex", "myproj", rules)
     assert b"project context refresh" not in out
     assert b"=== " not in out

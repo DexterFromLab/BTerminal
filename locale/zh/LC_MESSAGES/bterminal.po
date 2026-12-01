@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  bterminal\n"
 "Report-Msgid-Bugs-To: bartoszczarnota1@gmail.com\n"
-"POT-Creation-Date: 2026-05-16 10:31+0200\n"
+"POT-Creation-Date: 2026-09-02 17:25+0200\n"
 "PO-Revision-Date: 2026-05-05 13:39+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -79,8 +79,8 @@ msgstr "正在检查更新"
 msgid "Connecting to server... ({seconds}s)"
 msgstr "正在连接到服务器…({seconds}秒)"
 
-#: bterminal/updater.py:131 bterminal/ui/dialogs/options.py:298
-#: bterminal/ui/dialogs/options.py:629 bterminal/ui/dialogs/options.py:809
+#: bterminal/updater.py:131 bterminal/ui/dialogs/options.py:311
+#: bterminal/ui/dialogs/options.py:642 bterminal/ui/dialogs/options.py:822
 msgid "Cancel"
 msgstr "取消"
 
@@ -129,15 +129,35 @@ msgstr "BTerminal 更新日志"
 msgid "No errata entries."
 msgstr "无更新日志条目。"
 
-#: bterminal/updater.py:568
+#: bterminal/updater.py:618
+msgid "Local changes detected"
+msgstr "检测到本地更改"
+
+#: bterminal/updater.py:621
+msgid ""
+"The repository has uncommitted local changes that would conflict with the "
+"update.\n"
+"\n"
+"Reset to the upstream version and discard ALL local changes (tracked and "
+"untracked)?\n"
+"\n"
+"This cannot be undone."
+msgstr ""
+"仓库中存在未提交的本地更改，会与更新发生冲突。\n"
+"\n"
+"是否重置为上游版本并丢弃所有本地更改（已跟踪和未跟踪）？\n"
+"\n"
+"此操作无法撤销。"
+
+#: bterminal/updater.py:645
 msgid "BTerminal update"
 msgstr "BTerminal 更新"
 
-#: bterminal/updater.py:577
+#: bterminal/updater.py:654
 msgid "Update in progress…"
 msgstr "更新中…"
 
-#: bterminal/updater.py:667
+#: bterminal/updater.py:750
 msgid ""
 "The new version of BTerminal could not be installed.\n"
 "\n"
@@ -148,7 +168,7 @@ msgstr ""
 "\n"
 "已自动恢复至之前的版本 — BTerminal 仍可正常运行。"
 
-#: bterminal/updater.py:673
+#: bterminal/updater.py:756
 #, python-brace-format
 msgid ""
 "Installation failed and no previous version is available to restore.\n"
@@ -161,11 +181,28 @@ msgstr ""
 "详细信息:\n"
 "{details}"
 
-#: bterminal/ui/terminal_tab.py:661
+#: bterminal/ui/comms_bar.py:37
+msgid "Comms: click to open this agent's conversation (Ctrl+Shift+M)"
+msgstr "Comms：点击打开此代理的对话 (Ctrl+Shift+M)"
+
+
+#: bterminal/ui/comms_bar.py:77
+#, python-brace-format
+msgid "{n} new from {who}"
+msgstr "来自 {who} 的 {n} 条新消息"
+
+
+#: bterminal/ui/comms_bar.py:80
+#, python-brace-format
+msgid "{n} on channel"
+msgstr "频道中 {n} 条"
+
+
+#: bterminal/ui/terminal_tab.py:696
 msgid "Brakuje modelu lokalnego dla aidera"
 msgstr "缺少 Aider 的本地模型"
 
-#: bterminal/ui/terminal_tab.py:663
+#: bterminal/ui/terminal_tab.py:698
 #, python-format
 msgid ""
 "Model '%s' nie jest pobrany w Ollamie. Aider wystartuje, ale przy pierwszym "
@@ -174,32 +211,32 @@ msgstr ""
 "模型 '%s' 未在 Ollama 中拉取。Aider 仍会启动，但首个提示会显示 litellm."
 "NotFoundError。您希望如何处理？"
 
-#: bterminal/ui/terminal_tab.py:676
+#: bterminal/ui/terminal_tab.py:711
 msgid "Uruchom wizarda"
 msgstr "运行向导"
 
-#: bterminal/ui/terminal_tab.py:678
+#: bterminal/ui/terminal_tab.py:713
 msgid "Wybierz inny model"
 msgstr "选择其他模型"
 
-#: bterminal/ui/terminal_tab.py:679
+#: bterminal/ui/terminal_tab.py:714
 msgid "Pomiń (uruchom mimo to)"
 msgstr "跳过(仍然运行)"
 
-#: bterminal/ui/terminal_tab.py:680 bterminal/ui/terminal_tab.py:708
+#: bterminal/ui/terminal_tab.py:715 bterminal/ui/terminal_tab.py:743
 #: bterminal/ui/dialogs/sudo_password.py:50
 msgid "Anuluj"
 msgstr "取消"
 
-#: bterminal/ui/terminal_tab.py:702
+#: bterminal/ui/terminal_tab.py:737
 msgid "Wybierz model lokalny"
 msgstr "选择本地模型"
 
-#: bterminal/ui/terminal_tab.py:709 bterminal/ui/dialogs/sudo_password.py:51
+#: bterminal/ui/terminal_tab.py:744 bterminal/ui/dialogs/sudo_password.py:51
 msgid "OK"
 msgstr "确定"
 
-#: bterminal/ui/terminal_tab.py:717
+#: bterminal/ui/terminal_tab.py:752
 msgid "Dostępne modele Ollama:"
 msgstr "可用的 Ollama 模型："
 
@@ -207,6 +244,421 @@ msgstr "可用的 Ollama 模型："
 #, python-brace-format
 msgid "{app} Sessions"
 msgstr "{app} 会话"
+
+#: bterminal/ui/comms_view.py:54
+#, python-brace-format
+msgid "{n}s ago"
+msgstr "{n} 秒前"
+
+
+#: bterminal/ui/comms_view.py:56
+#, python-brace-format
+msgid "{n} min ago"
+msgstr "{n} 分钟前"
+
+
+#: bterminal/ui/comms_view.py:58
+#, python-brace-format
+msgid "{n} h ago"
+msgstr "{n} 小时前"
+
+
+#: bterminal/ui/comms_view.py:59
+#, python-brace-format
+msgid "{n} d ago"
+msgstr "{n} 天前"
+
+
+#: bterminal/ui/comms_view.py:115 bterminal/ui/comms_view.py:302
+msgid "live"
+msgstr "实时"
+
+
+#: bterminal/ui/comms_view.py:118 bterminal/ui/panels/comms.py:213
+#: bterminal/ui/panels/comms.py:351 bterminal/ui/panels/comms.py:484
+#: bterminal/ui/panels/comms.py:574 bterminal/ui/dialogs/options.py:447
+#: bterminal/ui/dialogs/options.py:535
+msgid "Refresh"
+msgstr "刷新"
+
+#: bterminal/ui/comms_view.py:139
+msgid "search agent or text"
+msgstr "搜索代理或文本"
+
+
+#: bterminal/ui/comms_view.py:158
+msgid "all history"
+msgstr "全部历史"
+
+
+#: bterminal/ui/comms_view.py:159
+msgid "Default: since the agent's current session started (what btmsg history shows)"
+msgstr "默认：自代理当前会话开始以来（与 btmsg history 相同）"
+
+
+#: bterminal/ui/comms_view.py:191 bterminal/ui/panels/comms.py:226
+msgid "Send"
+msgstr "发送"
+
+#: bterminal/ui/comms_view.py:192
+msgid "Enter sends, Ctrl+Enter inserts a newline"
+msgstr "Enter 发送，Ctrl+Enter 换行"
+
+
+#: bterminal/ui/comms_view.py:199
+msgid "↩ Reply"
+msgstr "↩ 回复"
+
+
+#: bterminal/ui/comms_view.py:199
+msgid "Reply to the selected message"
+msgstr "回复所选消息"
+
+
+#: bterminal/ui/comms_view.py:200
+msgid "⟲ Retract"
+msgstr "⟲ 撤回"
+
+
+#: bterminal/ui/comms_view.py:200
+msgid "Retract the selected message of yours (supersedes)"
+msgstr "撤回所选的自己的消息 (supersedes)"
+
+
+#: bterminal/ui/comms_view.py:201
+msgid "🔔 Nudge"
+msgstr "🔔 催促"
+
+
+#: bterminal/ui/comms_view.py:201
+msgid "Inject [COMMS] into the agent's terminal now"
+msgstr "立即向代理终端注入 [COMMS]"
+
+
+#: bterminal/ui/comms_view.py:202
+msgid "📣 Group"
+msgstr "📣 组"
+
+
+#: bterminal/ui/comms_view.py:202
+msgid "Broadcast to the selected agent's group channel"
+msgstr "向所选代理的组频道广播"
+
+
+#: bterminal/ui/comms_view.py:222
+msgid "Recent events"
+msgstr "最近事件"
+
+
+#: bterminal/ui/comms_view.py:234 bterminal/ui/comms_view.py:793
+msgid "Open terminal"
+msgstr "打开终端"
+
+
+#: bterminal/ui/comms_view.py:235
+msgid "Mute 30 min"
+msgstr "静音 30 分钟"
+
+
+#: bterminal/ui/comms_view.py:236
+msgid "Unmute"
+msgstr "取消静音"
+
+
+#: bterminal/ui/comms_view.py:237 bterminal/ui/panels/comms.py:216
+msgid "Reset token"
+msgstr "重置令牌"
+
+#: bterminal/ui/comms_view.py:261
+#, python-brace-format
+msgid "hub error: {msg}"
+msgstr "Hub 错误：{msg}"
+
+
+#: bterminal/ui/comms_view.py:262
+msgid "offline"
+msgstr "离线"
+
+
+#: bterminal/ui/comms_view.py:268
+msgid "Comms is off or the admin token is missing (File → Options → Comms)."
+msgstr "Comms 已关闭或缺少管理员令牌（文件 → 选项 → Comms）。"
+
+
+#: bterminal/ui/comms_view.py:301
+#, python-brace-format
+msgid "hub {url} · {n} online"
+msgstr "Hub {url} · 在线 {n}"
+
+
+#: bterminal/ui/comms_view.py:332
+msgid "reconnecting…"
+msgstr "正在重新连接…"
+
+
+#: bterminal/ui/comms_view.py:370
+#, python-brace-format
+msgid "⏳ accepted, never injected · sent {t}"
+msgstr "⏳ 已接收，从未注入 · 发送于 {t}"
+
+
+#: bterminal/ui/comms_view.py:373
+#, python-brace-format
+msgid "👀 injected, still unread · injected {t}"
+msgstr "👀 已注入，仍未读 · 注入于 {t}"
+
+
+#: bterminal/ui/comms_view.py:432
+msgid "NEEDS ATTENTION"
+msgstr "需要关注"
+
+
+#: bterminal/ui/comms_view.py:437
+msgid "CONVERSATIONS"
+msgstr "对话"
+
+
+#: bterminal/ui/comms_view.py:453
+#, python-brace-format
+msgid "{role} · no messages yet"
+msgstr "{role} · 暂无消息"
+
+
+#: bterminal/ui/comms_view.py:456
+msgid "CHANNELS"
+msgstr "频道"
+
+
+#: bterminal/ui/comms_view.py:461
+#, python-brace-format
+msgid "{n} member(s) · empty"
+msgstr "{n} 名成员 · 空"
+
+
+#: bterminal/ui/comms_view.py:467
+msgid "OFFLINE"
+msgstr "离线"
+
+
+#: bterminal/ui/comms_view.py:470
+#, python-brace-format
+msgid "last seen {t}"
+msgstr "最后在线 {t}"
+
+
+#: bterminal/ui/comms_view.py:531 bterminal/ui/comms_view.py:532
+#, python-brace-format
+msgid "✓ hub {t}"
+msgstr "✓ Hub {t}"
+
+
+#: bterminal/ui/comms_view.py:534
+#, python-brace-format
+msgid "✓ terminal {t}"
+msgstr "✓ 终端 {t}"
+
+
+#: bterminal/ui/comms_view.py:536
+msgid "⏳ terminal"
+msgstr "⏳ 终端"
+
+
+#: bterminal/ui/comms_view.py:538
+#, python-brace-format
+msgid "✓ inbox {t}"
+msgstr "✓ inbox {t}"
+
+
+#: bterminal/ui/comms_view.py:540
+#, python-brace-format
+msgid "⏳ inbox — unread for {t}"
+msgstr "⏳ inbox — 未读已 {t}"
+
+
+#: bterminal/ui/comms_view.py:543
+msgid "↩ replied"
+msgstr "↩ 已回复"
+
+
+#: bterminal/ui/comms_view.py:550
+msgid "Pick a conversation"
+msgstr "选择一个对话"
+
+
+#: bterminal/ui/comms_view.py:560
+#, python-brace-format
+msgid "group channel · members: {m}"
+msgstr "组频道 · 成员：{m}"
+
+
+#: bterminal/ui/comms_view.py:567
+#, python-brace-format
+msgid "{role} · group {g} · {host} · {n} messages"
+msgstr "{role} · 组 {g} · {host} · {n} 条消息"
+
+
+#: bterminal/ui/comms_view.py:588
+#, python-brace-format
+msgid "replaces {t}"
+msgstr "替代 {t}"
+
+
+#: bterminal/ui/comms_view.py:637
+msgid "Group channel. Use 📣 Group to broadcast as operator."
+msgstr "组频道。使用 📣 组 以操作员身份广播。"
+
+
+#: bterminal/ui/comms_view.py:648
+#, python-brace-format
+msgid "status: {s}"
+msgstr "状态：{s}"
+
+
+#: bterminal/ui/comms_view.py:649
+#, python-brace-format
+msgid "host: {h}"
+msgstr "主机：{h}"
+
+
+#: bterminal/ui/comms_view.py:650
+#, python-brace-format
+msgid "last seen: {t}"
+msgstr "最后在线：{t}"
+
+
+#: bterminal/ui/comms_view.py:651
+#, python-brace-format
+msgid "muted until: {t}"
+msgstr "静音至：{t}"
+
+
+#: bterminal/ui/comms_view.py:651
+msgid "not muted"
+msgstr "未静音"
+
+
+#: bterminal/ui/comms_view.py:652
+#, python-brace-format
+msgid "unread from hub view: {n}"
+msgstr "Hub 显示未读：{n}"
+
+
+#: bterminal/ui/comms_view.py:654
+#, python-brace-format
+msgid "can message: {p}"
+msgstr "可发送给：{p}"
+
+
+#: bterminal/ui/comms_view.py:666
+msgid "(no events yet)"
+msgstr "（暂无事件）"
+
+
+#: bterminal/ui/comms_view.py:683
+#, python-brace-format
+msgid "read {n} message(s)"
+msgstr "已读 {n} 条消息"
+
+
+#: bterminal/ui/comms_view.py:685
+#, python-brace-format
+msgid "[COMMS] injected ({n})"
+msgstr "[COMMS] 已注入 ({n})"
+
+
+#: bterminal/ui/comms_view.py:687
+msgid "registered (new)"
+msgstr "已注册（新）"
+
+
+#: bterminal/ui/comms_view.py:687
+msgid "re-registered"
+msgstr "已重新注册"
+
+
+#: bterminal/ui/comms_view.py:689
+#, python-brace-format
+msgid "session started on {h}"
+msgstr "会话在 {h} 上开始"
+
+
+#: bterminal/ui/comms_view.py:691
+msgid "session ended"
+msgstr "会话已结束"
+
+
+#: bterminal/ui/comms_view.py:695
+#, python-brace-format
+msgid "status {s}"
+msgstr "状态 {s}"
+
+
+#: bterminal/ui/comms_view.py:697
+#, python-brace-format
+msgid "muted until {t}"
+msgstr "静音至 {t}"
+
+
+#: bterminal/ui/comms_view.py:697
+msgid "unmuted"
+msgstr "已取消静音"
+
+
+#: bterminal/ui/comms_view.py:699
+msgid "nudged by operator"
+msgstr "操作员已催促"
+
+
+#: bterminal/ui/comms_view.py:749
+#, python-brace-format
+msgid "Replying to {who}: {t}"
+msgstr "回复 {who}：{t}"
+
+
+#: bterminal/ui/comms_view.py:755
+msgid "Retract"
+msgstr "撤回"
+
+
+#: bterminal/ui/comms_view.py:755
+msgid "Select one of your own messages first."
+msgstr "请先选择一条自己的消息。"
+
+
+#: bterminal/ui/comms_view.py:759
+#, python-brace-format
+msgid "Retracting: {t} — type the correction and send"
+msgstr "撤回中：{t} — 输入更正内容并发送"
+
+
+#: bterminal/ui/comms_view.py:776
+msgid "Broadcast"
+msgstr "广播"
+
+
+#: bterminal/ui/comms_view.py:776
+msgid "Type the message first; it goes to the agent's group channel."
+msgstr "请先输入消息；它将发送到代理的组频道。"
+
+
+#: bterminal/ui/comms_view.py:793
+#, python-brace-format
+msgid "{login} runs on {host}, not in this BTerminal."
+msgstr "{login} 运行在 {host} 上，不在此 BTerminal 中。"
+
+
+#: bterminal/ui/comms_view.py:816 bterminal/ui/panels/comms.py:308
+msgid "Token reset"
+msgstr "令牌已重置"
+
+#: bterminal/ui/comms_view.py:816 bterminal/ui/panels/comms.py:309
+#, python-brace-format
+msgid ""
+"New token for {login}:\n"
+"{token}"
+msgstr ""
+"{login} 的新令牌：\n"
+"{token}"
 
 #: bterminal/ui/panels/git.py:373
 #, python-brace-format
@@ -217,6 +669,253 @@ msgstr[0] "{n} 个文件"
 #: bterminal/ui/panels/git.py:382
 msgid "Working tree clean"
 msgstr "工作树干净"
+
+#: bterminal/ui/panels/comms.py:87
+#, python-brace-format
+msgid "Hub error: {msg}"
+msgstr "Hub 错误：{msg}"
+
+#: bterminal/ui/panels/comms.py:103
+msgid "join token (server mode)"
+msgstr "加入令牌（服务器模式）"
+
+#: bterminal/ui/panels/comms.py:105
+msgid "Copy"
+msgstr "复制"
+
+#: bterminal/ui/panels/comms.py:106
+msgid "Copy join token to clipboard"
+msgstr "将加入令牌复制到剪贴板"
+
+#: bterminal/ui/panels/comms.py:114
+msgid "admin token of the remote hub (client mode)"
+msgstr "远程 Hub 的管理员令牌（客户端模式）"
+
+#: bterminal/ui/panels/comms.py:118
+msgid "Connect"
+msgstr "连接"
+
+#: bterminal/ui/panels/comms.py:123
+msgid "💬 Open conversations (Ctrl+Shift+M)"
+msgstr "💬 打开对话 (Ctrl+Shift+M)"
+
+
+#: bterminal/ui/panels/comms.py:125
+msgid "Full-width conversation view with delivery state per message"
+msgstr "带每条消息投递状态的全宽对话视图"
+
+
+#: bterminal/ui/panels/comms.py:154
+msgid "Comms is off. Enable it in File → Options → Comms."
+msgstr "Comms 已关闭。请在 文件 → 选项 → Comms 中启用。"
+
+#: bterminal/ui/panels/comms.py:159
+#, python-brace-format
+msgid "Hub running here: {url}"
+msgstr "Hub 正在此处运行：{url}"
+
+#: bterminal/ui/panels/comms.py:163
+#, python-brace-format
+msgid "Remote hub: {url}"
+msgstr "远程 Hub：{url}"
+
+#: bterminal/ui/panels/comms.py:202 bterminal/ui/panels/comms.py:572
+msgid "Login"
+msgstr "登录名"
+
+#: bterminal/ui/panels/comms.py:202
+msgid "Role"
+msgstr "角色"
+
+#: bterminal/ui/panels/comms.py:202 bterminal/ui/panels/comms.py:347
+msgid "Group"
+msgstr "组"
+
+#: bterminal/ui/panels/comms.py:202
+msgid "Status"
+msgstr "状态"
+
+#: bterminal/ui/panels/comms.py:202
+msgid "Unread"
+msgstr "未读"
+
+#: bterminal/ui/panels/comms.py:202 bterminal/ui/panels/comms.py:347
+msgid "Description"
+msgstr "描述"
+
+#: bterminal/ui/panels/comms.py:214
+msgid "New…"
+msgstr "新建…"
+
+#: bterminal/ui/panels/comms.py:215
+msgid "Edit…"
+msgstr "编辑…"
+
+#: bterminal/ui/panels/comms.py:217 bterminal/ui/dialogs/options.py:526
+msgid "Delete"
+msgstr "删除"
+
+#: bterminal/ui/panels/comms.py:223
+msgid "message to selected agent (as operator)"
+msgstr "发给所选代理的消息（以操作员身份）"
+
+#: bterminal/ui/panels/comms.py:228
+msgid "Agents"
+msgstr "代理"
+
+#: bterminal/ui/panels/comms.py:262 bterminal/ui/dialogs/claude_code.py:195
+msgid "Login:"
+msgstr "登录名："
+
+#: bterminal/ui/panels/comms.py:262 bterminal/ui/dialogs/claude_code.py:195
+msgid "Role:"
+msgstr "角色："
+
+#: bterminal/ui/panels/comms.py:263 bterminal/ui/panels/comms.py:448
+#: bterminal/ui/dialogs/claude_code.py:195
+msgid "Description:"
+msgstr "描述："
+
+#: bterminal/ui/panels/comms.py:263
+msgid "Group:"
+msgstr "组："
+
+#: bterminal/ui/panels/comms.py:275
+msgid "New agent"
+msgstr "新建代理"
+
+#: bterminal/ui/panels/comms.py:281
+msgid "Agent created"
+msgstr "代理已创建"
+
+#: bterminal/ui/panels/comms.py:282
+#, python-brace-format
+msgid ""
+"Login: {login}\n"
+"Token (give it to the agent's session):\n"
+"{token}"
+msgstr ""
+"登录名：{login}\n"
+"令牌（填入该代理的会话）：\n"
+"{token}"
+
+#: bterminal/ui/panels/comms.py:293
+msgid "Edit agent"
+msgstr "编辑代理"
+
+#: bterminal/ui/panels/comms.py:320
+#, python-brace-format
+msgid "Delete agent {login} and all its messages?"
+msgstr "删除代理 {login} 及其所有消息？"
+
+#: bterminal/ui/panels/comms.py:347
+msgid "Members"
+msgstr "成员"
+
+#: bterminal/ui/panels/comms.py:352
+msgid "New group…"
+msgstr "新建组…"
+
+#: bterminal/ui/panels/comms.py:353
+msgid "Delete group"
+msgstr "删除组"
+
+#: bterminal/ui/panels/comms.py:357
+msgid "Default policy:"
+msgstr "默认策略："
+
+#: bterminal/ui/panels/comms.py:359
+msgid "allow inside group, deny between groups"
+msgstr "组内允许，组间拒绝"
+
+#: bterminal/ui/panels/comms.py:360
+msgid "allow everything"
+msgstr "全部允许"
+
+#: bterminal/ui/panels/comms.py:361
+msgid "deny everything"
+msgstr "全部拒绝"
+
+#: bterminal/ui/panels/comms.py:366
+msgid "ACL matrix: row = sender group, column = recipient group"
+msgstr "ACL 矩阵：行 = 发送方组，列 = 接收方组"
+
+#: bterminal/ui/panels/comms.py:374
+msgid "Groups & ACL"
+msgstr "组与 ACL"
+
+#: bterminal/ui/panels/comms.py:441
+msgid "New group"
+msgstr "新建组"
+
+#: bterminal/ui/panels/comms.py:446
+msgid "Name:"
+msgstr "名称："
+
+#: bterminal/ui/panels/comms.py:476
+msgid "agent"
+msgstr "代理"
+
+#: bterminal/ui/panels/comms.py:479
+msgid "text contains"
+msgstr "文本包含"
+
+#: bterminal/ui/panels/comms.py:489
+msgid "group channel (e.g. default)"
+msgstr "组频道（例如 default）"
+
+#: bterminal/ui/panels/comms.py:492
+msgid "Show channel"
+msgstr "显示频道"
+
+#: bterminal/ui/panels/comms.py:493
+msgid "auto 5s"
+msgstr "自动 5 秒"
+
+#: bterminal/ui/panels/comms.py:499 bterminal/ui/panels/comms.py:572
+msgid "Time"
+msgstr "时间"
+
+#: bterminal/ui/panels/comms.py:499
+msgid "From"
+msgstr "发件人"
+
+#: bterminal/ui/panels/comms.py:499
+msgid "To"
+msgstr "收件人"
+
+#: bterminal/ui/panels/comms.py:499
+msgid "Flags"
+msgstr "标记"
+
+#: bterminal/ui/panels/comms.py:499
+msgid "Message"
+msgstr "消息"
+
+#: bterminal/ui/panels/comms.py:502
+msgid "Monitor"
+msgstr "监视"
+
+#: bterminal/ui/panels/comms.py:548
+#, python-brace-format
+msgid "Thread {a} ↔ {b}"
+msgstr "对话 {a} ↔ {b}"
+
+#: bterminal/ui/panels/comms.py:548
+msgid "(empty)"
+msgstr "（空）"
+
+#: bterminal/ui/panels/comms.py:572
+msgid "Action"
+msgstr "操作"
+
+#: bterminal/ui/panels/comms.py:572
+msgid "Detail"
+msgstr "详情"
+
+#: bterminal/ui/panels/comms.py:575
+msgid "Audit"
+msgstr "审计"
 
 #: bterminal/ui/dialogs/options.py:128
 msgid "Appearance"
@@ -284,75 +983,71 @@ msgid "Auto-add vision hint when pasting images into Copilot sessions"
 msgstr "粘贴图像到 Copilot 会话时自动添加视觉提示"
 
 #: bterminal/ui/dialogs/options.py:258
+msgid "Comms (agent messenger)"
+msgstr "Comms（代理消息系统）"
+
+#: bterminal/ui/dialogs/options.py:269
 msgid "AI Providers"
 msgstr "AI 提供商"
 
-#: bterminal/ui/dialogs/options.py:276
+#: bterminal/ui/dialogs/options.py:287
 msgid "Local Models (Ollama)"
 msgstr "本地模型 (Ollama)"
 
-#: bterminal/ui/dialogs/options.py:299
+#: bterminal/ui/dialogs/options.py:312
 msgid "Save"
 msgstr "保存"
 
-#: bterminal/ui/dialogs/options.py:432
+#: bterminal/ui/dialogs/options.py:445
 msgid "Start daemon"
 msgstr "启动守护进程"
 
-#: bterminal/ui/dialogs/options.py:433
+#: bterminal/ui/dialogs/options.py:446
 msgid "Stop daemon"
 msgstr "停止守护进程"
 
-#: bterminal/ui/dialogs/options.py:434 bterminal/ui/dialogs/options.py:522
-msgid "Refresh"
-msgstr "刷新"
-
-#: bterminal/ui/dialogs/options.py:454
+#: bterminal/ui/dialogs/options.py:467
 msgid "Recommendations for this machine:"
 msgstr "本机推荐："
 
-#: bterminal/ui/dialogs/options.py:487
+#: bterminal/ui/dialogs/options.py:500
 msgid "Installed models:"
 msgstr "已安装的模型："
 
-#: bterminal/ui/dialogs/options.py:509
+#: bterminal/ui/dialogs/options.py:522
 msgid "Pull…"
 msgstr "拉取…"
 
-#: bterminal/ui/dialogs/options.py:513
-msgid "Delete"
-msgstr "删除"
-
-#: bterminal/ui/dialogs/options.py:517
+#: bterminal/ui/dialogs/options.py:530
 msgid "Set as default for…"
 msgstr "设为默认用于…"
 
-#: bterminal/ui/dialogs/options.py:625
+#: bterminal/ui/dialogs/options.py:638
 msgid "Pull Ollama model"
 msgstr "拉取 Ollama 模型"
 
-#: bterminal/ui/dialogs/options.py:630
+#: bterminal/ui/dialogs/options.py:643
 msgid "Pull"
 msgstr "拉取"
 
-#: bterminal/ui/dialogs/options.py:642
+#: bterminal/ui/dialogs/options.py:655
 msgid "Pick a model from the list below or type a custom tag."
 msgstr "从下表中选择模型，或输入自定义标签。"
 
-#: bterminal/ui/dialogs/options.py:644
+#: bterminal/ui/dialogs/options.py:657
 msgid "Note: models below 3B parameters often fail with Aider's edit format."
 msgstr "提示：参数低于 3B 的模型通常无法在 Aider 的编辑格式下正常工作。"
 
-#: bterminal/ui/dialogs/options.py:676
+#: bterminal/ui/dialogs/options.py:689
 msgid "Browse all models on ollama.com →"
 msgstr "在 ollama.com 上浏览全部模型 →"
 
-#: bterminal/ui/dialogs/options.py:696
+#: bterminal/ui/dialogs/options.py:709
 #, python-brace-format
 msgid "{name} has only {size}B parameters"
 msgstr "{name} 仅有 {size}B 个参数"
 
-#: bterminal/ui/dialogs/options.py:699
+#: bterminal/ui/dialogs/options.py:712
 msgid ""
 "Models below 3B parameters often fail to follow Aider's edit format and "
 "produce empty or repeated responses. Are you sure you want to pull this "
@@ -361,17 +1056,81 @@ msgstr ""
 "参数低于 3B 的模型通常无法遵循 Aider 的编辑格式，会生成空白或重复的回复。您确"
 "定要拉取此模型吗？"
 
-#: bterminal/ui/dialogs/options.py:740
+#: bterminal/ui/dialogs/options.py:753
 msgid "Model pulled"
 msgstr "模型已拉取"
 
-#: bterminal/ui/dialogs/options.py:740
+#: bterminal/ui/dialogs/options.py:753
 msgid "Pull failed"
 msgstr "拉取失败"
 
-#: bterminal/ui/dialogs/options.py:810
+#: bterminal/ui/dialogs/options.py:823
 msgid "Apply"
 msgstr "应用"
+
+#: bterminal/ui/dialogs/options.py:866
+msgid "Mode:"
+msgstr "模式："
+
+#: bterminal/ui/dialogs/options.py:868
+msgid "Off"
+msgstr "关闭"
+
+#: bterminal/ui/dialogs/options.py:869
+msgid "Server (this BTerminal is the hub)"
+msgstr "服务器（此 BTerminal 即 Hub）"
+
+#: bterminal/ui/dialogs/options.py:870
+msgid "Client (connect to a hub)"
+msgstr "客户端（连接到 Hub）"
+
+#: bterminal/ui/dialogs/options.py:876
+msgid "Server bind address:"
+msgstr "服务器绑定地址："
+
+#: bterminal/ui/dialogs/options.py:883
+msgid "Server port:"
+msgstr "服务器端口："
+
+#: bterminal/ui/dialogs/options.py:890
+msgid "Hub URL (client mode):"
+msgstr "Hub URL（客户端模式）："
+
+#: bterminal/ui/dialogs/options.py:897
+msgid "Join token (client mode):"
+msgstr "加入令牌（客户端模式）："
+
+#: bterminal/ui/dialogs/options.py:905
+msgid ""
+"Changing the mode takes effect after restarting BTerminal. In server mode "
+"the join token is shown in the Comms panel."
+msgstr ""
+"模式更改在重启 BTerminal 后生效。服务器模式下，加入令牌会显示在 Comms 面板"
+"中。"
+
+#: bterminal/ui/dialogs/claude_code.py:183
+msgid "Agent identity (Comms):"
+msgstr "代理身份（Comms）："
+
+#: bterminal/ui/dialogs/claude_code.py:186
+msgid ""
+"Login registers this tab on the Comms hub so other agents can message it. "
+"Leave empty to keep the session out of Comms."
+msgstr ""
+"登录名会将此标签页注册到 Comms Hub，以便其他代理向它发送消息。留空则该会话不"
+"参与 Comms。"
+
+#: bterminal/ui/dialogs/claude_code.py:198
+msgid "e.g. backend-dev (unique on the hub)"
+msgstr "例如 backend-dev（在 Hub 中唯一）"
+
+#: bterminal/ui/dialogs/claude_code.py:204
+msgid "role shown to other agents"
+msgstr "显示给其他代理的角色"
+
+#: bterminal/ui/dialogs/claude_code.py:207
+msgid "one line: what this agent works on"
+msgstr "一行：此代理负责的工作"
 
 #: bterminal/ui/dialogs/sudo_password.py:44
 msgid "BTerminal — sudo"
@@ -398,55 +1157,59 @@ msgstr ""
 "尚未收集项目上下文。在工作时收集上下文并保存重要发现:ctx set <project> <key> "
 "<value>"
 
-#: bterminal/app.py:199 bterminal/app.py:231 bterminal/app.py:472
+#: bterminal/app.py:205 bterminal/app.py:241 bterminal/app.py:506
 msgid "Sessions"
 msgstr "会话"
 
-#: bterminal/app.py:202 bterminal/app.py:231 bterminal/app.py:473
+#: bterminal/app.py:208 bterminal/app.py:241 bterminal/app.py:507
 msgid "Ctx"
 msgstr "Ctx"
 
-#: bterminal/app.py:205 bterminal/app.py:232 bterminal/app.py:474
+#: bterminal/app.py:211 bterminal/app.py:242 bterminal/app.py:508
 msgid "Consult"
 msgstr "Consult"
 
-#: bterminal/app.py:208 bterminal/app.py:232 bterminal/app.py:475
+#: bterminal/app.py:214 bterminal/app.py:242 bterminal/app.py:509
 msgid "Tasks"
 msgstr "任务"
 
-#: bterminal/app.py:211 bterminal/app.py:233
+#: bterminal/app.py:217 bterminal/app.py:243
 msgid "Memory"
 msgstr "记忆"
 
-#: bterminal/app.py:214 bterminal/app.py:233
+#: bterminal/app.py:220 bterminal/app.py:243
 msgid "Skills"
 msgstr "Skills"
 
-#: bterminal/app.py:217 bterminal/app.py:234
+#: bterminal/app.py:223 bterminal/app.py:244
 msgid "Files"
 msgstr "文件"
 
-#: bterminal/app.py:220 bterminal/app.py:234 bterminal/app.py:476
+#: bterminal/app.py:226 bterminal/app.py:244 bterminal/app.py:510
 msgid "Plugins"
 msgstr "插件"
 
-#: bterminal/app.py:252
+#: bterminal/app.py:230 bterminal/app.py:245
+msgid "Comms"
+msgstr "Comms"
+
+#: bterminal/app.py:263
 msgid "Hide sidebar (Ctrl+B)"
 msgstr "隐藏侧边栏 (Ctrl+B)"
 
-#: bterminal/app.py:329
+#: bterminal/app.py:340
 msgid "Show sidebar (Ctrl+B)"
 msgstr "显示侧边栏 (Ctrl+B)"
 
-#: bterminal/app.py:339
+#: bterminal/app.py:350
 msgid "Toggle light/dark theme"
 msgstr "切换浅色/深色主题"
 
-#: bterminal/app.py:345
+#: bterminal/app.py:356
 msgid "Show Git panel (Ctrl+G)"
 msgstr "显示 Git 面板 (Ctrl+G)"
 
-#: bterminal/app.py:394
+#: bterminal/app.py:407
 #, python-brace-format
 msgid ""
 "The file ~/.config/bterminal/options.json was corrupted — default settings "
@@ -458,87 +1221,2143 @@ msgstr ""
 "\n"
 "原因: {exc_type}: {exc}"
 
-#: bterminal/app.py:456
+#: bterminal/app.py:490
 msgid "New local tab"
 msgstr "新建本地标签页"
 
-#: bterminal/app.py:457
+#: bterminal/app.py:491
 msgid "New SSH session…"
 msgstr "新建 SSH 会话…"
 
-#: bterminal/app.py:458
+#: bterminal/app.py:492
 msgid "New AI session…"
 msgstr "新建 AI 会话…"
 
-#: bterminal/app.py:460
+#: bterminal/app.py:494
 msgid "Options…"
 msgstr "选项…"
 
-#: bterminal/app.py:462
+#: bterminal/app.py:496
 msgid "Quit"
 msgstr "退出"
 
-#: bterminal/app.py:463
+#: bterminal/app.py:497
 msgid "File"
 msgstr "文件"
 
-#: bterminal/app.py:467
+#: bterminal/app.py:501
 msgid "Toggle sidebar (Ctrl+B)"
 msgstr "切换侧边栏 (Ctrl+B)"
 
-#: bterminal/app.py:468
+#: bterminal/app.py:502
 msgid "Toggle Git panel (Ctrl+G)"
 msgstr "切换 Git 面板 (Ctrl+G)"
 
-#: bterminal/app.py:469
+#: bterminal/app.py:503
 msgid "Toggle theme ☀/🌙"
 msgstr "切换主题 ☀/🌙"
 
-#: bterminal/app.py:485
+#: bterminal/app.py:519
 msgid "View"
 msgstr "视图"
 
-#: bterminal/app.py:489
+#: bterminal/app.py:523
 msgid "Check for updates"
 msgstr "检查更新"
 
-#: bterminal/app.py:490
+#: bterminal/app.py:524
 msgid "Errata…"
 msgstr "更新日志…"
 
-#: bterminal/app.py:493
+#: bterminal/app.py:527
 msgid "Diagnostics…"
 msgstr "诊断…"
 
-#: bterminal/app.py:500
+#: bterminal/app.py:534
 msgid "Install dependencies…"
 msgstr "安装依赖项…"
 
-#: bterminal/app.py:509
+#: bterminal/app.py:543
 msgid "Configure local model (aider)…"
 msgstr "配置本地模型(aider)…"
 
-#: bterminal/app.py:521
+#: bterminal/app.py:555
 msgid "Set sudo password…"
 msgstr "Set sudo password…"
 
-#: bterminal/app.py:525
+#: bterminal/app.py:559
 msgid "Clear sudo password"
 msgstr "Clear sudo password"
 
-#: bterminal/app.py:534
+#: bterminal/app.py:568
 msgid "Tools"
 msgstr "工具"
 
-#: bterminal/app.py:825
+#: bterminal/app.py:768
+msgid "Agent conversations (Comms)"
+msgstr "代理对话 (Comms)"
+
+
+#: bterminal/app.py:896
 msgid ""
 "tools/aider_setup_wizard nie znaleziony. Uruchom install.sh aby "
 "zaktualizować instalację."
 msgstr "未找到 tools/aider_setup_wizard。请运行 install.sh 更新安装。"
 
-#: bterminal/app.py:1663
+#: bterminal/app.py:1766
 msgid "Hasło sudo wyczyszczone z pamięci"
 msgstr "Hasło sudo wyczyszczone z pamięci"
 
 #~ msgid "New Claude Code session…"
 #~ msgstr "新建 Claude Code 会话…"
+
+#: bterminal/providers/__init__.py
+#, python-format
+msgid "Provider '%s' was removed from BTerminal. Edit this session and pick another AI CLI (Claude Code, Copilot or Codex)."
+msgstr "提供方 '%s' 已从 BTerminal 中移除。请编辑此会话并选择其他 AI CLI(Claude Code、Copilot 或 Codex)。"
+
+#: bterminal/ui/stats/claude.py
+msgid "Estimate at Anthropic API prices (price list of {date}). On a Pro/Max plan this is the API-equivalent value of the usage, not your bill."
+msgstr "按 Anthropic API 价格估算（{date} 价目表）。在 Pro/Max 套餐下，这是用量折算的 API 价值，而非您的账单。"
+
+#: bterminal/ui/stats/widget.py
+msgid "Includes {n} subagent(s): {tok} tokens, {resp} responses, {cost}"
+msgstr "其中子代理（{n}）：{tok} 个令牌，{resp} 次响应，{cost}"
+
+#: bterminal/ui/stats/widget.py
+msgid "API responses in the main session"
+msgstr "主会话中的 API 响应"
+
+#: bterminal/ui/stats/widget.py
+msgid "Subagents: {n} more responses"
+msgstr "子代理：另有 {n} 次响应"
+
+#: bterminal/ui/stats/widget.py
+msgid "Input tokens (incl. cache writes)"
+msgstr "输入令牌（含缓存写入）"
+
+#: bterminal/ui/stats/widget.py
+msgid "Output tokens"
+msgstr "输出令牌"
+
+#: bterminal/ui/stats/widget.py
+msgid "Estimated cost"
+msgstr "估算费用"
+
+#: bterminal/ui/stats/widget.py
+msgid "Approximate price (model missing from the price list): {models}"
+msgstr "近似价格（价目表中没有该模型）：{models}"
+
+#: bterminal/ui/stats/copilot.py
+msgid "GitHub Copilot bills premium requests, not tokens."
+msgstr "GitHub Copilot 按高级请求计费，而不是按令牌计费。"
+
+#: bterminal/ui/stats/copilot.py
+msgid "The number of premium requests appears when the session ends."
+msgstr "高级请求数会在会话结束时显示。"
+
+#: bterminal/ui/stats/copilot.py
+msgid "{n} premium req."
+msgstr "{n} 次高级请求"
+
+#: bterminal/ui/stats/copilot.py
+msgid "Premium requests in this session: {n}"
+msgstr "本次会话的高级请求：{n}"
+
+#: bterminal/app.py:1107
+msgid "Select the AI session in the sidebar to run in a container."
+msgstr "请在侧边栏中选择要在容器中运行的 AI 会话。"
+
+#: bterminal/app.py:1305
+msgid "Cannot locate install.sh — set ~/.config/bterminal/repo_path."
+msgstr "找不到 install.sh — 请设置 ~/.config/bterminal/repo_path。"
+
+#: bterminal/app.py:1333
+msgid "BTerminal — Diagnostics"
+msgstr "BTerminal — 诊断"
+
+#: bterminal/app.py:1346
+#, python-brace-format
+msgid "Features disabled by missing tools: {n}"
+msgstr "因缺少工具而禁用的功能：{n}"
+
+#: bterminal/app.py:143
+#, python-brace-format
+msgid "Docker container: {name}\nImage: {image} · working directory /work"
+msgstr "Docker 容器：{name}\n镜像：{image} · 工作目录 /work"
+
+#: bterminal/app.py:148
+msgid "(one-off)"
+msgstr "(仅此一次)"
+
+#: bterminal/app.py:872
+msgid "memory_wizard not found. Run install.sh first."
+msgstr "未找到 memory_wizard。请先运行 install.sh。"
+
+#: bterminal/ctx/dialogs.py:106
+msgid "<small>⚠ Case matters! \"<tt>MyProject</tt>\" ≠ \"<tt>myproject</tt>\". The name must match exactly in all commands.</small>"
+msgstr "<small>⚠ 区分大小写！\"<tt>MyProject</tt>\" ≠ \"<tt>myproject</tt>\"。名称在所有命令中必须完全一致。</small>"
+
+#: bterminal/ctx/dialogs.py:113
+msgid "Directory:"
+msgstr "目录："
+
+#: bterminal/ctx/dialogs.py:120
+msgid "Project name:"
+msgstr "项目名称："
+
+#: bterminal/ctx/dialogs.py:138
+msgid "Add the <b>first context entry</b>. Claude reads these at the start of each session to understand the project.\n\nExamples:\n  Key: <tt>repo</tt>  Value: <tt>GitHub: .../MyRepo, branch: main</tt>\n  Key: <tt>stack</tt>  Value: <tt>Python 3.12, Flask, PostgreSQL</tt>"
+msgstr "添加<b>第一个上下文条目</b>。Claude 会在每次会话开始时读取这些条目以了解项目。\n\n示例：\n  键：<tt>repo</tt>  值：<tt>GitHub: .../MyRepo, branch: main</tt>\n  键：<tt>stack</tt>  值：<tt>Python 3.12, Flask, PostgreSQL</tt>"
+
+#: bterminal/ctx/dialogs.py:148
+msgid "Key:"
+msgstr "键："
+
+#: bterminal/ctx/dialogs.py:154
+msgid "Value:"
+msgstr "值："
+
+#: bterminal/ctx/dialogs.py:178
+msgid "Review and confirm. The following actions will be performed:"
+msgstr "请检查并确认。将执行以下操作："
+
+#: bterminal/ctx/dialogs.py:194
+msgid "Step 1 of 3: Project registration"
+msgstr "第 1 步（共 3 步）：注册项目"
+
+#: bterminal/ctx/dialogs.py:195
+msgid "Step 2 of 3: First context entry"
+msgstr "第 2 步（共 3 步）：第一个上下文条目"
+
+#: bterminal/ctx/dialogs.py:196
+msgid "Step 3 of 3: Confirm and create"
+msgstr "第 3 步（共 3 步）：确认并创建"
+
+#: bterminal/ctx/dialogs.py:220
+#, python-brace-format
+msgid "register project <b>{name}</b>"
+msgstr "注册项目 <b>{name}</b>"
+
+#: bterminal/ctx/dialogs.py:224
+#, python-brace-format
+msgid "add entry <b>{key}</b>"
+msgstr "添加条目 <b>{key}</b>"
+
+#: bterminal/ctx/dialogs.py:227
+msgid "Create <tt>CLAUDE.md</tt> in project directory"
+msgstr "在项目目录中创建 <tt>CLAUDE.md</tt>"
+
+#: bterminal/ctx/dialogs.py:229
+msgid "(will be skipped if file already exists)"
+msgstr "(如果文件已存在则跳过)"
+
+#: bterminal/ctx/dialogs.py:238
+msgid "<span foreground=\"red\">Project name is required.</span>"
+msgstr "<span foreground=\"red\">项目名称为必填项。</span>"
+
+#: bterminal/ctx/dialogs.py:244
+msgid "<span foreground=\"red\">Description is required.</span>"
+msgstr "<span foreground=\"red\">描述为必填项。</span>"
+
+#: bterminal/ctx/dialogs.py:255
+msgid "<span foreground=\"red\">Key is required. E.g. \"repo\", \"stack\", \"notes\".</span>"
+msgstr "<span foreground=\"red\">键为必填项。例如 \"repo\"、\"stack\"、\"notes\"。</span>"
+
+#: bterminal/ctx/dialogs.py:262
+msgid "<span foreground=\"red\">Value is required. Describe something about the project.</span>"
+msgstr "<span foreground=\"red\">值为必填项。请描述项目的某些信息。</span>"
+
+#: bterminal/ctx/dialogs.py:287
+#, python-brace-format
+msgid "ctx init failed: {error}"
+msgstr "ctx init 失败：{error}"
+
+#: bterminal/ctx/dialogs.py:294
+msgid "<span foreground=\"red\">ctx command not found.</span>"
+msgstr "<span foreground=\"red\">未找到 ctx 命令。</span>"
+
+#: bterminal/ctx/dialogs.py:307
+#, python-brace-format
+msgid "ctx set failed: {error}"
+msgstr "ctx set 失败：{error}"
+
+#: bterminal/ctx/dialogs.py:419
+msgid "New Project"
+msgstr "新建项目"
+
+#: bterminal/ctx/dialogs.py:452
+msgid "(optional) path to project directory"
+msgstr "(可选) 项目目录路径"
+
+#: bterminal/ctx/dialogs.py:454
+msgid "Browse…"
+msgstr "浏览…"
+
+#: bterminal/ctx/dialogs.py:463
+msgid "Select directory"
+msgstr "选择目录"
+
+#: bterminal/ctx/dialogs.py:48
+msgid "Ctx — New Project Setup"
+msgstr "Ctx — 新项目设置"
+
+#: bterminal/ctx/dialogs.py:523
+msgid "Key"
+msgstr "键"
+
+#: bterminal/ctx/dialogs.py:529
+msgid "Value"
+msgstr "值"
+
+#: bterminal/ctx/dialogs.py:540
+msgid "Add"
+msgstr "添加"
+
+#: bterminal/ctx/dialogs.py:540
+msgid "Edit"
+msgstr "编辑"
+
+#: bterminal/ctx/dialogs.py:577
+msgid "Add entry"
+msgstr "添加条目"
+
+#: bterminal/ctx/dialogs.py:595
+msgid "Edit entry"
+msgstr "编辑条目"
+
+#: bterminal/ctx/dialogs.py:622
+#, python-brace-format
+msgid "Delete entry \"{key}\"?"
+msgstr "删除条目 \"{key}\"？"
+
+#: bterminal/ctx/dialogs.py:85
+msgid "← Back"
+msgstr "← 上一步"
+
+#: bterminal/ctx/dialogs.py:86
+msgid "Next →"
+msgstr "下一步 →"
+
+#: bterminal/ctx/dialogs.py:87
+msgid "✓ Create"
+msgstr "✓ 创建"
+
+#: bterminal/ctx/dialogs.py:97
+msgid "Register the project in the ctx database.\nThe <b>project name</b> is used in all ctx commands (e.g. <tt>ctx get MyProject</tt>).\n<b>Description</b> helps Claude understand the project purpose."
+msgstr "在 ctx 数据库中注册项目。\n<b>项目名称</b>用于所有 ctx 命令（例如 <tt>ctx get MyProject</tt>）。\n<b>描述</b>帮助 Claude 理解项目的用途。"
+
+#: bterminal/ctx/import_export.py:124
+#, python-brace-format
+msgid "Summaries ({n})"
+msgstr "摘要 ({n})"
+
+#: bterminal/ctx/import_export.py:143
+msgid "Shared"
+msgstr "共享"
+
+#: bterminal/ctx/import_export.py:291
+msgid "Import Context"
+msgstr "导入上下文"
+
+#: bterminal/ctx/import_export.py:298
+msgid "Import"
+msgstr "导入"
+
+#: bterminal/ctx/import_export.py:310
+msgid "File:"
+msgstr "文件："
+
+#: bterminal/ctx/import_export.py:312
+msgid "Select JSON file…"
+msgstr "选择 JSON 文件…"
+
+#: bterminal/ctx/import_export.py:358
+msgid "Overwrite existing entries"
+msgstr "覆盖现有条目"
+
+#: bterminal/ctx/import_export.py:366
+msgid "Select context file"
+msgstr "选择上下文文件"
+
+#: bterminal/ctx/import_export.py:40
+msgid "Export Context"
+msgstr "导出上下文"
+
+#: bterminal/ctx/import_export.py:401
+#, python-brace-format
+msgid "Failed to load file: {error}"
+msgstr "无法加载文件：{error}"
+
+#: bterminal/ctx/import_export.py:47
+msgid "Export"
+msgstr "导出"
+
+#: bterminal/ctx/import_export.py:60
+msgid "Deselect All"
+msgstr "全部取消选择"
+
+#: bterminal/providers/claude.py:278
+msgid "Resume last session (--resume)"
+msgstr "恢复上次会话 (--resume)"
+
+#: bterminal/providers/claude.py:280
+msgid "Skip permission prompts (--dangerously-skip-permissions)"
+msgstr "跳过权限确认 (--dangerously-skip-permissions)"
+
+#: bterminal/providers/claude.py:281
+msgid "Use sudo askpass"
+msgstr "使用 sudo askpass"
+
+#: bterminal/providers/codex.py:159
+msgid "Resume — pick a session (codex resume)"
+msgstr "恢复 — 选择会话 (codex resume)"
+
+#: bterminal/providers/codex.py:161
+msgid "Continue the most recent session (codex resume --last)"
+msgstr "继续最近的会话 (codex resume --last)"
+
+#: bterminal/providers/codex.py:163
+msgid "Bypass approvals and sandbox (--dangerously-bypass-approvals-and-sandbox)"
+msgstr "绕过审批和沙盒 (--dangerously-bypass-approvals-and-sandbox)"
+
+#: bterminal/providers/codex.py:165
+msgid "Enable web search (--search)"
+msgstr "启用网络搜索 (--search)"
+
+#: bterminal/providers/copilot.py:439
+msgid "Yolo mode (--yolo / --allow-all)"
+msgstr "Yolo 模式 (--yolo / --allow-all)"
+
+#: bterminal/providers/copilot.py:444
+msgid "Start in plan mode (--plan, read-only planning)"
+msgstr "以计划模式启动 (--plan，只读规划)"
+
+#: bterminal/providers/copilot.py:450
+msgid "Allowed tools (one rule per line):"
+msgstr "允许的工具（每行一条规则）："
+
+#: bterminal/providers/copilot.py:462
+msgid "Image paste template (optional):"
+msgstr "图片粘贴模板（可选）："
+
+#: bterminal/ui/dialogs/ai_session.py:223
+msgid "Edit AI Session"
+msgstr "编辑 AI 会话"
+
+#: bterminal/ui/dialogs/ai_session.py:223
+msgid "Add AI Session"
+msgstr "添加 AI 会话"
+
+#: bterminal/ui/dialogs/ai_session.py:251
+msgid "AI Provider:"
+msgstr "AI 提供方："
+
+#: bterminal/ui/dialogs/claude_code.py:150
+msgid "Folder:"
+msgstr "文件夹："
+
+#: bterminal/ui/dialogs/claude_code.py:150
+msgid "Project dir:"
+msgstr "项目目录："
+
+#: bterminal/ui/dialogs/claude_code.py:165
+msgid "(optional) folder for grouping"
+msgstr "(可选) 用于分组的文件夹"
+
+#: bterminal/ui/dialogs/claude_code.py:170
+msgid "path to project directory (required)"
+msgstr "项目目录路径 (必填)"
+
+#: bterminal/ui/dialogs/claude_code.py:219
+msgid "Run with sudo (asks for password)"
+msgstr "使用 sudo 运行 (会要求输入密码)"
+
+#: bterminal/ui/dialogs/claude_code.py:229
+msgid "Skip permissions (--dangerously-skip-permissions)"
+msgstr "跳过权限 (--dangerously-skip-permissions)"
+
+#: bterminal/ui/dialogs/claude_code.py:235
+msgid "Run in a Docker container"
+msgstr "在 Docker 容器中运行"
+
+#: bterminal/ui/dialogs/claude_code.py:237
+msgid "The session starts in an isolated container: the project directory is mounted at /work and the agent configuration lives in the session directory on the host."
+msgstr "会话在隔离的容器中启动：项目目录挂载到 /work，代理配置保存在主机上的会话目录中。"
+
+#: bterminal/ui/dialogs/claude_code.py:243
+msgid "Image:"
+msgstr "镜像："
+
+#: bterminal/ui/dialogs/claude_code.py:243
+msgid "Memory:"
+msgstr "内存："
+
+#: bterminal/ui/dialogs/claude_code.py:243
+msgid "CPU:"
+msgstr "CPU："
+
+#: bterminal/ui/dialogs/claude_code.py:261
+msgid "Custom prompt (optional, appended after standard intro):"
+msgstr "自定义提示词（可选，附加在标准开场白之后）："
+
+#: bterminal/ui/dialogs/claude_code.py:275
+msgid "Plugins for this project:"
+msgstr "此项目的插件："
+
+#: bterminal/ui/dialogs/claude_code.py:279
+msgid "Untick plugins that should not be injected into this session's intro prompt. Saved per project — reopening this session respects the choice."
+msgstr "取消勾选不应注入此会话开场提示词的插件。按项目保存 — 重新打开此会话时会沿用该选择。"
+
+#: bterminal/ui/dialogs/claude_code.py:311
+msgid "(no plugins or sidecar manifests available)"
+msgstr "(没有可用的插件或 sidecar 清单)"
+
+#: bterminal/ui/dialogs/claude_code.py:416
+msgid "The session stays native — you can turn container mode back on once the condition is met."
+msgstr "会话保持原生运行 — 条件满足后可以重新启用容器模式。"
+
+#: bterminal/ui/dialogs/claude_code.py:428
+msgid "Name is required."
+msgstr "名称为必填项。"
+
+#: bterminal/ui/dialogs/claude_code.py:441
+#, python-brace-format
+msgid "Session name '{name}' is already in use. Choose a unique name."
+msgstr "会话名称 '{name}' 已被使用。请选择一个唯一的名称。"
+
+#: bterminal/ui/dialogs/claude_code.py:446
+msgid "Project directory is required."
+msgstr "项目目录为必填项。"
+
+#: bterminal/ui/dialogs/claude_code.py:449
+#, python-brace-format
+msgid "Directory does not exist:\n{path}"
+msgstr "目录不存在：\n{path}"
+
+#: bterminal/ui/dialogs/claude_code.py:464
+msgid "Select project directory"
+msgstr "选择项目目录"
+
+#: bterminal/ui/dialogs/claude_code.py:490
+#, python-brace-format
+msgid "Ctx project \"<b>{name}</b>\" is registered"
+msgstr "ctx 项目 \"<b>{name}</b>\" 已注册"
+
+#: bterminal/ui/dialogs/claude_code.py:496
+msgid "<small>ℹ New project — ctx wizard will guide you after save</small>"
+msgstr "<small>ℹ 新项目 — 保存后 ctx 向导将引导你完成设置</small>"
+
+#: bterminal/ui/dialogs/claude_code.py:95
+msgid "Edit Claude Session"
+msgstr "编辑 Claude 会话"
+
+#: bterminal/ui/dialogs/claude_code.py:95
+msgid "Add Claude Session"
+msgstr "添加 Claude 会话"
+
+#: bterminal/ui/dialogs/options.py:332
+msgid "<small>Untick a provider to hide it from the <b>Add AI Session</b> dropdown. Existing sessions keep working — only new-session UI filters.</small>"
+msgstr "<small>取消勾选某个提供方即可将其从<b>添加 AI 会话</b>下拉列表中隐藏。现有会话继续正常工作 — 只过滤新建会话的界面。</small>"
+
+#: bterminal/ui/dialogs/options.py:358
+msgid "<small><span foreground=\"orange\">⚠ binary not found on $PATH</span></small>"
+msgstr "<small><span foreground=\"orange\">⚠ 在 $PATH 中找不到可执行文件</span></small>"
+
+#: bterminal/ui/dialogs/options.py:368
+msgid "<small><i>Disabling every provider leaves the dropdown empty — at least one must stay ticked.</i></small>"
+msgstr "<small><i>禁用所有提供方会使下拉列表为空 — 至少要保留一个勾选。</i></small>"
+
+#: bterminal/ui/dialogs/options.py:42
+msgid "BTerminal Options"
+msgstr "BTerminal 选项"
+
+#: bterminal/ui/dialogs/sessions.py:116
+msgid "Host is required."
+msgstr "主机为必填项。"
+
+#: bterminal/ui/dialogs/sessions.py:119
+msgid "Username is required."
+msgstr "用户名为必填项。"
+
+#: bterminal/ui/dialogs/sessions.py:148
+msgid "Text to send"
+msgstr "要发送的文本"
+
+#: bterminal/ui/dialogs/sessions.py:200
+msgid "Edit Macro"
+msgstr "编辑宏"
+
+#: bterminal/ui/dialogs/sessions.py:200
+msgid "Add Macro"
+msgstr "添加宏"
+
+#: bterminal/ui/dialogs/sessions.py:226
+msgid "Steps:"
+msgstr "步骤："
+
+#: bterminal/ui/dialogs/sessions.py:240
+msgid "Add Step"
+msgstr "添加步骤"
+
+#: bterminal/ui/dialogs/sessions.py:241
+msgid "Remove"
+msgstr "移除"
+
+#: bterminal/ui/dialogs/sessions.py:242
+msgid "Move Up"
+msgstr "上移"
+
+#: bterminal/ui/dialogs/sessions.py:243
+msgid "Move Down"
+msgstr "下移"
+
+#: bterminal/ui/dialogs/sessions.py:252
+msgid "Quick add:"
+msgstr "快速添加："
+
+#: bterminal/ui/dialogs/sessions.py:264
+msgid "+ Delay"
+msgstr "+ 延迟"
+
+#: bterminal/ui/dialogs/sessions.py:335
+msgid "Macro name is required."
+msgstr "宏名称为必填项。"
+
+#: bterminal/ui/dialogs/sessions.py:338
+msgid "At least one step is required."
+msgstr "至少需要一个步骤。"
+
+#: bterminal/ui/dialogs/sessions.py:39
+msgid "Edit Session"
+msgstr "编辑会话"
+
+#: bterminal/ui/dialogs/sessions.py:39
+msgid "Add Session"
+msgstr "添加会话"
+
+#: bterminal/ui/dialogs/sessions.py:60
+msgid "Host:"
+msgstr "主机："
+
+#: bterminal/ui/dialogs/sessions.py:60
+msgid "Username:"
+msgstr "用户名："
+
+#: bterminal/ui/dialogs/sessions.py:60
+msgid "SSH Key:"
+msgstr "SSH 密钥："
+
+#: bterminal/ui/dialogs/sessions.py:71
+msgid "(optional) path to private key"
+msgstr "(可选) 私钥路径"
+
+#: bterminal/ui/panels/consult.py:137
+msgid "Set Default"
+msgstr "设为默认"
+
+#: bterminal/ui/panels/consult.py:172
+msgid "Multi-Agent Debate"
+msgstr "多智能体辩论"
+
+#: bterminal/ui/panels/consult.py:194
+msgid "[CC] Claude Opus  (fixed)"
+msgstr "[CC] Claude Opus  (固定)"
+
+#: bterminal/ui/panels/consult.py:210
+msgid "Rounds:"
+msgstr "轮数："
+
+#: bterminal/ui/panels/consult.py:216
+msgid "Single pass"
+msgstr "单轮"
+
+#: bterminal/ui/panels/consult.py:241
+msgid "Override path or pick from dropdown"
+msgstr "输入路径或从下拉列表中选择"
+
+#: bterminal/ui/panels/consult.py:244
+msgid "Browse"
+msgstr "浏览"
+
+#: bterminal/ui/panels/consult.py:255
+msgid "Problem:"
+msgstr "问题："
+
+#: bterminal/ui/panels/consult.py:279
+msgid "Save tribunal settings for selected project"
+msgstr "为所选项目保存仲裁庭设置"
+
+#: bterminal/ui/panels/consult.py:283
+msgid "Run Debate"
+msgstr "开始辩论"
+
+#: bterminal/ui/panels/consult.py:314
+msgid "Default:"
+msgstr "默认："
+
+#: bterminal/ui/panels/consult.py:388
+msgid "Add Model"
+msgstr "添加模型"
+
+#: bterminal/ui/panels/consult.py:401
+msgid "Model ID (e.g. google/gemini-2.5-pro):"
+msgstr "模型 ID（例如 google/gemini-2.5-pro）："
+
+#: bterminal/ui/panels/consult.py:408
+msgid "Display Name:"
+msgstr "显示名称："
+
+#: bterminal/ui/panels/consult.py:412
+msgid "Model Name"
+msgstr "模型名称"
+
+#: bterminal/ui/panels/consult.py:442
+msgid "(none)"
+msgstr "(无)"
+
+#: bterminal/ui/panels/consult.py:481
+msgid "Select a project directory first."
+msgstr "请先选择项目目录。"
+
+#: bterminal/ui/panels/consult.py:534
+msgid "Enter a problem statement first."
+msgstr "请先输入问题描述。"
+
+#: bterminal/ui/panels/consult.py:554
+msgid "Select a model for Advocate and Critic."
+msgstr "请为辩护者和批评者选择模型。"
+
+#: bterminal/ui/panels/consult.py:56
+msgid "API Key:"
+msgstr "API 密钥："
+
+#: bterminal/ui/panels/consult.py:569
+msgid "Set an API key first (needed for OpenRouter models)."
+msgstr "请先设置 API 密钥 (OpenRouter 模型需要)。"
+
+#: bterminal/ui/panels/consult.py:613
+msgid "Tribunal"
+msgstr "仲裁庭"
+
+#: bterminal/ui/panels/consult.py:641
+msgid "Set an API key first."
+msgstr "请先设置 API 密钥。"
+
+#: bterminal/ui/panels/consult.py:648
+msgid "Fetching..."
+msgstr "正在获取..."
+
+#: bterminal/ui/dialogs/options.py:514
+msgid "Show"
+msgstr "显示"
+
+#: bterminal/ui/panels/consult.py:669
+msgid "Fetch Models from OpenRouter"
+msgstr "从 OpenRouter 获取模型"
+
+#: bterminal/ui/panels/consult.py:676
+#, python-brace-format
+msgid "Fetch failed: {error}"
+msgstr "获取失败：{error}"
+
+#: bterminal/ui/panels/consult.py:684
+msgid "Select Models from OpenRouter"
+msgstr "从 OpenRouter 选择模型"
+
+#: bterminal/ui/panels/consult.py:691
+msgid "Add Selected"
+msgstr "添加所选"
+
+#: bterminal/ui/panels/consult.py:699
+msgid "Filter models..."
+msgstr "筛选模型..."
+
+#: bterminal/ui/panels/consult.py:709
+#, python-brace-format
+msgid "Models available: {n}. Check the ones to add."
+msgstr "可用模型：{n}。勾选要添加的模型。"
+
+#: bterminal/ui/panels/consult.py:729
+#, python-brace-format
+msgid "{input} / {output} per 1M tokens"
+msgstr "每 1M 词元 {input} / {output}"
+
+#: bterminal/ui/panels/consult.py:765
+msgid "Model"
+msgstr "模型"
+
+#: bterminal/ui/panels/consult.py:777
+msgid "Price"
+msgstr "价格"
+
+#: bterminal/ui/panels/ctx_manager.py:127
+msgid "Add ▾"
+msgstr "添加 ▾"
+
+#: bterminal/ui/panels/ctx_manager.py:133
+msgid "New Entry"
+msgstr "新建条目"
+
+#: bterminal/ui/panels/ctx_manager.py:136
+msgid "Add Image"
+msgstr "添加图片"
+
+#: bterminal/ui/panels/ctx_manager.py:157
+msgid "More actions"
+msgstr "更多操作"
+
+#: bterminal/ui/panels/ctx_manager.py:159
+msgid "Export…"
+msgstr "导出…"
+
+#: bterminal/ui/panels/ctx_manager.py:162
+msgid "Import…"
+msgstr "导入…"
+
+#: bterminal/ui/panels/ctx_manager.py:328
+msgid "<b>🔗 Shared</b>"
+msgstr "<b>🔗 共享</b>"
+
+#: bterminal/ui/panels/ctx_manager.py:330
+msgid "Shared context entries available to all projects."
+msgstr "所有项目均可使用的共享上下文条目。"
+
+#: bterminal/ui/panels/ctx_manager.py:350
+#, python-brace-format
+msgid "Dir: {path}"
+msgstr "目录：{path}"
+
+#: bterminal/ui/panels/ctx_manager.py:355
+#, python-brace-format
+msgid "Entries: {n}"
+msgstr "条目：{n}"
+
+#: bterminal/ui/panels/ctx_manager.py:361
+#, python-brace-format
+msgid "Images: {n}"
+msgstr "图片：{n}"
+
+#: bterminal/ui/panels/ctx_manager.py:371
+#, python-brace-format
+msgid "Last summary ({date})"
+msgstr "最近摘要 ({date})"
+
+#: bterminal/ui/panels/ctx_manager.py:381
+msgid "Introductory prompt"
+msgstr "开场提示词"
+
+#: bterminal/ui/panels/ctx_manager.py:415
+msgid "Image file not found."
+msgstr "未找到图片文件。"
+
+#: bterminal/ui/panels/ctx_manager.py:431
+msgid "Failed to load image."
+msgstr "无法加载图片。"
+
+#: bterminal/ui/panels/ctx_manager.py:452
+msgid "Add Entry"
+msgstr "添加条目"
+
+#: bterminal/ui/panels/ctx_manager.py:460
+msgid "Paste Image from Clipboard"
+msgstr "从剪贴板粘贴图片"
+
+#: bterminal/ui/panels/ctx_manager.py:469
+msgid "Edit Project"
+msgstr "编辑项目"
+
+#: bterminal/ui/panels/ctx_manager.py:475
+msgid "Delete Project"
+msgstr "删除项目"
+
+#: bterminal/ui/panels/ctx_manager.py:479
+msgid "Delete Image"
+msgstr "删除图片"
+
+#: bterminal/ui/panels/ctx_manager.py:485
+msgid "Edit Entry"
+msgstr "编辑条目"
+
+#: bterminal/ui/panels/ctx_manager.py:489
+msgid "Delete Entry"
+msgstr "删除条目"
+
+#: bterminal/ui/panels/ctx_manager.py:513
+#, python-brace-format
+msgid "Add entry to {project}"
+msgstr "向 {project} 添加条目"
+
+#: bterminal/ui/panels/ctx_manager.py:575
+#, python-brace-format
+msgid "Edit: {key}"
+msgstr "编辑：{key}"
+
+#: bterminal/ui/panels/ctx_manager.py:601
+#, python-brace-format
+msgid "Edit shared: {key}"
+msgstr "编辑共享条目：{key}"
+
+#: bterminal/ui/panels/ctx_manager.py:635
+#, python-brace-format
+msgid "Delete entry \"{key}\" from {project}?"
+msgstr "从 {project} 删除条目 \"{key}\"？"
+
+#: bterminal/ui/panels/ctx_manager.py:657
+#, python-brace-format
+msgid "Delete project \"{project}\" and all its entries?"
+msgstr "删除项目 \"{project}\" 及其所有条目？"
+
+#: bterminal/ui/panels/ctx_manager.py:673
+#, python-brace-format
+msgid "Add image to {project}"
+msgstr "向 {project} 添加图片"
+
+#: bterminal/ui/panels/ctx_manager.py:716
+#, python-brace-format
+msgid "Delete image from {project}?"
+msgstr "从 {project} 删除图片？"
+
+#: bterminal/ui/panels/ctx_manager.py:758
+msgid "Save export file"
+msgstr "保存导出文件"
+
+#: bterminal/ui/panels/ctx_manager.py:783
+#, python-brace-format
+msgid "Failed to save: {error}"
+msgstr "保存失败：{error}"
+
+#: bterminal/ui/panels/files.py:122
+msgid "Refresh file tree"
+msgstr "刷新文件树"
+
+#: bterminal/ui/panels/files.py:184
+msgid "— Active tab —"
+msgstr "— 当前标签页 —"
+
+#: bterminal/ui/panels/files.py:204
+msgid "(tab)"
+msgstr "(标签页)"
+
+#: bterminal/ui/panels/files.py:317
+msgid "meld not found.\nInstall it: sudo apt install meld"
+msgstr "未找到 meld。\n安装方法：sudo apt install meld"
+
+#: bterminal/ui/panels/files.py:322
+#, python-brace-format
+msgid "Failed to open meld:\n{error}"
+msgstr "无法打开 meld：\n{error}"
+
+#: bterminal/ui/panels/files.py:362
+msgid "Diff with commit"
+msgstr "与提交比较"
+
+#: bterminal/ui/panels/files.py:365
+msgid "Open Meld"
+msgstr "打开 Meld"
+
+#: bterminal/ui/panels/files.py:372
+#, python-brace-format
+msgid "File: {path}"
+msgstr "文件：{path}"
+
+#: bterminal/ui/panels/files.py:378
+msgid "Compare with:"
+msgstr "比较对象："
+
+#: bterminal/ui/panels/files.py:384
+msgid "HEAD (last commit)"
+msgstr "HEAD (最新提交)"
+
+#: bterminal/ui/panels/files.py:398
+msgid "Or enter commit hash / branch:"
+msgstr "或输入提交哈希 / 分支："
+
+#: bterminal/ui/panels/files.py:403
+msgid "e.g. a1b2c3d  or  main  or  HEAD~5"
+msgstr "例如 a1b2c3d、main 或 HEAD~5"
+
+#: bterminal/ui/panels/files.py:412
+msgid "(not a git repository)"
+msgstr "(不是 git 仓库)"
+
+#: bterminal/ui/panels/files.py:431
+msgid "File is not in a git repository."
+msgstr "文件不在 git 仓库中。"
+
+#: bterminal/ui/panels/files.py:441
+#, python-brace-format
+msgid "git show failed:\n{error}"
+msgstr "git show 失败：\n{error}"
+
+#: bterminal/ui/panels/files.py:444
+#, python-brace-format
+msgid "git show error:\n{error}"
+msgstr "git show 错误：\n{error}"
+
+#: bterminal/ui/panels/files.py:492
+msgid "Open in Meld"
+msgstr "在 Meld 中打开"
+
+#: bterminal/ui/panels/files.py:494
+msgid "Diff with commit…"
+msgstr "与提交比较…"
+
+#: bterminal/ui/panels/files.py:497
+msgid "Open With ▸"
+msgstr "打开方式 ▸"
+
+#: bterminal/ui/panels/files.py:502
+msgid "Copy Path"
+msgstr "复制路径"
+
+#: bterminal/ui/panels/files.py:503
+msgid "Copy Relative Path"
+msgstr "复制相对路径"
+
+#: bterminal/ui/panels/files.py:504
+msgid "Copy Name"
+msgstr "复制名称"
+
+#: bterminal/ui/panels/files.py:507
+msgid "Paste Path to Terminal"
+msgstr "将路径粘贴到终端"
+
+#: bterminal/ui/panels/files.py:516
+msgid "Default App"
+msgstr "默认应用"
+
+#: bterminal/ui/panels/files.py:525
+msgid "File Manager"
+msgstr "文件管理器"
+
+#: bterminal/ui/panels/files.py:533
+msgid "Custom…"
+msgstr "自定义…"
+
+#: bterminal/ui/panels/files.py:544
+#, python-brace-format
+msgid "Command not found: {command}"
+msgstr "未找到命令：{command}"
+
+#: bterminal/ui/panels/files.py:548
+msgid "Open With"
+msgstr "打开方式"
+
+#: bterminal/ui/panels/files.py:556
+#, python-brace-format
+msgid "Command to open:\n{name}"
+msgstr "打开命令：\n{name}"
+
+#: bterminal/ui/panels/files.py:561
+msgid "e.g. code, gedit, idea, vim"
+msgstr "例如 code、gedit、idea、vim"
+
+#: bterminal/ui/panels/git.py:109
+msgid "Branch"
+msgstr "分支"
+
+#: bterminal/ui/panels/git.py:143
+msgid "Changes"
+msgstr "更改"
+
+#: bterminal/ui/panels/git.py:150
+msgid "Stash"
+msgstr "储藏"
+
+#: bterminal/ui/panels/git.py:159
+msgid "Set up Git LFS"
+msgstr "设置 Git LFS"
+
+#: bterminal/ui/panels/git.py:165
+msgid "LFS / Binary"
+msgstr "LFS / 二进制"
+
+#: bterminal/ui/panels/git.py:172
+msgid "Activity"
+msgstr "活动"
+
+#: bterminal/ui/panels/git.py:187
+msgid "Log"
+msgstr "日志"
+
+#: bterminal/ui/panels/git.py:259
+#, python-brace-format
+msgid "Not a git repo:\n{path}"
+msgstr "不是 git 仓库：\n{path}"
+
+#: bterminal/ui/panels/git.py:262
+msgid "No project selected.\nOpen a Claude Code session\nwith project dir."
+msgstr "未选择项目。\n请打开一个带项目目录的\nClaude Code 会话。"
+
+#: bterminal/ui/panels/git.py:302
+#, python-brace-format
+msgid "up to date with {upstream}"
+msgstr "与 {upstream} 保持同步"
+
+#: bterminal/ui/panels/git.py:402
+msgid "(no commits)"
+msgstr "(没有提交)"
+
+#: bterminal/ui/panels/git.py:456
+#, python-brace-format
+msgid "LFS tracking: {patterns}"
+msgstr "LFS 跟踪：{patterns}"
+
+#: bterminal/ui/panels/git.py:483
+#, python-brace-format
+msgid "Binary files tracked: {n}"
+msgstr "已跟踪的二进制文件：{n}"
+
+#: bterminal/ui/panels/git.py:488
+#, python-brace-format
+msgid "+{n} more"
+msgstr "另外 +{n} 个"
+
+#: bterminal/ui/panels/git.py:491
+msgid "Git LFS: not installed"
+msgstr "Git LFS：未安装"
+
+#: bterminal/ui/panels/git.py:494
+msgid "Git LFS: not configured (recommended)"
+msgstr "Git LFS：未配置 (推荐)"
+
+#: bterminal/ui/panels/git.py:497
+msgid "Git LFS: active"
+msgstr "Git LFS：已启用"
+
+#: bterminal/ui/panels/git.py:500
+msgid "Git LFS: not needed"
+msgstr "Git LFS：不需要"
+
+#: bterminal/ui/panels/git.py:503
+msgid "No binary issues"
+msgstr "无二进制文件问题"
+
+#: bterminal/ui/panels/git.py:513
+#, python-brace-format
+msgid "Commits in the last 7 days: {n}"
+msgstr "最近 7 天的提交：{n}"
+
+#: bterminal/ui/panels/git.py:515
+#, python-brace-format
+msgid "Commits in the last 30 days: {n}"
+msgstr "最近 30 天的提交：{n}"
+
+#: bterminal/ui/panels/git.py:517
+#, python-brace-format
+msgid "Commits in total: {n}"
+msgstr "提交总数：{n}"
+
+#: bterminal/ui/panels/git.py:523
+msgid "Authors (30 days):"
+msgstr "作者 (30 天)："
+
+#: bterminal/ui/panels/git.py:532
+#, python-brace-format
+msgid "Tags (total: {n}):"
+msgstr "标签 (共 {n} 个)："
+
+#: bterminal/ui/panels/git.py:536
+msgid "No activity data"
+msgstr "无活动数据"
+
+#: bterminal/ui/panels/git.py:603
+msgid "Initialize git repository?"
+msgstr "初始化 git 仓库？"
+
+#: bterminal/ui/panels/git.py:605
+#, python-brace-format
+msgid "This will run 'git init' in:\n{path}"
+msgstr "将在以下位置运行 'git init'：\n{path}"
+
+#: bterminal/ui/panels/git.py:61
+msgid "Hide Git panel (Ctrl+G)"
+msgstr "隐藏 Git 面板 (Ctrl+G)"
+
+#: bterminal/ui/panels/git.py:71
+msgid "Refresh (F5)"
+msgstr "刷新 (F5)"
+
+#: bterminal/ui/panels/memory.py:106
+msgid "prompts"
+msgstr "条提示词"
+
+#: bterminal/ui/panels/memory.py:110
+msgid "Refresh CTX every:"
+msgstr "CTX 刷新间隔："
+
+#: bterminal/ui/panels/memory.py:134
+msgid "Rules"
+msgstr "规则"
+
+#: bterminal/ui/panels/memory.py:159
+msgid "Rule"
+msgstr "规则"
+
+#: bterminal/ui/panels/memory.py:173
+msgid "New rule…"
+msgstr "新规则…"
+
+#: bterminal/ui/panels/memory.py:191
+msgid "Session Logs"
+msgstr "会话日志"
+
+#: bterminal/ui/panels/memory.py:214
+msgid "Collect & View"
+msgstr "收集并查看"
+
+#: bterminal/ui/panels/memory.py:218
+msgid "↑ double-click to view"
+msgstr "↑ 双击查看"
+
+#: bterminal/ui/panels/memory.py:227
+msgid "Change History"
+msgstr "更改历史"
+
+#: bterminal/ui/panels/memory.py:261
+msgid "Auto-configure Wizard"
+msgstr "自动配置向导"
+
+#: bterminal/ui/panels/memory.py:269
+msgid "Analyzes project context and proposes rules automatically."
+msgstr "分析项目上下文并自动提出规则。"
+
+#: bterminal/ui/panels/memory.py:275
+msgid "▶ Run Memory Wizard"
+msgstr "▶ 运行记忆向导"
+
+#: bterminal/ui/panels/memory.py:474
+msgid "✓ Saved"
+msgstr "✓ 已保存"
+
+#: bterminal/ui/panels/memory.py:534
+#, python-brace-format
+msgid "Session log: {name}"
+msgstr "会话日志：{name}"
+
+#: bterminal/ui/panels/memory.py:572
+msgid "Collect log"
+msgstr "收集日志"
+
+#: bterminal/ui/panels/memory.py:573
+msgid "Switch to an active Claude Code tab first."
+msgstr "请先切换到活动的 Claude Code 标签页。"
+
+#: bterminal/ui/panels/memory.py:579
+msgid "Collecting…"
+msgstr "正在收集…"
+
+#: bterminal/ui/panels/memory.py:617
+#, python-brace-format
+msgid "Logs: {n}"
+msgstr "日志：{n}"
+
+#: bterminal/ui/panels/memory.py:623
+msgid "✗ no logs found"
+msgstr "✗ 未找到日志"
+
+#: bterminal/ui/panels/memory.py:648
+msgid "(no history yet)"
+msgstr "(暂无历史)"
+
+#: bterminal/ui/panels/memory.py:650
+#, python-brace-format
+msgid "Error: {error}"
+msgstr "错误：{error}"
+
+#: bterminal/ui/panels/memory.py:656
+msgid "Select a project first."
+msgstr "请先选择项目。"
+
+#: bterminal/ui/panels/memory.py:67
+msgid "Project:"
+msgstr "项目："
+
+#: bterminal/ui/panels/memory.py:75
+msgid "Refresh project list"
+msgstr "刷新项目列表"
+
+#: bterminal/ui/panels/memory.py:91
+msgid "Injection Config"
+msgstr "注入配置"
+
+#: bterminal/ui/panels/memory.py:99
+msgid "Inject rules every:"
+msgstr "规则注入间隔："
+
+#: bterminal/ui/panels/plugin_manager.py:109
+msgid "Select a plugin to see details"
+msgstr "选择一个插件以查看详细信息"
+
+#: bterminal/ui/panels/plugin_manager.py:125
+msgid "Add File"
+msgstr "添加文件"
+
+#: bterminal/ui/panels/plugin_manager.py:130
+msgid "Add Folder"
+msgstr "添加文件夹"
+
+#: bterminal/ui/panels/plugin_manager.py:214
+#, python-brace-format
+msgid "<small>Scope: <b>{name}</b> (per project)</small>"
+msgstr "<small>范围：<b>{name}</b> (按项目)</small>"
+
+#: bterminal/ui/panels/plugin_manager.py:217
+msgid "<small>Scope: <b>global</b></small>"
+msgstr "<small>范围：<b>全局</b></small>"
+
+#: bterminal/ui/panels/plugin_manager.py:284
+#, python-brace-format
+msgid "Version: {value}"
+msgstr "版本：{value}"
+
+#: bterminal/ui/panels/plugin_manager.py:286
+#, python-brace-format
+msgid "Author: {value}"
+msgstr "作者：{value}"
+
+#: bterminal/ui/panels/plugin_manager.py:287
+#, python-brace-format
+msgid "Status: {value}"
+msgstr "状态：{value}"
+
+#: bterminal/ui/panels/plugin_manager.py:288
+#, python-brace-format
+msgid "Module: {value}"
+msgstr "模块：{value}"
+
+#: bterminal/ui/panels/plugin_manager.py:357
+#, python-brace-format
+msgid "Plugin \"{name}\" toggle failed:\n{error}"
+msgstr "切换插件 \"{name}\" 失败：\n{error}"
+
+#: bterminal/ui/panels/plugin_manager.py:367
+msgid "Add Plugin File"
+msgstr "添加插件文件"
+
+#: bterminal/ui/panels/plugin_manager.py:384
+msgid "Add Plugin Folder"
+msgstr "添加插件文件夹"
+
+#: bterminal/ui/panels/plugin_manager.py:409
+#, python-brace-format
+msgid "Failed to add plugin: {error}"
+msgstr "无法添加插件：{error}"
+
+#: bterminal/ui/panels/plugin_manager.py:425
+#, python-brace-format
+msgid "Remove plugin \"{name}\"?\nThis will delete the plugin files."
+msgstr "移除插件 \"{name}\"？\n这将删除插件文件。"
+
+#: bterminal/ui/panels/plugin_manager.py:69
+msgid "Name"
+msgstr "名称"
+
+#: bterminal/ui/panels/plugin_manager.py:75
+msgid "Ver"
+msgstr "版本"
+
+#: bterminal/ui/panels/plugin_manager.py:83
+msgid "Author"
+msgstr "作者"
+
+#: bterminal/ui/panels/skills.py:118
+msgid "Move ↕"
+msgstr "移动 ↕"
+
+#: bterminal/ui/panels/skills.py:120
+msgid "Move between global and project"
+msgstr "在全局和项目之间移动"
+
+#: bterminal/ui/panels/skills.py:131
+msgid "+ New skill"
+msgstr "+ 新建技能"
+
+#: bterminal/ui/panels/skills.py:138
+msgid "Refresh list"
+msgstr "刷新列表"
+
+#: bterminal/ui/panels/skills.py:216
+#, python-brace-format
+msgid "global: {path}"
+msgstr "全局：{path}"
+
+#: bterminal/ui/panels/skills.py:217
+#, python-brace-format
+msgid "project: {path}"
+msgstr "项目：{path}"
+
+#: bterminal/ui/panels/skills.py:240
+#, python-brace-format
+msgid "Error reading file: {error}"
+msgstr "读取文件出错：{error}"
+
+#: bterminal/ui/panels/skills.py:275
+msgid "No active Claude Code tab with a project directory."
+msgstr "没有带项目目录的活动 Claude Code 标签页。"
+
+#: bterminal/ui/panels/skills.py:277
+msgid "project"
+msgstr "项目"
+
+#: bterminal/ui/panels/skills.py:280
+msgid "global"
+msgstr "全局"
+
+#: bterminal/ui/panels/skills.py:286
+msgid "Move skill"
+msgstr "移动技能"
+
+#: bterminal/ui/panels/skills.py:287
+#, python-brace-format
+msgid "/{name} already exists in {location}."
+msgstr "/{name} 已存在 (位置：{location})。"
+
+#: bterminal/ui/panels/skills.py:295
+#, python-brace-format
+msgid "Move failed: {error}"
+msgstr "移动失败：{error}"
+
+#: bterminal/ui/panels/skills.py:310
+#, python-brace-format
+msgid "Delete /{name}?"
+msgstr "删除 /{name}？"
+
+#: bterminal/ui/panels/skills.py:321
+#, python-brace-format
+msgid "Delete failed: {error}"
+msgstr "删除失败：{error}"
+
+#: bterminal/ui/panels/skills.py:329
+msgid "New skill"
+msgstr "新建技能"
+
+#: bterminal/ui/panels/skills.py:354
+msgid "Location:"
+msgstr "位置："
+
+#: bterminal/ui/panels/skills.py:355
+msgid "Global"
+msgstr "全局"
+
+#: bterminal/ui/panels/skills.py:356
+msgid "Project"
+msgstr "项目"
+
+#: bterminal/ui/panels/skills.py:86
+msgid "Scope"
+msgstr "范围"
+
+#: bterminal/ui/panels/skills.py:92
+msgid "Skill"
+msgstr "技能"
+
+#: bterminal/ui/panels/tasks.py:129
+msgid "Task"
+msgstr "任务"
+
+#: bterminal/ui/panels/tasks.py:142
+msgid "↑  Move up"
+msgstr "↑  上移"
+
+#: bterminal/ui/panels/tasks.py:144
+msgid "Move selected task up"
+msgstr "将所选任务上移"
+
+#: bterminal/ui/panels/tasks.py:148
+msgid "↓  Move down"
+msgstr "↓  下移"
+
+#: bterminal/ui/panels/tasks.py:150
+msgid "Move selected task down"
+msgstr "将所选任务下移"
+
+#: bterminal/ui/panels/tasks.py:168
+msgid "▶ Start"
+msgstr "▶ 开始"
+
+#: bterminal/ui/panels/tasks.py:173
+msgid "■ Stop"
+msgstr "■ 停止"
+
+#: bterminal/ui/panels/tasks.py:205
+msgid "Clear done tasks"
+msgstr "清除已完成任务"
+
+#: bterminal/ui/panels/tasks.py:209
+msgid "Reset all to open"
+msgstr "全部重置为未完成"
+
+#: bterminal/ui/panels/tasks.py:283
+msgid "Auto-trigger: ON"
+msgstr "自动触发：开"
+
+#: bterminal/ui/panels/tasks.py:288
+msgid "Auto-trigger: OFF"
+msgstr "自动触发：关"
+
+#: bterminal/ui/panels/tasks.py:597
+msgid "Add Task"
+msgstr "添加任务"
+
+#: bterminal/ui/panels/tasks.py:610
+msgid "Task ID (optional):"
+msgstr "任务 ID (可选)："
+
+#: bterminal/ui/panels/tasks.py:614
+msgid "auto"
+msgstr "自动"
+
+#: bterminal/ui/panels/tasks.py:678
+msgid "Edit Task"
+msgstr "编辑任务"
+
+#: bterminal/ui/panels/tasks.py:689
+#, python-brace-format
+msgid "Edit task {task_id}:"
+msgstr "编辑任务 {task_id}："
+
+#: bterminal/ui/sidebar.py:1056
+#, python-brace-format
+msgid "Command '{command}' not found."
+msgstr "未找到命令 '{command}'。"
+
+#: bterminal/ui/sidebar.py:1062
+msgid "Open with custom command"
+msgstr "使用自定义命令打开"
+
+#: bterminal/ui/sidebar.py:1073
+#, python-brace-format
+msgid "Command to run in:\n{path}"
+msgstr "要在以下位置运行的命令：\n{path}"
+
+#: bterminal/ui/sidebar.py:1078
+msgid "e.g. idea, nautilus, kitty"
+msgstr "例如 idea、nautilus、kitty"
+
+#: bterminal/ui/sidebar.py:1156
+msgid "New session in Docker…"
+msgstr "在 Docker 中新建会话…"
+
+#: bterminal/ui/sidebar.py:1158
+msgid "Opens the new session dialog with container mode selected."
+msgstr "打开新会话对话框并选中容器模式。"
+
+#: bterminal/ui/sidebar.py:1162
+msgid "Last session in Docker"
+msgstr "在 Docker 中运行上次会话"
+
+#: bterminal/ui/sidebar.py:1166
+msgid "No session has been opened in this BTerminal yet."
+msgstr "此 BTerminal 中尚未打开过任何会话。"
+
+#: bterminal/ui/sidebar.py:1171
+#, python-brace-format
+msgid "{name} in a container — one-off."
+msgstr "{name} 在容器中运行 — 仅此一次。"
+
+#: bterminal/ui/sidebar.py:1218
+#, python-brace-format
+msgid "Delete AI session \"{name}\"?"
+msgstr "删除 AI 会话 \"{name}\"？"
+
+#: bterminal/ui/sidebar.py:1232
+#, python-brace-format
+msgid "Also delete ctx project \"{name}\"?"
+msgstr "同时删除 ctx 项目 \"{name}\"？"
+
+#: bterminal/ui/sidebar.py:1235
+msgid "This will remove all context entries for this project from the ctx database."
+msgstr "这将从 ctx 数据库中删除此项目的所有上下文条目。"
+
+#: bterminal/ui/sidebar.py:242
+msgid "SSH Session"
+msgstr "SSH 会话"
+
+#: bterminal/ui/sidebar.py:245
+msgid "Local Terminal"
+msgstr "本地终端"
+
+#: bterminal/ui/sidebar.py:250
+msgid "AI Session"
+msgstr "AI 会话"
+
+#: bterminal/ui/sidebar.py:309
+#, python-brace-format
+msgid "Macro: {name}"
+msgstr "宏：{name}"
+
+#: bterminal/ui/sidebar.py:535
+msgid "New folder…"
+msgstr "新建文件夹…"
+
+#: bterminal/ui/sidebar.py:542
+msgid "Remove from folder"
+msgstr "从文件夹中移除"
+
+#: bterminal/ui/sidebar.py:571
+msgid "Run"
+msgstr "运行"
+
+#: bterminal/ui/sidebar.py:593
+msgid "Rename folder…"
+msgstr "重命名文件夹…"
+
+#: bterminal/ui/sidebar.py:599
+msgid "Ungroup all"
+msgstr "全部取消分组"
+
+#: bterminal/ui/sidebar.py:625
+msgid "Resume last session"
+msgstr "恢复上次会话"
+
+#: bterminal/ui/sidebar.py:649
+msgid "Run natively"
+msgstr "原生运行"
+
+#: bterminal/ui/sidebar.py:651
+msgid "Run this session outside the container just this once — session settings stay unchanged."
+msgstr "仅本次在容器外运行此会话 — 会话设置保持不变。"
+
+#: bterminal/ui/sidebar.py:666
+msgid "Run as ▸"
+msgstr "运行方式 ▸"
+
+#: bterminal/ui/sidebar.py:691
+msgid "Edit ctx…"
+msgstr "编辑 ctx…"
+
+#: bterminal/ui/sidebar.py:698
+msgid "Open with ▸"
+msgstr "打开方式 ▸"
+
+#: bterminal/ui/sidebar.py:705
+msgid "Move to folder ▸"
+msgstr "移动到文件夹 ▸"
+
+#: bterminal/ui/sidebar.py:735
+msgid "Add Macro..."
+msgstr "添加宏..."
+
+#: bterminal/ui/sidebar.py:851
+#, python-brace-format
+msgid "Delete session \"{name}\"?"
+msgstr "删除会话 \"{name}\"？"
+
+#: bterminal/ui/sidebar.py:87
+msgid "Run this session in a container just this once — session settings stay unchanged."
+msgstr "仅本次在容器中运行此会话 — 会话设置保持不变。"
+
+#: bterminal/ui/sidebar.py:871
+msgid "New folder"
+msgstr "新建文件夹"
+
+#: bterminal/ui/sidebar.py:884
+msgid "Folder name:"
+msgstr "文件夹名称："
+
+#: bterminal/ui/sidebar.py:899
+msgid "Rename folder"
+msgstr "重命名文件夹"
+
+#: bterminal/ui/sidebar.py:912
+msgid "New name:"
+msgstr "新名称："
+
+#: bterminal/ui/sidebar.py:997
+#, python-brace-format
+msgid "Delete macro \"{name}\"?"
+msgstr "删除宏 \"{name}\"？"
+
+#: bterminal/ui/stats/widget.py:123
+msgid "Session duration"
+msgstr "会话时长"
+
+#: bterminal/ui/stats/widget.py:125
+msgid "Prompts sent"
+msgstr "已发送的提示词"
+
+#: bterminal/ui/stats/widget.py:127
+msgid "Responses received"
+msgstr "收到的响应"
+
+#: bterminal/ui/stats/widget.py:133
+msgid "Cache hit rate — % of input tokens served from cache"
+msgstr "缓存命中率 — 来自缓存的输入词元百分比"
+
+#: bterminal/ui/stats/widget.py:137
+msgid "Tokens per hour (throughput)"
+msgstr "每小时词元数 (吞吐量)"
+
+#: bterminal/ui/stats/widget.py:139
+msgid "Model used"
+msgstr "使用的模型"
+
+#: bterminal/ui/stats/widget.py:141
+msgid "Plan usage: current session (5h window)"
+msgstr "套餐用量：当前会话 (5 小时窗口)"
+
+#: bterminal/ui/stats/widget.py:143
+msgid "Plan usage: weekly (7d window)"
+msgstr "套餐用量：每周 (7 天窗口)"
+
+#: bterminal/ui/stats/widget.py:257
+#, python-brace-format
+msgid "{window}: {pct}% used"
+msgstr "{window}：已用 {pct}%"
+
+#: bterminal/ui/stats/widget.py:259
+#, python-brace-format
+msgid "resets in {time}"
+msgstr "{time} 后重置"
+
+#: bterminal/ui/terminal_tab.py:101
+#, python-brace-format
+msgid "Local terminal: {name}"
+msgstr "本地终端：{name}"
+
+#: bterminal/ui/terminal_tab.py:108
+msgid "AI session"
+msgstr "AI 会话"
+
+#: bterminal/ui/terminal_tab.py:1997
+msgid "Save Image to Project"
+msgstr "将图片保存到项目"
+
+#: bterminal/ui/terminal_tab.py:2009
+msgid "Select project for image:"
+msgstr "为图片选择项目："
+
+#: bterminal/ui/terminal_tab.py:2069
+msgid "Paste Image to Project"
+msgstr "将图片粘贴到项目"
+
+#: bterminal/ui/terminal_tab.py:2081
+msgid "Select project:"
+msgstr "选择项目："
+
+#: bterminal/ui/terminal_tab.py:816
+msgid "The container did not start"
+msgstr "容器未能启动"
+
+#: bterminal/ui/terminal_tab.py:821
+msgid "The same session without a container, on this machine"
+msgstr "同一会话，不使用容器，在本机运行"
+
+#: bterminal/updater.py:294
+msgid "Cannot read LICENSE.md (neither remote nor local). Update aborted."
+msgstr "无法读取 LICENSE.md (远程和本地均不可用)。更新已中止。"
+
+#: bterminal/ctx/import_export.py:58
+msgid "Select All"
+msgstr "全选"
+
+#: bterminal/ui/dialogs/options.py:280
+msgid "Remote control (LAN)"
+msgstr "远程控制 (LAN)"
+
+#: bterminal/ui/dialogs/options.py:448
+msgid "Messenger font:"
+msgstr "消息窗口字体："
+
+#: bterminal/ui/dialogs/options.py:456
+msgid "Font family and size of the conversation window; “Sans” = the system sans-serif font"
+msgstr "对话窗口的字体和字号；“Sans” = 系统无衬线字体"
+
+#: bterminal/ui/dialogs/options.py:487
+msgid "Allow controlling tabs from the local network"
+msgstr "允许从局域网控制标签页"
+
+#: bterminal/ui/dialogs/options.py:492
+msgid "Listen address:"
+msgstr "监听地址："
+
+#: bterminal/ui/dialogs/options.py:499
+msgid "Port:"
+msgstr "端口："
+
+#: bterminal/ui/dialogs/options.py:506
+msgid "Password:"
+msgstr "密码："
+
+#: bterminal/ui/dialogs/options.py:518
+msgid "Generate"
+msgstr "生成"
+
+#: bterminal/ui/dialogs/options.py:519
+msgid "New password; the old one stops working on all clients"
+msgstr "新密码；旧密码将在所有客户端上失效"
+
+#: bterminal/ui/dialogs/options.py:527
+msgid "The connection uses unencrypted HTTP, so only addresses from the local network are let in. Never expose this port to the internet — the password gives full control over the tabs. The change takes effect after restarting BTerminal. Client: tools/btctl."
+msgstr "连接使用未加密的 HTTP，因此只允许来自局域网的地址。切勿将此端口暴露到互联网 — 密码可完全控制标签页。更改将在重启 BTerminal 后生效。客户端：tools/btctl。"
+
+#: bterminal/ui/terminal_tab.py:1212
+msgid "Paste"
+msgstr "粘贴"
+
+#: bterminal/ui/terminal_tab.py:1237
+msgid "Paste Image"
+msgstr "粘贴图片"
+
+#: bterminal/ui/terminal_tab.py:1308
+msgid "Could not copy — click the window and try again."
+msgstr "无法复制 — 请单击窗口后重试。"
+
+#: bterminal/ui/terminal_tab.py:1316
+msgid "No login URL on screen."
+msgstr "屏幕上没有登录网址。"
+
+#: bterminal/ui/terminal_tab.py:1322
+msgid "Login URL copied."
+msgstr "已复制登录网址。"
+
+#: bterminal/ui/terminal_tab.py:1351
+msgid "Login URL on screen"
+msgstr "屏幕上有登录网址"
+
+#: bterminal/ui/terminal_tab.py:1354
+msgid "Copy login URL"
+msgstr "复制登录网址"
+
+#: bterminal/ui/terminal_tab.py:1355
+msgid "Copies the full URL, unwrapped"
+msgstr "复制完整网址 (去除换行)"
+
+#: bterminal/ui/panels/files.py
+msgid "Open"
+msgstr "打开"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last 24 hours"
+msgstr "最近 24 小时"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last 7 days"
+msgstr "最近 7 天"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last 30 days"
+msgstr "最近 30 天"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last 90 days"
+msgstr "最近 90 天"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "All history"
+msgstr "全部历史"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Main session"
+msgstr "主会话"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Subagent (no type)"
+msgstr "子代理（无类型）"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Codex history comes from its session logs. Claude reports only the current state, so BTerminal records a sample every 5 minutes while it is running — gaps mean BTerminal was closed."
+msgstr "Codex 的历史来自其会话日志。Claude 只报告当前状态，因此 BTerminal 运行期间每 5 分钟记录一次样本——空白表示 BTerminal 当时已关闭。"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "No limit data in this period"
+msgstr "此期间没有限额数据"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "No usage in this period"
+msgstr "此期间没有用量"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "All agents"
+msgstr "所有代理"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Read new entries from the session logs"
+msgstr "从会话日志读取新条目"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Estimate at API list prices — the API-equivalent value of the usage, not your bill."
+msgstr "按 API 标价估算——这是用量折合的 API 价值，并非您的账单。"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "No plan limit data yet."
+msgstr "暂无套餐限额数据。"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Agent usage"
+msgstr "代理用量"
+
+#: bterminal/app.py
+msgid "Agent usage…"
+msgstr "代理用量…"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Tokens"
+msgstr "令牌"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "input + cache writes + output"
+msgstr "输入 + 缓存写入 + 输出"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Cache reads"
+msgstr "缓存读取"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "cheap re-reads of the context"
+msgstr "低成本的上下文重读"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Cost"
+msgstr "费用"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "at API prices"
+msgstr "按 API 价格"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Tokens per hour"
+msgstr "每小时令牌数"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "per active hour"
+msgstr "按活跃小时计"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "main sessions"
+msgstr "主会话"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Responses"
+msgstr "响应"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "model requests"
+msgstr "模型请求"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Premium requests"
+msgstr "高级请求"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Charts need the python3-gi-cairo package."
+msgstr "图表需要 python3-gi-cairo 软件包。"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Reading session logs…"
+msgstr "正在读取会话日志…"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Computing…"
+msgstr "正在计算…"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Bars: tokens per hour"
+msgstr "柱状图：每小时令牌数"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Bars: tokens per day"
+msgstr "柱状图：每天令牌数"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "5 h"
+msgstr "5 小时"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "7 days"
+msgstr "7 天"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Period:"
+msgstr "时间段："
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Agent:"
+msgstr "代理："
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Plan limits"
+msgstr "套餐限额"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Tokens over time"
+msgstr "令牌随时间变化"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "tok/h"
+msgstr "tok/h"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Last activity"
+msgstr "最近活动"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Projects"
+msgstr "项目"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Agent"
+msgstr "代理"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Input"
+msgstr "输入"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Output"
+msgstr "输出"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Cache writes"
+msgstr "缓存写入"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Models"
+msgstr "模型"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Agent type"
+msgstr "代理类型"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Runs"
+msgstr "运行次数"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Share of tokens"
+msgstr "令牌占比"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Subagents"
+msgstr "子代理"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Error: {message}"
+msgstr "错误：{message}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Active hours in the period: {n}"
+msgstr "期间活跃小时数：{n}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Updated {time}"
+msgstr "更新于 {time}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Reading session logs: {done} of {total} files"
+msgstr "正在读取会话日志：{done}/{total} 个文件"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "{model} — price estimated from a similar model"
+msgstr "{model} — 价格按类似模型估算"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Subagent runs are counted separately from the main sessions that started them."
+msgstr "子代理的运行与启动它们的主会话分开统计。"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Main sessions (without subagents)"
+msgstr "主会话（不含子代理）"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Claude history since {date}."
+msgstr "Claude 历史自 {date} 起。"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Input: {n}"
+msgstr "输入：{n}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Cache writes: {n}"
+msgstr "缓存写入：{n}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Output: {n}"
+msgstr "输出：{n}"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "Costs are estimates at API list prices (price list of {date}, editable in Options → Model prices). On a subscription plan (Claude Pro/Max, ChatGPT) this is the API-equivalent value, not your bill. Copilot is billed in premium requests."
+msgstr "费用是按 API 标价的估算（{date} 的价目表，可在 选项 → 模型价格 中修改）。订阅套餐（Claude Pro/Max、ChatGPT）下，这是折合的 API 价值，并非您的账单。Copilot 按高级请求计费。"
+
+#: bterminal/ui/dialogs/usage_window.py
+msgid "(resets in {time})"
+msgstr "（{time} 后重置）"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Built-in prices for the selected model (a model you added yourself is removed)"
+msgstr "恢复所选模型的内置价格（您自己添加的模型将被删除）"
+
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Cache read"
+msgstr "缓存读取"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Cache write (short)"
+msgstr "缓存写入（短）"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Cache write (long)"
+msgstr "缓存写入（长）"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Add model…"
+msgstr "添加模型…"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Restore selected"
+msgstr "恢复所选"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Restore all defaults"
+msgstr "全部恢复默认"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Add model"
+msgstr "添加模型"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Prices in USD per 1 million tokens, used to estimate costs in the tab bar and in Tools → Agent usage. Built-in price list of {date}; your changes are saved in {path} and bold rows differ from the built-in list. Short / long cache write: Claude 5 min / 1 h, OpenAI 30 min / 12 h."
+msgstr "价格为每 100 万令牌的美元价格，用于估算标签栏和 工具 → 代理用量 中的费用。内置价目表日期为 {date}；您的修改保存在 {path} 中，粗体行与内置价目表不同。短 / 长缓存写入：Claude 5 分钟 / 1 小时，OpenAI 30 分钟 / 12 小时。"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "{model} — added by you"
+msgstr "{model} — 由您添加"
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Model ID exactly as in the logs (e.g. gpt-6.3-sol):"
+msgstr "与日志中完全一致的模型 ID（例如 gpt-6.3-sol）："
+
+#: bterminal/ui/dialogs/pricing_editor.py
+msgid "Starting prices are copied from the closest known model."
+msgstr "初始价格从最接近的已知模型复制。"
+
+#: bterminal/ui/dialogs/options.py
+msgid "Model prices"
+msgstr "模型价格"
+
+#: bterminal/ui/dialogs/options.py
+msgid "Could not save model prices: {error}"
+msgstr "无法保存模型价格：{error}"
+
+#: bterminal/ui/stats/codex.py
+msgid "Estimate at OpenAI API prices (price list of {date}). When Codex is signed in with ChatGPT, usage is covered by the plan — this is the API-equivalent value, not your bill."
+msgstr "按 OpenAI API 价格估算（{date} 的价目表）。如果 Codex 使用 ChatGPT 登录，用量由套餐承担——这是折合的 API 价值，并非您的账单。"
+
+#: bterminal/docker_runtime.py
+msgid "Container mode is currently available only for Claude Code (session: {provider})."
+msgstr "容器模式目前仅适用于 Claude Code（会话：{provider}）。"
+
+#: bterminal/docker_runtime.py
+msgid "The docker command was not found. Install Docker or keep the session native."
+msgstr "未找到 docker 命令。请安装 Docker，或保持会话为原生模式。"
+
+#: bterminal/docker_runtime.py
+msgid "Docker is installed, but the daemon is not responding (check: docker info)."
+msgstr "Docker 已安装，但守护进程没有响应（请检查：docker info）。"
+
+#: bterminal/docker_runtime.py
+msgid "Image {image} not found. Build it with docker/agent/build.sh or choose another image in the session settings."
+msgstr "未找到镜像 {image}。请用 docker/agent/build.sh 构建，或在会话设置中选择其他镜像。"

@@ -4,6 +4,8 @@ _typing_state_after_key is a pure state machine — no GTK required.
 It protects against rules injection firing while the user is composing
 a message (pauses mid-sentence for > _IDLE_QUIET_SEC seconds).
 """
+import time
+
 import pytest
 
 from bterminal.ui.terminal_tab import (
@@ -135,3 +137,76 @@ def test_ctrl_shift_c_does_not_set_typing():
     # shift is applied at event.state level; keyval is KEY_C (upper)
     # has_ctrl=True prevents setting typing
     assert key(False, KEY_C, ctrl=True) is False
+
+
+def test_typing_guard_goes_stale_after_30s_without_keys():
+    """A forgotten half-line or a prompt suggestion must not hold [COMMS] forever."""
+    from bterminal.ui.terminal_tab import TerminalTab
+    assert TerminalTab._typing_guard_active(last_key_ts=100.0, now=110.0, stale_sec=30.0) is True
+    assert TerminalTab._typing_guard_active(last_key_ts=100.0, now=129.9, stale_sec=30.0) is True
+    assert TerminalTab._typing_guard_active(last_key_ts=100.0, now=130.0, stale_sec=30.0) is False
+    assert TerminalTab._TYPING_STALE_SEC == 30.0
+
+
+# ── R64 (ZAD-037): wstrzymanie widoczne i omijalne ──────────────────────────
+
+class _FakeTerminal:
+    """Terminal, który zapamiętuje wstrzyknięte bajty zamiast rysować."""
+
+    def __init__(self):
+        self.fed = []
+
+    def feed_child(self, payload):
+        self.fed.append(payload)
+
+
+def _tab():
+    """TerminalTab bez GTK: tylko pola, których dotyka slot Comms."""
+    tab = TerminalTab.__new__(TerminalTab)
+    tab.terminal = _FakeTerminal()
+    tab._comms_pending = None
+    tab._comms_pending_ts = 0.0
+    tab._comms_on_injected = None
+    tab._user_is_typing = False
+    tab._last_key_ts = 0.0
+    tab._task_idle_timer = None
+    tab._last_content_change = 0.0
+    tab._child_alive = True
+    return tab
+
+
+def test_hold_reason_explains_why_the_line_waits():
+    """Pasek Comms ma powiedzieć, DLACZEGO koperta czeka — samo „skolejkowane”
+    nie pozwalało odróżnić strażnika od braku spokojnej chwili."""
+    tab = _tab()
+    assert tab.comms_hold_reason() is None          # nic nie czeka
+    tab.queue_comms_notification("[COMMS] 1 nowa")
+    reason = tab.comms_hold_reason()
+    assert reason and "czeka na spokojny moment" in reason
+    tab._user_is_typing = True
+    tab._last_key_ts = time.monotonic()
+    assert "operator pisze" in tab.comms_hold_reason()
+
+
+def test_deliver_now_injects_despite_the_typing_guard():
+    tab = _tab()
+    tab.queue_comms_notification("[COMMS] 1 nowa")
+    tab._user_is_typing = True
+    tab._last_key_ts = time.monotonic()
+    assert tab._typing_blocks_injection() is True
+    assert tab.flush_comms_notification() is True
+    assert tab.terminal.fed and b"[COMMS] 1 nowa" in tab.terminal.fed[0]
+    assert tab._comms_pending is None
+    assert tab.flush_comms_notification() is False   # nic więcej nie czeka
+
+
+def test_wake_from_operator_panel_bypasses_the_typing_guard():
+    """PRB-002 objaw 2: „Wybudź” z panelu nie docierało, bo force przegrywał
+    ze strażnikiem pisania."""
+    tab = _tab()
+    tab._user_is_typing = True
+    tab._last_key_ts = time.monotonic()
+    tab.queue_comms_notification("[COMMS] wybudzenie", force=True)
+    assert not tab.terminal.fed, "zwykły nudge nadal ustępuje strażnikowi"
+    tab.queue_comms_notification("[COMMS] wybudzenie", force=True, bypass_guard=True)
+    assert tab.terminal.fed and b"[COMMS] wybudzenie" in tab.terminal.fed[0]

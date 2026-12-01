@@ -19,6 +19,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango
 
+from bterminal.i18n import _
 from bterminal.config import (
     CATPPUCCIN,
     CONFIG_DIR,
@@ -90,7 +91,7 @@ class TaskListPanel(Gtk.Box):
         # ── Project selector ──
         proj_box = Gtk.Box(spacing=4)
         proj_box.set_border_width(6)
-        proj_lbl = Gtk.Label(label="Project:")
+        proj_lbl = Gtk.Label(label=_("Project:"))
         proj_lbl.set_xalign(0)
         proj_box.pack_start(proj_lbl, False, False, 0)
 
@@ -125,7 +126,7 @@ class TaskListPanel(Gtk.Box):
         # Description column
         cell_desc = Gtk.CellRendererText()
         cell_desc.set_property("ellipsize", Pango.EllipsizeMode.END)
-        col_desc = Gtk.TreeViewColumn("Task", cell_desc, text=2)
+        col_desc = Gtk.TreeViewColumn(_("Task"), cell_desc, text=2)
         col_desc.set_expand(True)
         col_desc.set_cell_data_func(cell_desc, self._style_cell)
         self.tree.append_column(col_desc)
@@ -138,15 +139,15 @@ class TaskListPanel(Gtk.Box):
         reorder_box = Gtk.Box(spacing=4)
         reorder_box.set_border_width(4)
 
-        btn_up = Gtk.Button(label="↑  Move up")
+        btn_up = Gtk.Button(label=_("↑  Move up"))
         btn_up.get_style_context().add_class("sidebar-btn")
-        btn_up.set_tooltip_text("Move selected task up")
+        btn_up.set_tooltip_text(_("Move selected task up"))
         btn_up.connect("clicked", lambda _: self._on_reorder_task("up"))
         reorder_box.pack_start(btn_up, True, True, 0)
 
-        btn_down = Gtk.Button(label="↓  Move down")
+        btn_down = Gtk.Button(label=_("↓  Move down"))
         btn_down.get_style_context().add_class("sidebar-btn")
-        btn_down.set_tooltip_text("Move selected task down")
+        btn_down.set_tooltip_text(_("Move selected task down"))
         btn_down.connect("clicked", lambda _: self._on_reorder_task("down"))
         reorder_box.pack_start(btn_down, True, True, 0)
 
@@ -164,12 +165,12 @@ class TaskListPanel(Gtk.Box):
 
         auto_btn_box = Gtk.Box(spacing=4)
 
-        self.btn_start = Gtk.Button(label="\u25b6 Start")
+        self.btn_start = Gtk.Button(label=_("\u25b6 Start"))
         self.btn_start.get_style_context().add_class("sidebar-btn")
         self.btn_start.connect("clicked", lambda _: self._on_autorun_toggle(True))
         auto_btn_box.pack_start(self.btn_start, True, True, 0)
 
-        self.btn_stop = Gtk.Button(label="\u25a0 Stop")
+        self.btn_stop = Gtk.Button(label=_("\u25a0 Stop"))
         self.btn_stop.get_style_context().add_class("sidebar-btn")
         self.btn_stop.connect("clicked", lambda _: self._on_autorun_toggle(False))
         auto_btn_box.pack_start(self.btn_stop, True, True, 0)
@@ -181,31 +182,31 @@ class TaskListPanel(Gtk.Box):
         btn_box = Gtk.Box(spacing=4)
         btn_box.set_border_width(6)
 
-        btn_add = Gtk.Button(label="Add")
+        btn_add = Gtk.Button(label=_("Add"))
         btn_add.get_style_context().add_class("sidebar-btn")
         btn_add.connect("clicked", lambda _: self._on_add_task())
         btn_box.pack_start(btn_add, True, True, 0)
 
-        btn_edit = Gtk.Button(label="Edit")
+        btn_edit = Gtk.Button(label=_("Edit"))
         btn_edit.get_style_context().add_class("sidebar-btn")
         btn_edit.connect("clicked", lambda _: self._on_edit_task())
         btn_box.pack_start(btn_edit, True, True, 0)
 
-        btn_del = Gtk.Button(label="Delete")
+        btn_del = Gtk.Button(label=_("Delete"))
         btn_del.get_style_context().add_class("sidebar-btn")
         btn_del.connect("clicked", lambda _: self._on_delete_task())
         btn_box.pack_start(btn_del, True, True, 0)
 
         btn_more = Gtk.MenuButton(label="\u22ee")
         btn_more.get_style_context().add_class("sidebar-btn")
-        btn_more.set_tooltip_text("More actions")
+        btn_more.set_tooltip_text(_("More actions"))
         more_menu = Gtk.Menu()
 
-        item_clear = Gtk.MenuItem(label="Clear done tasks")
+        item_clear = Gtk.MenuItem(label=_("Clear done tasks"))
         item_clear.connect("activate", lambda _: self._on_clear_done())
         more_menu.append(item_clear)
 
-        item_reset = Gtk.MenuItem(label="Reset all to open")
+        item_reset = Gtk.MenuItem(label=_("Reset all to open"))
         item_reset.connect("activate", lambda _: self._on_reset_all())
         more_menu.append(item_reset)
 
@@ -215,7 +216,7 @@ class TaskListPanel(Gtk.Box):
 
         btn_refresh = Gtk.Button(label="\u21bb")
         btn_refresh.get_style_context().add_class("sidebar-btn")
-        btn_refresh.set_tooltip_text("Refresh")
+        btn_refresh.set_tooltip_text(_("Refresh"))
         btn_refresh.connect("clicked", lambda _: self.refresh())
         btn_box.pack_start(btn_refresh, False, False, 0)
 
@@ -279,12 +280,12 @@ class TaskListPanel(Gtk.Box):
         if active:
             self.auto_status.set_markup(
                 f'<b><span foreground="{CATPPUCCIN["green"]}">'
-                f'\u25cf Auto-trigger: ON</span></b>'
+                + "● " + _("Auto-trigger: ON") + "</span></b>"
             )
         else:
             self.auto_status.set_markup(
                 f'<span foreground="{CATPPUCCIN["overlay1"]}">'
-                f'\u25cb Auto-trigger: OFF</span>'
+                + "○ " + _("Auto-trigger: OFF") + "</span>"
             )
 
     def refresh(self):
@@ -593,12 +594,12 @@ class TaskListPanel(Gtk.Box):
         if not project:
             return
         dlg = Gtk.Dialog(
-            title="Add Task", transient_for=self.app, modal=True,
+            title=_("Add Task"), transient_for=self.app, modal=True,
             destroy_with_parent=True,
         )
         dlg.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            Gtk.STOCK_OK, Gtk.ResponseType.OK,
+            _("Cancel"), Gtk.ResponseType.CANCEL,
+            _("OK"), Gtk.ResponseType.OK,
         )
         box = dlg.get_content_area()
         box.set_spacing(8)
@@ -606,17 +607,17 @@ class TaskListPanel(Gtk.Box):
 
         # Task ID (optional)
         id_box = Gtk.Box(spacing=4)
-        id_lbl = Gtk.Label(label="Task ID (optional):")
+        id_lbl = Gtk.Label(label=_("Task ID (optional):"))
         id_lbl.set_xalign(0)
         id_box.pack_start(id_lbl, False, False, 0)
         id_entry = Gtk.Entry()
-        id_entry.set_placeholder_text("auto")
+        id_entry.set_placeholder_text(_("auto"))
         id_entry.set_width_chars(8)
         id_box.pack_start(id_entry, False, False, 0)
         box.pack_start(id_box, False, False, 0)
 
         # Description
-        desc_lbl = Gtk.Label(label="Description:")
+        desc_lbl = Gtk.Label(label=_("Description:"))
         desc_lbl.set_xalign(0)
         box.pack_start(desc_lbl, False, False, 0)
         desc_entry = Gtk.Entry()
@@ -674,18 +675,18 @@ class TaskListPanel(Gtk.Box):
         old_desc = model[it][2].strip()
 
         dlg = Gtk.Dialog(
-            title="Edit Task", transient_for=self.app, modal=True,
+            title=_("Edit Task"), transient_for=self.app, modal=True,
             destroy_with_parent=True,
         )
         dlg.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            Gtk.STOCK_OK, Gtk.ResponseType.OK,
+            _("Cancel"), Gtk.ResponseType.CANCEL,
+            _("OK"), Gtk.ResponseType.OK,
         )
         box = dlg.get_content_area()
         box.set_spacing(8)
         box.set_border_width(12)
 
-        lbl = Gtk.Label(label=f"Edit task {task_id}:")
+        lbl = Gtk.Label(label=_("Edit task {task_id}:").format(task_id=task_id))
         lbl.set_xalign(0)
         box.pack_start(lbl, False, False, 0)
 

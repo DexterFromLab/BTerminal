@@ -7,7 +7,7 @@ through bash output. Pattern forked from CtxSetupWizard
 Pages:
   1. Welcome      — License accept (text shown, OK enables Next)
   2. Inventory    — live diagnostics.audit() table (✓/✗ per dep)
-  3. Picks        — checkboxes per 'auto'/'optional' dep + Llama opt-in
+  3. Picks        — checkboxes per 'auto'/'optional' dep
   4. Progress     — install.sh subprocess + log streaming + progress bar
   5. Summary      — final ✓/✗ table + 'Open BTerminal' button
 
@@ -30,7 +30,6 @@ from __future__ import annotations
 import os
 import re
 import shlex
-import shutil
 import sys
 from pathlib import Path
 from typing import Optional
@@ -181,7 +180,7 @@ def detect_install_state(home: Optional[Path] = None,
     # for known stub markers; mirror validate_npm_cli in install.sh
     # (which is the source of truth at install time).
     npm_global = home / ".npm-global"
-    for cli in ("claude", "copilot"):
+    for cli in ("claude", "copilot", "codex"):
         link = bin_dir / cli
         # Only check if installer claimed to install it (symlink exists)
         if link.exists() or link.is_symlink():
@@ -354,7 +353,7 @@ class InstallerWizard(Gtk.Dialog):
 
         # Sudo state (audit § headless-sudo, 2026-05-08): wizard
         # pre-prompts for sudo password and keeps the cache alive
-        # so install.sh's apt-installs + ollama curl|sh don't hang
+        # so install.sh's apt-installs don't hang
         # on prompts the user can't see.
         self._sudo_authenticated = False
         self._sudo_keepalive_source = 0  # GLib timeout id, 0 = stopped
@@ -547,6 +546,12 @@ class InstallerWizard(Gtk.Dialog):
         self.chk_accept.connect(
             "toggled", lambda w: self._update_nav_buttons())
         page.pack_start(self.chk_accept, False, False, 0)
+        # Podpowiedź, dlaczego „Next →” jest nieaktywne.
+        accept_hint = Gtk.Label(xalign=0, wrap=True, max_width_chars=70)
+        accept_hint.set_markup(
+            "<small>Read and accept the license to continue.</small>")
+        accept_hint.get_style_context().add_class("dim-label")
+        page.pack_start(accept_hint, False, False, 0)
 
         self.stack.add_named(page, "welcome")
 
@@ -567,7 +572,8 @@ class InstallerWizard(Gtk.Dialog):
             "memory_wizard, claude_log)\n"
             "  • Desktop entry + icon\n"
             "  • npm-installed Claude Code (@anthropic-ai/claude-code)\n"
-            "  • npm-installed Copilot CLI (@github/copilot)"
+            "  • npm-installed Copilot CLI (@github/copilot)\n"
+            "  • npm-installed Codex CLI (@openai/codex)"
         )
         page.pack_start(warn, False, False, 0)
 
@@ -637,7 +643,6 @@ class InstallerWizard(Gtk.Dialog):
         # Checkboxes get populated lazily on first inventory load
         # (so DEPENDENCIES can be re-fetched after sync).
         self._dep_checkboxes: dict[str, Gtk.CheckButton] = {}
-        self._llama_check: Optional[Gtk.CheckButton] = None
 
         self.stack.add_named(page, "picks")
 
@@ -867,7 +872,7 @@ class InstallerWizard(Gtk.Dialog):
             "## AI CLIs",
             f"claude:  {_safe_run(['claude', '--version'])}",
             f"copilot: {_safe_run(['copilot', '--version'])}",
-            f"ollama:  {_safe_run(['ollama', '--version'])}",
+            f"codex:   {_safe_run(['codex', '--version'])}",
             "",
             "## GTK",
             f"GTK: {_safe_run(['python3', '-c', 'import gi; gi.require_version(\"Gtk\",\"3.0\"); from gi.repository import Gtk; print(Gtk.MAJOR_VERSION,Gtk.MINOR_VERSION,Gtk.MICRO_VERSION)'])}",
@@ -1055,8 +1060,11 @@ class InstallerWizard(Gtk.Dialog):
                 btn.hide()
 
         _toggle(self.btn_cancel, not is_summary)
+        # Podsumowanie jest końcem: „Wstecz” prowadziłoby na stronę
+        # postępu, a jej pokazanie uruchamia instalację od nowa.
         _toggle(self.btn_back,
-                self._prev_page_idx(idx) is not None and not is_progress)
+                self._prev_page_idx(idx) is not None
+                and not is_progress and not is_summary)
         _toggle(self.btn_next, not is_progress and not is_summary)
         _toggle(self.btn_finish, is_summary)
 
@@ -1142,46 +1150,6 @@ class InstallerWizard(Gtk.Dialog):
                 self.checks_box.pack_start(sub_lbl, False, False, 0)
             self._dep_checkboxes[dep.cmd] = chk
 
-        # Llama / Ollama opt-in section (audit § 5)
-        sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
-        self.checks_box.pack_start(sep, False, False, 4)
-
-        lbl_llama = Gtk.Label(xalign=0)
-        lbl_llama.set_markup(
-            "<b>Local LLM (optional)</b> — install Ollama so the Aider "
-            "provider can run open-source models locally.")
-        lbl_llama.set_line_wrap(True)
-        lbl_llama.set_max_width_chars(70)
-        self.checks_box.pack_start(lbl_llama, False, False, 0)
-
-        ollama_present = bool(shutil.which("ollama"))
-        # Realistic size: Ollama binary + ROCm/CUDA libs ≈ 1.5 GB
-        # download (was incorrectly labeled "~50MB" pre-2026-05-08).
-        llama_label = "Install Ollama (~1.5 GB download)"
-        if ollama_present:
-            llama_label += "  ✓ already installed"
-        self._llama_check = Gtk.CheckButton(label=llama_label)
-        # Default ON always — same policy as the rest of the picks
-        # list (opt-out, not opt-in). install.sh's ollama install
-        # branch detects an existing binary and skips network calls.
-        self._llama_check.set_active(True)
-        self._llama_check.set_tooltip_text(
-            "Pulls ollama.com/install.sh + sh. Required for the Aider "
-            "provider unless you point it at a remote endpoint."
-        )
-        self.checks_box.pack_start(self._llama_check, False, False, 0)
-        # Sub-label with purpose + reason for size
-        ollama_sub = Gtk.Label(xalign=0)
-        ollama_sub.set_markup(
-            "<small>    Local AI server. Lets the Aider provider run"
-            " open-source models (Qwen, Llama 3, CodeGemma) on your"
-            " machine — no API key needed. Includes ROCm/CUDA libs.</small>"
-        )
-        ollama_sub.get_style_context().add_class("dim-label")
-        ollama_sub.set_line_wrap(True)
-        ollama_sub.set_max_width_chars(70)
-        self.checks_box.pack_start(ollama_sub, False, False, 0)
-
         self.checks_box.show_all()
 
     def _populate_inventory(self):
@@ -1194,17 +1162,35 @@ class InstallerWizard(Gtk.Dialog):
 
         # Three states: cancelled / failed (rc!=0) / success
         rc = getattr(self, "_install_rc", 0)
-        verb = {"install": "install", "fix": "repair",
-                "uninstall": "uninstall"}.get(self._action, "install")
-
+        # Pełne zdania dla każdej akcji (bez sklejania z czasownikiem).
+        # Kreator jest celowo tylko po angielsku — zob.
+        # tests/test_installer_wizard_i18n.py.
         if self._cancelled:
+            banner = {
+                "install": "Cancelled — partial install.",
+                "update": "Cancelled — partial update.",
+                "fix": "Cancelled — partial repair.",
+                "uninstall": "Cancelled — partial uninstall.",
+            }.get(self._action, "Cancelled — partial install.")
+            guidance = (
+                "Re-run the wizard to finish. Components that are already"
+                " removed are skipped."
+                if self._action == "uninstall" else
+                "Re-run the wizard to finish. Components that are already"
+                " installed are skipped, so only the rest is done."
+            )
             self.lbl_summary_header.set_markup(
-                f'<span foreground="orange"><b>Cancelled — partial {verb}.</b></span>\n'
-                f"Re-run the wizard to finish."
+                f'<span foreground="orange"><b>{banner}</b></span>\n{guidance}'
             )
         elif rc != 0:
+            failed = {
+                "install": "Install FAILED",
+                "update": "Update FAILED",
+                "fix": "Repair FAILED",
+                "uninstall": "Uninstall FAILED",
+            }.get(self._action, "Install FAILED")
             self.lbl_summary_header.set_markup(
-                f'<span foreground="red"><b>{verb.title()} FAILED'
+                f'<span foreground="red"><b>{failed}'
                 f' (exit code {rc}).</b></span>\n'
                 f"Click <i>Save diagnostic report</i> below and"
                 f" check the install log for details."
@@ -1229,8 +1215,6 @@ class InstallerWizard(Gtk.Dialog):
         for cmd, chk in self._dep_checkboxes.items():
             if chk.get_active():
                 out.append(cmd)
-        if self._llama_check is not None and self._llama_check.get_active():
-            out.append("llama")
         self._selected_deps = out
         return out
 
@@ -1239,16 +1223,14 @@ class InstallerWizard(Gtk.Dialog):
     # ─── Sudo handling (headless-friendly password caching) ────────────────
 
     def _picks_need_sudo(self, selected_deps: list) -> bool:
-        """True if any selected dep requires root (apt-installs or ollama).
-        npm-installed CLI (claude/copilot) live in ~/.npm-global so they
+        """True if any selected dep requires root (apt-installs).
+        npm-installed CLI (claude/copilot/codex) live in ~/.npm-global so they
         don't need sudo. Required deps (git, ssh) trigger sudo too."""
         if not selected_deps:
             return False  # legacy "all auto" still hits apt; conservative=False
         sudo_needing = {
             # apt-tier deps — install.sh runs `sudo apt-get install`
             "meld", "pdflatex", "latexmk", "pdftoppm", "pandoc", "git-lfs",
-            # Ollama installer writes to /usr/local
-            "llama", "ollama",
         }
         return bool(set(selected_deps) & sudo_needing)
 
@@ -1275,7 +1257,7 @@ class InstallerWizard(Gtk.Dialog):
 
         msg = Gtk.Label(xalign=0, wrap=True, max_width_chars=60)
         msg.set_markup(
-            "Some installers (apt + Ollama) need administrator privileges.\n"
+            "Some installers (apt) need administrator privileges.\n"
             "Enter your sudo password to authorize the installation."
         )
         box.pack_start(msg, False, False, 0)
@@ -1333,10 +1315,10 @@ class InstallerWizard(Gtk.Dialog):
         msg.set_markup(
             "<b>Sudo authentication failed.</b>\n\n"
             "The installer needs root access for apt-installed deps "
-            "(meld, pdflatex, latexmk, pandoc) and Ollama.\n\n"
+            "(meld, pdflatex, latexmk, pandoc).\n\n"
             "<b>Abort install</b> — stop now, fix sudo, re-run wizard.\n"
             "<b>Continue without sudo</b> — install BTerminal core +"
-            " AI CLIs (Claude, Copilot via npm). System tools + Ollama"
+            " AI CLIs (Claude, Copilot, Codex via npm). System tools"
             " skipped; you can install them manually later."
         )
         box.pack_start(msg, False, False, 0)
@@ -1506,7 +1488,7 @@ class InstallerWizard(Gtk.Dialog):
                 if self._action == "install" else [])
 
         # Sudo handling: only the install path may need sudo (for apt
-        # deps + ollama). uninstall removes only user-owned files.
+        # deps). uninstall removes only user-owned files.
         # fix re-runs install.sh which may hit sudo if previously chosen.
         needs_sudo = (self._action == "install"
                       and self._picks_need_sudo(deps))
@@ -1571,8 +1553,8 @@ class InstallerWizard(Gtk.Dialog):
                     return
                 # choice == "skip_sudo" — original fallback flow
                 self._append_log(
-                    "Continuing without sudo — apt deps + Ollama are\n"
-                    "skipped. AI CLIs (Claude, Copilot) install via\n"
+                    "Continuing without sudo — apt deps are\n"
+                    "skipped. AI CLIs (Claude, Copilot, Codex) install via\n"
                     "npm and DO work without sudo.\n"
                 )
                 argv = build_install_argv(
@@ -1650,7 +1632,7 @@ class InstallerWizard(Gtk.Dialog):
         )
 
     # Pre-compiled regex for download progress lines from curl /
-    # ollama install.sh — short lines that are pure `XX.X%` or
+    # npm — short lines that are pure `XX.X%` or
     # `#### XX.X%` (carriage-return-driven progress meters which
     # GTK TextView interprets as separate lines, flooding the log).
     # Match: optional `#`/`=`/`O`/`-` decoration, whitespace, `dd.d%`, EOL.
@@ -1690,7 +1672,7 @@ class InstallerWizard(Gtk.Dialog):
             return
 
         # Detect download-progress noise lines from sub-installers
-        # (curl / ollama / wget). They use `\r` to update one slot,
+        # (curl / npm / wget). They use `\r` to update one slot,
         # but TextView treats each `\r`-update as a fresh line —
         # without filtering you get hundreds of `1.0% / 1.1% / ...`
         # lines flooding the log view. Surface the % in the progress

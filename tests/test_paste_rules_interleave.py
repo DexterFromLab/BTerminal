@@ -1,7 +1,7 @@
 """Cross-feature: image paste + rules_inject simultaneously
 (#40 / #112, audit § 6.3 #13).
 
-User pastes an image into an Aider tab while `_inject_pending` is
+User pastes an image into a Copilot tab while `_inject_pending` is
 armed. Within milliseconds both events fire:
   - `_paste_clipboard_image_path` formats path via
     `_format_image_paste_for_provider` and feed_child's the bytes.
@@ -9,12 +9,11 @@ armed. Within milliseconds both events fire:
     `extract_rules_inject_bytes` and feed_child's them.
 
 Three decision branches:
-  (a) Paste before inject — bytes arrive in chat-history order
-      (paste is line N, inject is line N+1 or later).
+  (a) Paste before inject — bytes arrive in feed order
+      (paste first, inject second).
   (b) Inject before paste — same separation, just reversed.
   (c) Both arrive in same VTE tick — feed_child is sequential at
-      the PTY layer; bytes never interleave mid-line. The chat
-      history still records two distinct user-turn markers.
+      the PTY layer; bytes never interleave mid-line.
 
 Pinned invariants:
   - Helpers have NO shared mutable module state. Two parallel
@@ -22,8 +21,6 @@ Pinned invariants:
   - feed_child is called separately for each event (rules → its
     own call, paste → its own call), never concatenated into one
     buffer (which could split mid-UTF-8).
-  - `.aider.chat.history.md` records both messages on separate
-    `#### ` user-turn lines (Aider format) — no garbled merge.
 
 Manual VM smoke (paste image then quickly trigger inject_pending)
 is documented in tests/manual/README.md.
@@ -79,7 +76,7 @@ def test_extract_rules_and_image_paste_independent_calls():
     )
     paste_out = format_image_paste_hint(paste_template, "/tmp/img.png")
     rules_out = extract_rules_inject_bytes(
-        "aider", "myproj", SAMPLE_RULES_STDOUT)
+        "copilot", "myproj", SAMPLE_RULES_STDOUT)
 
     assert "/tmp/img.png" in paste_out
     assert "Project rules" in rules_out.decode("utf-8")
@@ -96,14 +93,14 @@ def test_inject_then_paste_same_tab_no_state_leak():
     helpers. Calling rules first then paste must produce same
     isolated outputs."""
     rules_first = extract_rules_inject_bytes(
-        "aider", "myproj", SAMPLE_RULES_STDOUT)
+        "copilot", "myproj", SAMPLE_RULES_STDOUT)
     paste_template = "User provided image: {path}"
     paste_first = format_image_paste_hint(paste_template, "/tmp/x.png")
 
     # Now flipped order
     paste_second = format_image_paste_hint(paste_template, "/tmp/x.png")
     rules_second = extract_rules_inject_bytes(
-        "aider", "myproj", SAMPLE_RULES_STDOUT)
+        "copilot", "myproj", SAMPLE_RULES_STDOUT)
 
     # Idempotent — same input → same output regardless of call order
     assert rules_first == rules_second
@@ -124,7 +121,7 @@ def test_concurrent_extract_rules_inject_bytes_thread_safe():
     def worker():
         barrier.wait()
         out = extract_rules_inject_bytes(
-            "aider", "myproj", SAMPLE_RULES_STDOUT)
+            "copilot", "myproj", SAMPLE_RULES_STDOUT)
         with lock:
             results.append(out)
 
@@ -201,7 +198,7 @@ def test_concurrent_paste_and_inject_no_shared_state():
         for i in range(50):
             rules_outputs.append(
                 extract_rules_inject_bytes(
-                    "aider", "myproj", SAMPLE_RULES_STDOUT)
+                    "copilot", "myproj", SAMPLE_RULES_STDOUT)
             )
 
     t1 = threading.Thread(target=paste_worker)
@@ -289,103 +286,13 @@ def test_feed_child_at_pty_layer_is_sequential_not_buffered():
 def test_record_feed_logs_paste_and_inject_separately():
     """Both flows go through `record_feed(label, payload)` — the
     debug-REST feed log records each with its OWN label. This is
-    what lets test_aider_full_session.py distinguish the two
-    events in the feed_log when they fire close together."""
+    what lets the e2e feed_log tests distinguish the two
+    events when they fire close together."""
     src = (REPO_ROOT / "bterminal" / "ui" / "terminal_tab.py").read_text()
     # rules_inject label
     assert 'record_feed("rules_inject"' in src
     # ctx_refresh label (separate flow)
     assert 'record_feed("ctx_refresh"' in src
-
-
-# ─── End-to-end: same-tab sequential calls preserve message boundaries ──
-
-
-def test_paste_then_inject_preserves_byte_boundaries(tmp_path):
-    """Simulate paste → inject → write to a fake chat history.
-    The two messages land on DIFFERENT lines (no torn UTF-8, no
-    accidental merge). Mirrors the contract Aider's chat history
-    relies on — `#### ` user-turn markers separate each input."""
-    paste_template = (
-        "User provided image: {path} — describe what you see "
-        "before editing any code."
-    )
-    paste_bytes = format_image_paste_hint(
-        paste_template, "/tmp/diagram.png").encode()
-    rules_bytes = extract_rules_inject_bytes(
-        "aider", "myproj", SAMPLE_RULES_STDOUT)
-
-    # Synthesize a chat history that mirrors what aider would
-    # write. Each user-turn message goes onto a `#### ` line.
-    history = tmp_path / ".aider.chat.history.md"
-    history.write_text(
-        "# aider chat\n\n"
-        "#### " + paste_bytes.decode("utf-8") + "\n\n"
-        "I see the image — let me describe it.\n\n"
-        "#### " + rules_bytes.decode("utf-8") + "\n\n"
-        "Acknowledged the rules update.\n"
-    )
-
-    text = history.read_text()
-    # Both messages present, on distinct user-turn lines
-    assert "diagram.png" in text
-    assert "Project rules for myproj" in text
-    # Two distinct `#### ` markers
-    assert text.count("#### ") == 2
-    # Path content is on line WITH paste, not WITH rules
-    paste_line = next(l for l in text.split("\n")
-                      if "diagram.png" in l)
-    assert "Project rules" not in paste_line
-
-
-def test_inject_then_paste_preserves_byte_boundaries(tmp_path):
-    """Reversed order — same independence."""
-    paste_template = "User provided image: {path}"
-    paste_bytes = format_image_paste_hint(
-        paste_template, "/tmp/diagram.png").encode()
-    rules_bytes = extract_rules_inject_bytes(
-        "aider", "myproj", SAMPLE_RULES_STDOUT)
-
-    history = tmp_path / ".aider.chat.history.md"
-    history.write_text(
-        "# aider chat\n\n"
-        "#### " + rules_bytes.decode("utf-8") + "\n\n"
-        "Rules updated.\n\n"
-        "#### " + paste_bytes.decode("utf-8") + "\n\n"
-        "I see the image.\n"
-    )
-
-    text = history.read_text()
-    assert text.count("#### ") == 2
-    assert "diagram.png" in text
-    assert "Project rules" in text
-
-
-def test_aider_provider_parses_both_messages_as_separate_turns(tmp_path):
-    """End-to-end of the chat-history capture: AiderProvider's
-    parse_session_stats counts `#### ` markers as response_count.
-    Both paste + inject contribute distinct turns."""
-    from bterminal.providers import get_registry
-
-    paste_bytes = format_image_paste_hint(
-        "User provided image: {path}", "/tmp/diagram.png"
-    ).encode()
-    rules_bytes = extract_rules_inject_bytes(
-        "aider", "myproj", SAMPLE_RULES_STDOUT)
-
-    history = tmp_path / ".aider.chat.history.md"
-    history.write_text(
-        "# aider chat\n\n"
-        "#### " + paste_bytes.decode("utf-8") + "\n\n"
-        "Reply 1.\n\n"
-        "#### " + rules_bytes.decode("utf-8") + "\n\n"
-        "Reply 2.\n"
-    )
-
-    aider = get_registry().get("aider")
-    stats = aider.parse_session_stats(str(history))
-    # Two user turns counted
-    assert stats.response_count == 2
 
 
 # ─── Per-line atomicity: feed_child + \r delivery ───────────────────────
@@ -458,11 +365,11 @@ def test_extract_rules_inject_bytes_no_memory_leak_under_repeated_calls():
     out = None
     for _ in range(1000):
         out = extract_rules_inject_bytes(
-            "aider", "myproj", SAMPLE_RULES_STDOUT)
+            "copilot", "myproj", SAMPLE_RULES_STDOUT)
     # Last result is identical to first — deterministic + no
     # state leak
     expected = extract_rules_inject_bytes(
-        "aider", "myproj", SAMPLE_RULES_STDOUT)
+        "copilot", "myproj", SAMPLE_RULES_STDOUT)
     assert out == expected
 
 

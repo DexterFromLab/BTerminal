@@ -206,3 +206,95 @@ def test_memory_wizard_help_works():
     assert "wizard" in output.lower() or "memory" in output.lower() or "rules" in output.lower(), (
         f"no help-like output:\n{output[:300]}"
     )
+
+
+# ─── btmsg (Comms, 2026-09) ──────────────────────────────────────────────────
+
+def test_btmsg_help_works():
+    r = run_cli("btmsg", "--help")
+    assert r.returncode == 0
+    assert "btmsg" in r.stdout and "inbox" in r.stdout and "--supersedes" in r.stdout
+
+
+def test_btmsg_without_env_exits_2(isolated_home):
+    env = {"HOME": str(isolated_home), "BTERMINAL_COMMS_URL": "", "BTERMINAL_AGENT_LOGIN": "",
+           "BTERMINAL_AGENT_TOKEN": ""}
+    r = run_cli("btmsg", "who", env=env)
+    assert r.returncode == 2
+    assert "BTERMINAL_COMMS_URL" in r.stderr
+
+
+@pytest.fixture
+def comms_hub(tmp_path):
+    """In-process Comms hub on an ephemeral port + two registered agents."""
+    from bterminal.comms.client import CommsClient
+    from bterminal.comms.db import CommsDB
+    from bterminal.comms.server import CommsServer
+    srv = CommsServer(CommsDB(str(tmp_path / "ctx.db")), bind="127.0.0.1", port=0,
+                      admin_token="smoke-admin").start()
+    url = f"http://127.0.0.1:{srv.port}"
+    agents = {}
+    for login in ("alice", "bob"):
+        c = CommsClient(url)
+        c.register(srv.join_token, login, role="agent", session_id=f"{login}-s1")
+        agents[login] = {"BTERMINAL_COMMS_URL": url, "BTERMINAL_AGENT_LOGIN": login,
+                         "BTERMINAL_AGENT_TOKEN": c.token, "BTERMINAL_SESSION_ID": f"{login}-s1"}
+    yield url, agents
+    srv.stop()
+
+
+def test_btmsg_roundtrip_against_live_hub(comms_hub, isolated_home):
+    url, agents = comms_hub
+    alice = {"HOME": str(isolated_home), **agents["alice"]}
+    bob = {"HOME": str(isolated_home), **agents["bob"]}
+
+    r = run_cli("btmsg", "who", env=alice)
+    assert r.returncode == 0 and "bob (agent, default)" in r.stdout and "operator" in r.stdout
+
+    r = run_cli("btmsg", "send", "bob", "hello", "bob", env=alice)
+    assert r.returncode == 0 and r.stdout.startswith("Sent (")
+
+    r = run_cli("btmsg", "unread", env=bob)
+    assert "dm: 1" in r.stdout and "from alice (1): hello bob" in r.stdout
+
+    r = run_cli("btmsg", "inbox", env=bob)
+    assert r.returncode == 0 and "hello bob" in r.stdout and "* alice" in r.stdout
+
+    r = run_cli("btmsg", "reply", "latest", "hi alice", env=bob)
+    assert r.returncode == 0 and r.stdout.startswith("Replied (")
+
+    r = run_cli("btmsg", "history", "bob", env=alice)
+    assert "hello bob" in r.stdout and "hi alice" in r.stdout and "(re:" in r.stdout
+
+    r = run_cli("btmsg", "post", "channel", "msg", env=alice)
+    assert r.returncode == 0
+    r = run_cli("btmsg", "read", env=bob)
+    assert r.stdout.startswith("#default") and "channel msg" in r.stdout
+
+    r = run_cli("btmsg", "status", "busy", "refactoring", env=alice)
+    assert r.returncode == 0
+    r = run_cli("btmsg", "who", env=bob)
+    # Od R64 (ZAD-037) kolor statusu ustawia wyłącznie heartbeat; `btmsg status` zapisuje notatkę.
+    assert 'alice (agent, default) [online "refactoring"]' in r.stdout
+
+    r = run_cli("btmsg", "send", "alice", "self?", env=alice)
+    assert r.returncode == 1 and "not allowed" in r.stderr
+
+    r = run_cli("btmsg", "bogus", env=alice)
+    assert r.returncode == 2
+
+
+# ─── btfleet / btfocus (Wieża Floty, 2026-09) ──────────────────────────────
+
+def test_btfleet_help_works():
+    r = run_cli("btfleet", "--help")
+    assert r.returncode == 0
+    assert "plan import" in r.stdout and "focus" in r.stdout and "overview" in r.stdout
+
+
+def test_btfocus_help_works_and_never_blocks_session():
+    r = run_cli("btfocus", "--help")
+    assert r.returncode == 0 and "prompt" in r.stdout and "stop" in r.stdout
+    # hook bez tożsamości: kod 0 i brak wyjścia na stdout (sesja nie może na tym stanąć)
+    r = run_cli("btfocus", "prompt", env={"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("HOME", "")})
+    assert r.returncode == 0 and r.stdout.strip() == ""

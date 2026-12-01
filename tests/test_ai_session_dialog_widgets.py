@@ -575,8 +575,7 @@ def test_edit_with_unknown_provider_falls_back_to_default():
         active = dlg.get_active_provider_name()
         # Fall-through: combo defaults to whatever's at index 0 (claude)
         # — anything other than crash is acceptable.
-        # task #3 / #75: aider added as bundled 3rd provider
-        assert active in ("aider", "claude", "copilot")
+        assert active in ("claude", "codex", "copilot")
     finally:
         _close(dlg, parent)
 

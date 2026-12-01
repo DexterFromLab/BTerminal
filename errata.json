@@ -1,5 +1,33 @@
 [
   {
+    "date": "2026-12-01",
+    "message": "BTerminal v1.5.0 — OpenAI Codex CLI replaces Aider (Ollama stack removed; old Aider sessions show how to move them). New Tools → Agent usage window: tokens, cost, tok/h, 5 h / 7 d plan-limit history and per project / model / subagent breakdowns for every Claude Code, Codex and Copilot session on the machine. Token and cost counting now includes subagents and counts each API response once; model prices are editable in Options → Model prices. Also: complete UI translation in 12 languages, security fixes (ctx import paths, Comms system account, options.json 0600). Run install.sh after updating — it also installs the Codex CLI.",
+    "changes": [
+      "feat(providers): OpenAI Codex CLI as a provider; Aider and Ollama removed",
+      "fix(stats): subagent tokens counted, one count per API response, cost per model; stats bar follows the tab's own CLI process",
+      "feat(usage): Agent usage window with plan-limit history and usage breakdowns; OpenAI prices; price editor in Options",
+      "fix(i18n): dialogs, Cancel/OK buttons and Docker messages follow the BTerminal language",
+      "fix(installer): AI CLIs listed in the summary, SVG icon support check, tests no longer run the real installer",
+      "fix(ui): mouse wheel no longer changes drop-downs while scrolling dialogs; no colour warnings from the Consult panel",
+      "fix(security): ctx import stays inside its images folder; Comms `hub` account cannot be claimed; options.json 0600"
+    ]
+  },
+  {
+    "date": "2026-09-09",
+    "message": "BTerminal v1.4.0 — Wieża Floty: panel operatora i architekta (Przegląd: cel i graf zadań, kolejka decyzji; Flota: stan pożądany/zastosowany, effort, pauza, propozycje, harmonogram zmian, Start zmiany; Tokeny: zużycie per agent, okna limitu planu, cel budżetu, estymata i rekomendacje), reguły postów egzekwowane w hubie (§6a), hook fokusu i budżety tury/budzika, karty stanu i --resume <id>, btfleetd na VM bez GTK, dyspozytor (skrypt liczy, model ocenia). Po aktualizacji: install.sh, restart BTerminala na maszynie hubu, konto `dyspozytor` i kanał #fleet — docs/wydanie-1.4.md.",
+    "changes": [
+      "feat(comms): reguły postów §6a w hubie, btmsg digest/alerts (ZAD-061)",
+      "feat(comms): tokeny z klientów do hubu, okna planu, zakładka Tokeny (ZAD-060)",
+      "feat(comms): plan floty, cel, graf, hook fokusu, zakładka Przegląd, btfleet/btfocus (ZAD-063)",
+      "feat(comms): stan pożądany/zastosowany, effort i pauza w sesji, budżety hookami, zakładka Fleet, architekt zawsze na Fable (ZAD-062)",
+      "feat(comms): budżet limitu planu, estymata, propozycje (ZAD-064)",
+      "feat(fleet): harmonogram zmian, karty stanu, --resume <id>, Start zmiany, btfleetd (ZAD-065)",
+      "feat(fleet): dyspozytor, rola dyspozytor, zmiana celu z panelu, eskalacja braku ACK (ZAD-066)",
+      "fix(comms): rola nie do samonadania, BEGIN IMMEDIATE, alarmy wygasają, klucze konfiguracji, artefakty, klient awaryjny btmsg (ZAD-069)",
+      "feat(architektura): kontrakt architektury tools/api_surface.py + test-bramka (ZAD-070)"
+    ]
+  },
+  {
     "date": "2026-05-20",
     "message": "BTerminal v1.3.5 — friendlier update flow when the working tree is dirty. Previously, updating with uncommitted local changes auto-stashed and then crashed mid-update with 'git stash pop produced conflicts' when the stashed files clashed with new files from origin (this was hitting users who had v1.3.3 test files locally). Now the updater asks up front whether to discard all local changes; Yes runs `git reset --hard HEAD` + `git clean -fd` before pulling, No cleanly cancels the update. Recommended: run install.sh to pick up the new dialog.",
     "changes": [
