@@ -37,8 +37,19 @@ def _screen(tab, lines: int = rc.DEFAULT_TEXT_LINES) -> str:
     gi.require_version("Vte", "2.91")
     from gi.repository import Vte
 
+    terminal = tab.terminal
     try:
-        text = tab.terminal.get_text_format(Vte.Format.TEXT)
+        if getattr(terminal, "get_allocated_height", lambda: 2)() > 1:
+            text = terminal.get_text_format(Vte.Format.TEXT)
+        else:
+            # Karta ukrytej grupy, której nikt jeszcze nie oglądał: VTE liczy
+            # „widoczne” wiersze z rozmiaru widgetu (1 px), więc
+            # get_text_format oddałby pustkę. Ekran czytamy wprost z bufora.
+            end = int(terminal.get_vadjustment().get_upper())
+            rows = terminal.get_row_count()
+            text = terminal.get_text_range_format(
+                Vte.Format.TEXT, max(0, end - rows), 0, max(0, end - 1),
+                terminal.get_column_count())
     except Exception:
         return ""
     if isinstance(text, (list, tuple)):
@@ -61,6 +72,7 @@ def _state(tab, screen: str) -> str:
 
 def _tab_info(app, idx: int, tab, with_screen: bool = True) -> dict:
     from bterminal import docker_runtime
+    from bterminal.ui.tab_groups import group_of, tab_id_of
 
     cfg = getattr(tab, "ai_config", None) or {}
     ident = cfg.get("agent_identity") or {}
@@ -68,6 +80,8 @@ def _tab_info(app, idx: int, tab, with_screen: bool = True) -> dict:
     last_output = getattr(tab, "_last_content_change", 0.0) or 0.0
     return {
         "idx": idx,
+        "tab_id": tab_id_of(tab),
+        "group": group_of(tab),
         "title": tab.get_label() if hasattr(tab, "get_label") else "",
         "session": cfg.get("name"),
         "provider": cfg.get("provider") if cfg else None,
@@ -451,11 +465,220 @@ def r_agent_restart(h, login: str) -> None:
     h._send_json(200, {"login": login, "idx": new_idx, "restarted_from": idx, "prompt_ready": ready})
 
 
+# ─── grupy zakładek (konsylium, 2026-12) ────────────────────────────────────
+#
+# `consult konsylium` otwiera zakładki agentów-konsultantów w osobnej grupie
+# („Konsultacje”) i adresuje je stałym `tab_id` — indeksy notebooka
+# przesuwają się przy zamykaniu kart. Grupy tworzy wyłącznie to API;
+# „Praca” to zakładki użytkownika i API nic do niej nie otwiera.
+
+_GROUP_TAB_ID = r"(?P<tab_id>[A-Za-z0-9_-]{1,64})"
+_GROUP_NAME = r"(?P<group>[^/]+)"
+
+
+def _group_name(h, raw: str) -> str | None:
+    """Nazwa grupy ze ścieżki (po odkodowaniu %XX) albo None po odesłaniu 400."""
+    import urllib.parse
+
+    from bterminal.tab_groups import group_name_error
+
+    name = urllib.parse.unquote(raw)
+    error = group_name_error(name)
+    if error:
+        h._send_error(400, error)
+        return None
+    return name
+
+
+def _object_body(h, max_bytes: int | None = None) -> dict | None:
+    """Ciało żądania jako obiekt JSON albo None po odesłaniu błędu."""
+    body = h._body(max_bytes=max_bytes) if max_bytes else h._body()
+    if body is None:
+        return None
+    if not isinstance(body, dict):
+        h._send_error(400, "ciało żądania musi być obiektem JSON")
+        return None
+    return body
+
+
+def _group_tab_info(app, idx: int, tab) -> dict:
+    from bterminal.tab_groups import exit_code
+    from bterminal.ui.tab_groups import tab_id_of
+
+    screen = _screen(tab, 60)
+    alive = bool(getattr(tab, "is_child_alive", lambda: True)())
+    return {
+        "tab_id": tab_id_of(tab),
+        "idx": idx,
+        "title": tab.get_label() if hasattr(tab, "get_label") else "",
+        "child_alive": alive,
+        "state": _state(tab, screen),
+        "exit_status": None if alive else exit_code(getattr(tab, "_exit_status", None)),
+    }
+
+
+def r_groups(h) -> None:
+    app = h.server.app
+    h._send_json(200, _via_glib_idle(app.tab_groups.summary))
+
+
+def r_group_tabs(h, group: str) -> None:
+    app = h.server.app
+    name = _group_name(h, group)
+    if name is None:
+        return
+    TerminalTab = _terminal_tab_class()
+
+    def _gather():
+        groups = app.tab_groups
+        if name not in groups.groups:
+            return None
+        nb = app.notebook
+        return [_group_tab_info(app, nb.page_num(tab), tab)
+                for tab in groups.pages(name) if isinstance(tab, TerminalTab)]
+
+    data = _via_glib_idle(_gather)
+    if data is None:
+        h._send_error(404, f"nie ma grupy „{name}”")
+        return
+    h._send_json(200, data)
+
+
+def r_group_open(h, group: str) -> None:
+    """Nowa zakładka z procesem `argv` (bez powłoki) w grupie; widok zostaje."""
+    from bterminal.tab_groups import (
+        DEFAULT_GROUP, MAX_OPEN_BODY_BYTES, is_default_group, parse_open_request,
+    )
+
+    app = h.server.app
+    name = _group_name(h, group)
+    if name is None:
+        return
+    if is_default_group(name):
+        h._send_error(409, f"do grupy „{DEFAULT_GROUP}” API nie otwiera zakładek"
+                           " — to zakładki użytkownika")
+        return
+    body = _object_body(h, max_bytes=MAX_OPEN_BODY_BYTES)
+    if body is None:
+        return
+    request, error = parse_open_request(body)
+    if error:
+        h._send_error(400, error)
+        return
+
+    def _open():
+        tab = app.tab_groups.open_tab(name, request)
+        return tab._tab_id, app.notebook.page_num(tab)
+
+    tab_id, idx = _via_glib_idle(_open, timeout=30.0)
+    # Bez treści argv w dzienniku — może nieść polecenie dla agenta.
+    h._audit_detail = (f"open group {name}: {request.argv[0]} (+{len(request.argv) - 1} arg.)"
+                       f" -> {tab_id} idx {idx}, focus={request.focus}")
+    h._send_json(200, {"tab_id": tab_id, "idx": idx, "group": name})
+
+
+def r_group_show(h, group: str) -> None:
+    app = h.server.app
+    name = _group_name(h, group)
+    if name is None:
+        return
+    if _object_body(h) is None:
+        return
+    if not _via_glib_idle(lambda: app.tab_groups.show(name)):
+        h._send_error(404, f"nie ma grupy „{name}”")
+        return
+    h._audit_detail = f"show group {name}"
+    h._send_json(200, {"group": name, "active": True})
+
+
+def _by_id(app, tab_id: str):
+    idx, tab = app.tab_groups.find(tab_id)
+    if tab is None or not isinstance(tab, _terminal_tab_class()):
+        return None, None
+    return idx, tab
+
+
+def r_tab_text_by_id(h, tab_id: str) -> None:
+    app = h.server.app
+    lines = h._int_param("lines", rc.DEFAULT_TEXT_LINES)
+
+    def _read():
+        idx, tab = _by_id(app, tab_id)
+        if tab is None:
+            return None
+        screen = _screen(tab, rc.MAX_TEXT_LINES)
+        # Jak /api/tabs/<idx>/text, tylko bez pustych wierszy pod ostatnim
+        # wyjściem — świeża karta konsultanta ma ich pełen ekran.
+        text = rc.tail_lines("\n".join(screen.rstrip().splitlines()), lines)
+        return {"idx": idx, "text": text, "state": _state(tab, screen)}
+
+    data = _via_glib_idle(_read)
+    if data is None:
+        h._send_error(404, f"nie ma zakładki {tab_id}")
+        return
+    h._send_json(200, {"tab_id": tab_id, "idx": data["idx"], "text": data["text"],
+                       "state": data["state"]}, headers={"X-Tab-State": data["state"]})
+
+
+def r_tab_title_by_id(h, tab_id: str) -> None:
+    from bterminal.tab_groups import clean_title
+
+    app = h.server.app
+    body = _object_body(h)
+    if body is None:
+        return
+    title = clean_title(body.get("title"))
+    if title is None:
+        h._send_error(400, "title musi być niepustym napisem")
+        return
+
+    def _set():
+        idx, tab = _by_id(app, tab_id)
+        if tab is None:
+            return None
+        app.tab_groups.set_title(tab, title)
+        return idx
+
+    idx = _via_glib_idle(_set)
+    if idx is None:
+        h._send_error(404, f"nie ma zakładki {tab_id}")
+        return
+    h._audit_detail = f"title {tab_id} idx {idx}"
+    h._send_json(200, {"tab_id": tab_id, "idx": idx, "title": title})
+
+
+def r_tab_close_by_id(h, tab_id: str) -> None:
+    app = h.server.app
+    body = _object_body(h)
+    if body is None:
+        return
+    kill = bool(body.get("kill"))
+
+    def _close():
+        idx, tab = _by_id(app, tab_id)
+        if tab is None:
+            return None
+        if kill:
+            _kill_child(tab)
+        app.close_tab(tab)
+        return idx
+
+    idx = _via_glib_idle(_close, timeout=30.0)
+    if idx is None:
+        h._send_error(404, f"nie ma zakładki {tab_id}")
+        return
+    h._audit_detail = f"close {tab_id} idx {idx}" + (" (kill)" if kill else "")
+    h._send_json(200, {"tab_id": tab_id, "idx": idx, "closed": True, "kill": kill})
+
+
 ROUTES_GET = [
     (r"/api/tabs", r_tabs),
     (r"/api/sessions", r_sessions),
     (r"/api/tabs/(?P<idx>\d+)/text", r_tab_text),
     (r"/api/tabs/(?P<idx>\d+)/login-url", r_login_url),
+    (r"/api/groups", r_groups),
+    (rf"/api/groups/{_GROUP_NAME}/tabs", r_group_tabs),
+    (rf"/api/tabs/id/{_GROUP_TAB_ID}/text", r_tab_text_by_id),
 ]
 
 ROUTES_POST = [
@@ -465,4 +688,8 @@ ROUTES_POST = [
     (r"/api/tabs/(?P<idx>\d+)/input", r_tab_input),
     (r"/api/agents/(?P<login>[A-Za-z0-9._-]+)/work", r_agent_work),
     (r"/api/agents/(?P<login>[A-Za-z0-9._-]+)/restart", r_agent_restart),
+    (rf"/api/groups/{_GROUP_NAME}/tabs", r_group_open),
+    (rf"/api/groups/{_GROUP_NAME}/show", r_group_show),
+    (rf"/api/tabs/id/{_GROUP_TAB_ID}/title", r_tab_title_by_id),
+    (rf"/api/tabs/id/{_GROUP_TAB_ID}/close", r_tab_close_by_id),
 ]

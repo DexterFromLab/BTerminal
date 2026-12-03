@@ -363,6 +363,11 @@ notebook header tab {{ background: {t['mantle']}; color: {t['subtext0']}; border
 notebook header tab:checked {{ background: {t['surface0']}; color: {t['text']}; }}
 notebook header {{ background: {t['crust']}; }}
 notebook {{ background: {t['base']}; }}
+.tab-group-bar {{ background: {t['crust']}; padding: 3px 6px 0 6px; border-bottom: 1px solid {t['surface0']}; }}
+.tab-group-btn {{ padding: 2px 12px; min-height: 0; border: none; border-radius: 6px 6px 0 0; background: {t['mantle']}; color: {t['subtext0']}; font-size: 12px; border-bottom: 2px solid transparent; box-shadow: none; }}
+.tab-group-btn:hover {{ background: {t['surface0']}; }}
+.tab-group-active {{ color: {t['blue']}; background: {t['surface0']}; border-bottom: 2px solid {t['blue']}; }}
+.tab-group-activity {{ color: {t['peach']}; font-size: 10px; }}
 treeview {{ background-color: {t['mantle']}; color: {t['text']}; }}
 treeview:selected {{ background-color: {t['surface1']}; color: {t['text']}; }}
 treeview:hover {{ background-color: {t['surface0']}; }}

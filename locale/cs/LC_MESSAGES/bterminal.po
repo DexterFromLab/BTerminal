@@ -3374,3 +3374,19 @@ msgstr "Docker je nainstalovaný, ale démon neodpovídá (zkontrolujte: docker 
 #: bterminal/docker_runtime.py
 msgid "Image {image} not found. Build it with docker/agent/build.sh or choose another image in the session settings."
 msgstr "Obraz {image} nebyl nalezen. Sestavte ho pomocí docker/agent/build.sh, nebo zvolte jiný obraz v nastavení relace."
+
+#: bterminal/ui/tab_groups.py
+msgid "Work"
+msgstr "Práce"
+
+#: bterminal/ui/tab_groups.py
+msgid "finished"
+msgstr "dokončeno"
+
+#: bterminal/ui/tab_groups.py
+msgid "New output in this group"
+msgstr "Nový výstup v této skupině"
+
+#: bterminal/ui/tab_groups.py
+msgid "Close all tabs in this group"
+msgstr "Zavřít všechny karty této skupiny"

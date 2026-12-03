@@ -3,14 +3,17 @@
 
 Usage:
     consult "question"                        Ask default model
-    consult -m google/gemini-2.5-pro "q"      Ask specific model
+    consult -m openai/gpt-6.2-astra "q"       Ask specific model
     consult -f file.py "review this code"     Include file as context
     cat log.txt | consult "analyze errors"    Pipe stdin as context
     consult models                            List enabled models
     consult debate "problem statement"        Multi-model adversarial debate
+    consult council "problem"                 Multi-agent consultation on local CLIs
+                                              (Codex CLI, Claude Code) in BTerminal tabs
 """
 
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -32,16 +35,19 @@ CLAUDE_CODE_MODELS = {
     "claude-code/haiku": {"name": "Claude Haiku 4.5", "alias": "haiku", "source": "claude-code"},
 }
 
+# Model IDs on OpenRouter change; `consult models --check` lists the ones
+# that disappeared from the catalogue (checked 2026-12-03).
+DEFAULT_MODEL = "openai/gpt-6.2-astra"
+
 DEFAULT_CONFIG = {
     "api_key": "",
-    "default_model": "google/gemini-2.5-pro",
+    "default_model": DEFAULT_MODEL,
     "models": {
-        "google/gemini-2.5-pro": {"enabled": True, "name": "Gemini 2.5 Pro", "source": "openrouter"},
-        "openai/gpt-4o": {"enabled": True, "name": "GPT-4o", "source": "openrouter"},
-        "openai/o3-mini": {"enabled": True, "name": "o3-mini", "source": "openrouter"},
-        "deepseek/deepseek-r1": {"enabled": True, "name": "DeepSeek R1", "source": "openrouter"},
-        "anthropic/claude-sonnet-4": {"enabled": False, "name": "Claude Sonnet 4", "source": "openrouter"},
-        "meta-llama/llama-4-maverick": {"enabled": False, "name": "Llama 4 Maverick", "source": "openrouter"},
+        "openai/gpt-6.2-astra": {"enabled": True, "name": "GPT-6.2 Astra", "source": "openrouter"},
+        "openai/gpt-6.2-astra-pro": {"enabled": False, "name": "GPT-6.2 Astra Pro", "source": "openrouter"},
+        "x-ai/grok-4.7": {"enabled": True, "name": "Grok 4.7", "source": "openrouter"},
+        "deepseek/deepseek-v4.1-flash": {"enabled": True, "name": "DeepSeek V4.1 Flash", "source": "openrouter"},
+        "anthropic/claude-sonnet-5.5": {"enabled": False, "name": "Claude Sonnet 5.5", "source": "openrouter"},
     },
     "tribunal": {
         "analyst_model": "",
@@ -1033,9 +1039,24 @@ def debate(problem, analyst_model, advocate_model, critic_model, arbiter_model,
 # ── Original consult functions ──────────────────────────────────────────
 
 
+def stdin_is_piped():
+    """True only for a pipe or a redirected file — not a TTY, a socket
+    (AI agent shells keep stdin as a never-closing socket) or /dev/null."""
+    import stat
+    try:
+        mode = os.fstat(sys.stdin.fileno()).st_mode
+    except (OSError, ValueError, AttributeError):
+        return False
+    return stat.S_ISFIFO(mode) or stat.S_ISREG(mode)
+
+
+def read_piped_stdin():
+    return sys.stdin.read() if stdin_is_piped() else ""
+
+
 def ask(question, model=None, files=None, system_prompt=None):
     cfg = load_config()
-    model = model or cfg.get("default_model", "google/gemini-2.5-pro")
+    model = model or cfg.get("default_model", DEFAULT_MODEL)
 
     if not is_claude_code_model(model):
         api_key = cfg.get("api_key", "")
@@ -1058,10 +1079,9 @@ def ask(question, model=None, files=None, system_prompt=None):
             except Exception as e:
                 print(f"Warning: Cannot read {fpath}: {e}", file=sys.stderr)
 
-    if not sys.stdin.isatty():
-        stdin_data = sys.stdin.read()
-        if stdin_data.strip():
-            content += f"\n\n--- stdin ---\n```\n{stdin_data}\n```"
+    stdin_data = read_piped_stdin()
+    if stdin_data.strip():
+        content += f"\n\n--- stdin ---\n```\n{stdin_data}\n```"
 
     if not content.strip():
         print("Error: No question provided.", file=sys.stderr)
@@ -1130,10 +1150,52 @@ def ask(question, model=None, files=None, system_prompt=None):
         except json.JSONDecodeError:
             msg = body
         print(f"Error ({e.code}): {msg}", file=sys.stderr)
+        _hint_missing_model(e.code, msg)
         sys.exit(1)
     except urllib.error.URLError as e:
         print(f"Connection error: {e.reason}", file=sys.stderr)
         sys.exit(1)
+
+
+def _hint_missing_model(code, msg):
+    if code == 404 or "not a valid model" in str(msg).lower() or "no endpoints" in str(msg).lower():
+        print("Hint: the model may no longer exist on OpenRouter — run `consult models --check`.",
+              file=sys.stderr)
+
+
+def check_models():
+    """Compare enabled OpenRouter models with the live catalogue (no API key needed)."""
+    cfg = load_config()
+    try:
+        with urllib.request.urlopen(OPENROUTER_MODELS_API, timeout=30) as resp:
+            live = {m["id"] for m in json.loads(resp.read().decode()).get("data", [])}
+    except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
+        print(f"Cannot fetch the OpenRouter model list: {e}", file=sys.stderr)
+        return 1
+    missing = []
+    for mid, info in sorted(cfg.get("models", {}).items()):
+        if info.get("source", "openrouter") != "openrouter":
+            continue
+        ok = mid in live
+        if not ok:
+            missing.append(mid)
+        flag = "ok     " if ok else "MISSING"
+        state = "enabled" if info.get("enabled") else "disabled"
+        print(f"  {flag} {mid} ({state})")
+    used = {"default_model": cfg.get("default_model", "")}
+    for role, mid in (cfg.get("tribunal") or {}).items():
+        if isinstance(mid, str) and mid:
+            used[f"tribunal.{role}"] = mid
+    for key, mid in used.items():
+        if mid and not is_claude_code_model(mid) and mid not in live:
+            print(f"  ! {key} = {mid} — not on OpenRouter any more")
+            missing.append(mid)
+    if missing:
+        print(f"\n{len(set(missing))} model(s) missing. Edit {CONFIG_FILE} "
+              "(or the BTerminal Consult tab) to replace them.")
+        return 1
+    print("\nAll configured OpenRouter models exist.")
+    return 0
 
 
 def list_models():
@@ -1170,6 +1232,9 @@ def print_help():
     print("  consult models                            List enabled models")
     print('  consult debate "problem"                  Multi-model debate')
     print('  consult debate -f file.py "problem"       Debate with file context')
+    print("  consult models --check                    Find configured models gone from OpenRouter")
+    print('  consult council "problem"                 Multi-agent consultation on local CLIs')
+    print("                                            (alias: konsylium; consult council -h)")
     print()
     print("Options:")
     print("  -m, --model MODEL    Model ID (default: from config)")
@@ -1191,20 +1256,58 @@ def print_help():
     print(f"\nConfig: {CONFIG_FILE}")
 
 
+_COUNCIL_PKG = "_bterminal_council"
+
+
+def _load_council():
+    """Load bterminal/council without importing the GTK package `bterminal`.
+
+    Installed layout: <INSTALL_DIR>/consult + <INSTALL_DIR>/bterminal/council;
+    repo layout: tools/consult + bterminal/council.
+    """
+    here = os.path.dirname(os.path.realpath(__file__))
+    for base in (os.path.join(here, "bterminal"), os.path.join(here, os.pardir, "bterminal")):
+        pkg = os.path.join(base, "council")
+        if os.path.isfile(os.path.join(pkg, "__init__.py")):
+            break
+    else:
+        print("Error: the council module was not found next to consult "
+              "(reinstall BTerminal or run tools/sync_install.sh)", file=sys.stderr)
+        sys.exit(1)
+    if _COUNCIL_PKG not in sys.modules:
+        spec = importlib.util.spec_from_file_location(
+            _COUNCIL_PKG, os.path.join(pkg, "__init__.py"), submodule_search_locations=[pkg])
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[_COUNCIL_PKG] = mod
+        spec.loader.exec_module(mod)
+    return importlib.import_module(f"{_COUNCIL_PKG}.cli")
+
+
 def main():
     if len(sys.argv) == 1 or sys.argv[1] in ("-h", "--help"):
         print_help()
         sys.exit(0)
 
     if sys.argv[1] == "models":
+        if "--check" in sys.argv[2:]:
+            sys.exit(check_models())
         list_models()
         return
 
+    # ── council subcommand (multi-agent consultation on local CLIs) ──
+    if sys.argv[1] in ("council", "konsylium"):
+        cli = _load_council()
+        me = os.path.realpath(__file__)
+        sys.exit(cli.main(sys.argv[2:], [sys.executable, me, "council", "_agent"]))
+
     # ── debate subcommand ──
     if sys.argv[1] == "debate":
+        if any(a in ("-h", "--help") for a in sys.argv[2:]):
+            print_help()
+            sys.exit(0)
         cfg = load_config()
         tribunal_cfg = cfg.get("tribunal", {})
-        default_model = cfg.get("default_model", "google/gemini-2.5-pro")
+        default_model = cfg.get("default_model", DEFAULT_MODEL)
 
         parser = argparse.ArgumentParser(prog="consult debate", add_help=False)
         parser.add_argument("_debate", nargs=1)  # consume "debate"
@@ -1217,6 +1320,11 @@ def main():
         parser.add_argument("--output", default=".tribunal")
 
         args, remaining = parser.parse_known_args()
+        unknown = [a for a in remaining if a.startswith("-")]
+        if unknown:
+            print(f"Error: unknown option(s) for debate: {' '.join(unknown)}", file=sys.stderr)
+            print("See: consult debate --help", file=sys.stderr)
+            sys.exit(2)
         # Collect problem text from both positional and remaining args
         problem_parts = (args.problem or []) + remaining
         problem = " ".join(problem_parts)
@@ -1232,10 +1340,9 @@ def main():
                     print(f"Warning: Cannot read {fpath}: {e}", file=sys.stderr)
 
         # Append stdin if piped
-        if not sys.stdin.isatty():
-            stdin_data = sys.stdin.read()
-            if stdin_data.strip():
-                problem += f"\n\n--- stdin ---\n```\n{stdin_data}\n```"
+        stdin_data = read_piped_stdin()
+        if stdin_data.strip():
+            problem += f"\n\n--- stdin ---\n```\n{stdin_data}\n```"
 
         if not problem.strip():
             print("Error: No problem statement provided.", file=sys.stderr)
@@ -1261,6 +1368,7 @@ def main():
             except json.JSONDecodeError:
                 msg = body
             print(f"Error ({e.code}): {msg}", file=sys.stderr)
+            _hint_missing_model(e.code, msg)
             sys.exit(1)
         except urllib.error.URLError as e:
             print(f"Connection error: {e.reason}", file=sys.stderr)
@@ -1277,7 +1385,7 @@ def main():
     args = parser.parse_args()
     question = " ".join(args.question) if args.question else ""
 
-    if not question and not args.files and sys.stdin.isatty():
+    if not question and not args.files and not stdin_is_piped():
         parser.print_help()
         sys.exit(0)
 

@@ -3377,3 +3377,19 @@ msgstr "Docker встановлено, але демон не відповіда
 #: bterminal/docker_runtime.py
 msgid "Image {image} not found. Build it with docker/agent/build.sh or choose another image in the session settings."
 msgstr "Образ {image} не знайдено. Зберіть його командою docker/agent/build.sh або виберіть інший образ у налаштуваннях сесії."
+
+#: bterminal/ui/tab_groups.py
+msgid "Work"
+msgstr "Робота"
+
+#: bterminal/ui/tab_groups.py
+msgid "finished"
+msgstr "завершено"
+
+#: bterminal/ui/tab_groups.py
+msgid "New output in this group"
+msgstr "Новий вивід у цій групі"
+
+#: bterminal/ui/tab_groups.py
+msgid "Close all tabs in this group"
+msgstr "Закрити всі вкладки цієї групи"

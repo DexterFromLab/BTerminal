@@ -3377,3 +3377,19 @@ msgstr "O Docker está instalado, mas o daemon não responde (verifique: docker 
 #: bterminal/docker_runtime.py
 msgid "Image {image} not found. Build it with docker/agent/build.sh or choose another image in the session settings."
 msgstr "Imagem {image} não encontrada. Crie-a com docker/agent/build.sh ou escolha outra imagem nas configurações da sessão."
+
+#: bterminal/ui/tab_groups.py
+msgid "Work"
+msgstr "Trabalho"
+
+#: bterminal/ui/tab_groups.py
+msgid "finished"
+msgstr "concluído"
+
+#: bterminal/ui/tab_groups.py
+msgid "New output in this group"
+msgstr "Nova saída neste grupo"
+
+#: bterminal/ui/tab_groups.py
+msgid "Close all tabs in this group"
+msgstr "Fechar todas as abas deste grupo"

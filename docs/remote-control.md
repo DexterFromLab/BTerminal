@@ -93,6 +93,57 @@ Stany zakładki: `working` (świeże wyjście na terminalu), `idle`, `exited`
 ma promptu). `working`/`idle` liczy ta sama funkcja, co obecność agenta
 w Comms (`presence_from_signals`), więc oba widoki się zgadzają.
 
+## Grupy zakładek (konsylium, 2026-12)
+
+Polecenie `consult konsylium` otwiera zakładki agentów-konsultantów w osobnej
+grupie („Konsultacje”), oddzielnie od zwykłych zakładek użytkownika („Praca”).
+Nad paskiem kart pojawia się wtedy przełącznik „Praca (5) | Konsultacje (3)”;
+grupa w tle z nowym wyjściem dostaje znacznik ●. Zasady:
+
+- grupy inne niż „Praca” tworzy **wyłącznie** to API; wszystko, co użytkownik
+  otwiera z interfejsu, trafia do „Praca” (i przełącza na nią widok);
+- otwarcie zakładki przez API nie przełącza widoku i nie zabiera fokusu
+  (chyba że `"focus": true`);
+- zakładka grupy po zakończeniu procesu **zostaje** z wyjściem do wglądu,
+  z dopiskiem „· zakończono” w tytule; zamyka ją użytkownik (menu prawego
+  przycisku na przycisku grupy: „Zamknij wszystkie zakładki tej grupy”)
+  albo API; pusta grupa znika z przełącznika;
+- zakładki grup nie są odtwarzane po restarcie BTerminala;
+- zakładki adresujemy stałym `tab_id` (indeksy przesuwają się przy zamykaniu);
+  `GET /api/tabs` ma teraz pola `group` i `tab_id` dla każdej zakładki.
+
+| Metoda | Ścieżka | Opis |
+|---|---|---|
+| GET | `/api/groups` | `[{"name","tabs","active"}]` — „Praca” zawsze pierwsza |
+| GET | `/api/groups/{grupa}/tabs` | `[{"tab_id","idx","title","child_alive","state","exit_status"}]`; 404 dla nieznanej grupy |
+| POST | `/api/groups/{grupa}/tabs` | `{"title","argv":[…],"cwd","env":{…},"focus":false}` → `{"tab_id","idx","group"}`; proces startuje **bez powłoki**; 409 dla „Praca”, 400 dla złej nazwy albo ciała |
+| POST | `/api/groups/{grupa}/show` | przełącza widok na grupę; 404 dla nieznanej |
+| GET | `/api/tabs/id/{tab_id}/text?lines=N` | jak `/api/tabs/{idx}/text`, bez pustych wierszy pod ostatnim wyjściem |
+| POST | `/api/tabs/id/{tab_id}/title` | `{"title":"Codex · runda 2 · pracuje"}` — tytuł karty |
+| POST | `/api/tabs/id/{tab_id}/close` | zamyka zakładkę (proces dostaje SIGHUP; `{"kill":true}` = SIGKILL) |
+
+Nazwa grupy: litery (także polskie), cyfry, spacja i `-_.`, do 40 znaków,
+w ścieżce zakodowana procentowo. Proces zakładki dostaje środowisko
+BTerminala plus `env` z żądania oraz `BTERMINAL_TAB_ID` i `BTERMINAL_TAB_GROUP`.
+
+Użycie lokalne (sam loopback — tak włącza je konsylium):
+
+```json
+{"remote_control": {"enabled": true, "bind": "127.0.0.1", "port": 7790,
+                    "allow_cidrs": ["127.0.0.0/8", "::1/128"]}}
+```
+
+```bash
+export BTCTL_TOKEN=$(cat ~/.config/bterminal/remote_token)
+H=http://127.0.0.1:7790
+id=$(btctl -H $H group-open Konsultacje --title "Codex · runda 1" --cwd ~/projekt -- codex exec "pytanie")
+btctl -H $H group-tabs Konsultacje
+btctl -H $H tab-text-id "$id" --lines 40
+btctl -H $H tab-title "$id" "Codex · runda 1 · gotowe"
+btctl -H $H group-show Konsultacje
+btctl -H $H tab-close-id "$id"
+```
+
 ## Scenariusz: użytkownik nieobecny, agent czeka na logowanie
 
 1. Operator widzi stan: `btctl -H bt1 tabs` → zakładka 2 w stanie

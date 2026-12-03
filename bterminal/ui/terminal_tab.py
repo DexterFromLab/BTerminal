@@ -349,7 +349,7 @@ class TerminalTab(Gtk.Box):
     """Zakładka terminala — lokalny shell lub SSH."""
 
     def __init__(self, app, session=None, ai_config=None, enabled_plugins=None,
-                 claude_config=None):
+                 claude_config=None, command=None):
         """Construct tab + spawn child process per session/ai_config.
 
         `ai_config`: AI CLI session config dict (R4.2 schema, with
@@ -361,6 +361,10 @@ class TerminalTab(Gtk.Box):
         spawn_claude() bo intro prompt computer woła _list_available_plugins
         + filtruje per tab.enabled_plugins. None = wszystkie globally-enabled
         plugins included (backwards compat).
+
+        `command`: zakładka grupy (konsylium) — słownik `argv`, `cwd`,
+        `envv` (lista "K=V") i opcjonalnie `size` (kolumny, wiersze);
+        proces startuje bezpośrednio, bez powłoki (`spawn_command`).
         """
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.app = app
@@ -507,6 +511,8 @@ class TerminalTab(Gtk.Box):
                 session["username"],
                 session.get("key_file", ""),
             )
+        elif command is not None:
+            self.spawn_command(**command)
         else:
             self.spawn_local_shell()
 
@@ -546,6 +552,33 @@ class TerminalTab(Gtk.Box):
             -1,
             None,
             None,
+        )
+
+    def spawn_command(self, argv, cwd, envv=None, size=None):
+        """Proces `argv` wprost w PTY zakładki — bez powłoki i bez interpolacji.
+
+        Grupy zakładek (konsylium): `argv[0]` jest już ścieżką bezwzględną
+        (sprawdza to `bterminal.tab_groups.parse_open_request`), `envv`
+        to pełne środowisko jako lista "K=V". `size` = (kolumny, wiersze)
+        ustawiane przed startem, żeby proces w ukrytej karcie nie rysował
+        się w 80×24.
+        """
+        if size:
+            try:
+                self.terminal.set_size(int(size[0]), int(size[1]))
+            except (TypeError, ValueError, IndexError):
+                pass
+        self.terminal.spawn_async(
+            Vte.PtyFlags.DEFAULT,
+            cwd,
+            list(argv),
+            list(envv) if envv is not None else None,
+            GLib.SpawnFlags.DEFAULT,
+            None,
+            None,
+            -1,
+            None,
+            self._on_child_spawned,
         )
 
     def spawn_ssh(self, host, port, username, key_file=""):
@@ -1030,16 +1063,16 @@ class TerminalTab(Gtk.Box):
             self.app.close_tab(self)
             return True
 
-        # Ctrl+PageUp/PageDown: switch tabs
-        if mod == ctrl and event.keyval == Gdk.KEY_Page_Up:
-            idx = self.app.notebook.get_current_page()
-            if idx > 0:
-                self.app.notebook.set_current_page(idx - 1)
-            return True
-        if mod == ctrl and event.keyval == Gdk.KEY_Page_Down:
-            idx = self.app.notebook.get_current_page()
-            if idx < self.app.notebook.get_n_pages() - 1:
-                self.app.notebook.set_current_page(idx + 1)
+        # Ctrl+PageUp/PageDown: switch tabs (w obrębie oglądanej grupy)
+        if mod == ctrl and event.keyval in (Gdk.KEY_Page_Up, Gdk.KEY_Page_Down):
+            step = -1 if event.keyval == Gdk.KEY_Page_Up else 1
+            groups = getattr(self.app, "tab_groups", None)
+            if groups is not None:
+                groups.cycle(step, wrap=False)
+                return True
+            idx = self.app.notebook.get_current_page() + step
+            if 0 <= idx < self.app.notebook.get_n_pages():
+                self.app.notebook.set_current_page(idx)
             return True
 
         # Ctrl+G: toggle git panel (only for Claude Code tabs)
@@ -1400,6 +1433,7 @@ class TerminalTab(Gtk.Box):
         # koniec procesu musi być widoczny natychmiast — inaczej zamknięty
         # agent świeciłby na zielono do wygaszenia po stronie hubu.
         self._child_alive = False
+        self._exit_status = status
         notifier = getattr(self, "_comms_notifier", None)
         if notifier is not None:
             try:
@@ -1443,6 +1477,9 @@ class TerminalTab(Gtk.Box):
 
     def _on_title_changed(self, terminal):
         title = terminal.get_window_title()
+        if getattr(self, "_fixed_title", None):
+            # Zakładka grupy: tytuł karty nadaje API, nie program w terminalu.
+            return
         if title:
             if self.session:
                 # SSH tab: keep session name, show VTE title in window title only
@@ -2107,6 +2144,9 @@ class TerminalTab(Gtk.Box):
         dlg.destroy()
 
     def get_label(self):
+        fixed = getattr(self, "_fixed_title", None)
+        if fixed:
+            return fixed
         if self.ai_config:
             return getattr(self, "_claude_tab_display", self.ai_config.get("name", "Claude Code"))
         if self.session:

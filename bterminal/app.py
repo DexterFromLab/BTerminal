@@ -90,6 +90,7 @@ from bterminal.ui.panels.skills import SkillsPanel
 from bterminal.ui.stats import SessionStatsBar
 from bterminal.ui.panels.tasks import TaskListPanel
 from bterminal.ui.terminal_tab import TerminalTab
+from bterminal.ui.tab_groups import TabGroups
 from bterminal.plugin_runtime import BTerminalPlugin
 from bterminal.sidecar_runtime import (
     HealthChecker,
@@ -346,7 +347,13 @@ class BTerminalApp(Gtk.Window):
         self.notebook.set_scrollable(True)
         self.notebook.set_show_border(False)
         self.notebook.popup_disable()
-        inner_paned.pack1(self.notebook, resize=True, shrink=False)
+        # Grupy zakładek (konsylium): przełącznik „Praca (5) | Konsultacje (3)”
+        # nad paskiem kart, widoczny tylko przy więcej niż jednej grupie.
+        self.tab_groups = TabGroups(self, self.notebook)
+        notebook_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        notebook_box.pack_start(self.tab_groups.bar, False, False, 0)
+        notebook_box.pack_start(self.notebook, True, True, 0)
+        inner_paned.pack1(notebook_box, resize=True, shrink=False)
 
         # Git panel (right side)
         self.git_panel = GitPanel(self)
@@ -625,14 +632,17 @@ class BTerminalApp(Gtk.Window):
                 tab.terminal.set_font(desc)
 
     def _update_window_title(self):
-        """Update window title bar: 'BTerminal — tab_name [n/total]'."""
+        """Update window title bar: 'BTerminal — tab_name [n/total]'.
+
+        Numer i liczba kart liczą się w obrębie oglądanej grupy zakładek."""
         suffix = f" [DEBUG-REST :{DEBUG_REST_PORT}]" if debug_rest.DEBUG_REST_ENABLED else ""
-        n = self.notebook.get_n_pages()
-        idx = self.notebook.get_current_page()
-        if idx < 0 or n == 0:
+        pages = self.tab_groups.visible_pages()
+        tab = self.tab_groups.current_page()
+        n = len(pages)
+        if tab is None or n == 0:
             self.set_title(f"{APP_NAME} v{APP_VERSION}{suffix}")
             return
-        tab = self.notebook.get_nth_page(idx)
+        idx = pages.index(tab)
         if isinstance(tab, TerminalTab):
             name = tab.get_label()
         else:
@@ -644,6 +654,10 @@ class BTerminalApp(Gtk.Window):
 
     def _on_switch_page(self, notebook, page, page_num):
         GLib.idle_add(self._update_window_title)
+        # Strona ukrytej grupy nie staje się bieżąca (GTK pomija niewidoczne
+        # strony) — nie przestawiamy pod nią paneli.
+        if not self.tab_groups.is_shown(page):
+            return
         # Auto-select project in Task panel based on active Claude Code tab
         if isinstance(page, TerminalTab) and page._task_project:
             GLib.idle_add(self._sync_task_panel_project, page._task_project)
@@ -812,7 +826,7 @@ class BTerminalApp(Gtk.Window):
         for i in range(self.notebook.get_n_pages()):
             page = self.notebook.get_nth_page(i)
             if isinstance(page, CommsView):
-                self.notebook.set_current_page(i)
+                self.tab_groups.present(page)
                 if login:
                     page.focus_login(login)
                 return page
@@ -1148,7 +1162,7 @@ class BTerminalApp(Gtk.Window):
         for i in range(self.notebook.get_n_pages()):
             page = self.notebook.get_nth_page(i)
             if isinstance(page, CommsPanel) and getattr(page, "dashboard", False):
-                self.notebook.set_current_page(i)
+                self.tab_groups.present(page)
                 return page
         view = CommsPanel(self, dashboard=True)
         label = self._build_tab_label("Dashboard", view, tooltip=_("Fleet dashboard (Comms) — full-size view"),
@@ -1229,7 +1243,14 @@ class BTerminalApp(Gtk.Window):
 
         Starts a 30-second auto-close timer instead of closing immediately,
         so the user can read final output. Any keypress cancels the timer.
+
+        Zakładka grupy innej niż „Praca” (konsylium) nie zamyka się wcale:
+        zostaje z wyjściem do wglądu i dopiskiem „· zakończono” w tytule.
         """
+        if self.tab_groups.keeps_finished(tab):
+            self.tab_groups.mark_finished(tab)
+            return
+
         def _auto_close():
             tab._dead_timer_id = None
             self.close_tab(tab)
@@ -1269,10 +1290,7 @@ class BTerminalApp(Gtk.Window):
             self._update_window_title()
 
     def _get_current_terminal(self):
-        idx = self.notebook.get_current_page()
-        if idx < 0:
-            return None
-        tab = self.notebook.get_nth_page(idx)
+        tab = self.tab_groups.current_page()
         if isinstance(tab, TerminalTab):
             return tab.terminal
         return None
@@ -1526,11 +1544,10 @@ class BTerminalApp(Gtk.Window):
 
     def _sync_git_panel(self):
         """Update git panel to match the current tab's project directory."""
-        idx = self.notebook.get_current_page()
-        if idx < 0:
+        tab = self.tab_groups.current_page()
+        if tab is None:
             self.git_panel.set_project_dir(None)
             return
-        tab = self.notebook.get_nth_page(idx)
         if isinstance(tab, TerminalTab) and tab.ai_config:
             proj_dir = tab.ai_config.get("project_dir", "")
             self.git_panel.set_project_dir(proj_dir)
@@ -1773,9 +1790,8 @@ class BTerminalApp(Gtk.Window):
 
         # Ctrl+Shift+W: close current tab
         if mod == (ctrl | shift) and event.keyval in (Gdk.KEY_W, Gdk.KEY_w):
-            idx = self.notebook.get_current_page()
-            if idx >= 0:
-                tab = self.notebook.get_nth_page(idx)
+            tab = self.tab_groups.current_page()
+            if tab is not None:
                 self.close_tab(tab)
             return True
 
@@ -1788,9 +1804,8 @@ class BTerminalApp(Gtk.Window):
 
         # Ctrl+Shift+V: paste (delegate to tab for image handling)
         if mod == (ctrl | shift) and event.keyval in (Gdk.KEY_V, Gdk.KEY_v):
-            idx = self.notebook.get_current_page()
-            if idx >= 0:
-                tab = self.notebook.get_nth_page(idx)
+            tab = self.tab_groups.current_page()
+            if tab is not None:
                 if isinstance(tab, TerminalTab):
                     clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
                     if clipboard.wait_is_image_available():
@@ -1799,29 +1814,19 @@ class BTerminalApp(Gtk.Window):
                     tab.terminal.paste_clipboard()
             return True
 
-        # Ctrl+Tab: next tab (wrap around)
+        # Ctrl+Tab: next tab (wrap around) — w obrębie oglądanej grupy
         if mod == ctrl and event.keyval in (Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab):
-            n = self.notebook.get_n_pages()
-            if n > 1:
-                idx = self.notebook.get_current_page()
-                if event.state & shift:
-                    self.notebook.set_current_page((idx - 1) % n)
-                else:
-                    self.notebook.set_current_page((idx + 1) % n)
+            self.tab_groups.cycle(-1 if event.state & shift else 1, wrap=True)
             return True
 
         # Ctrl+PageUp: previous tab
         if mod == ctrl and event.keyval == Gdk.KEY_Page_Up:
-            idx = self.notebook.get_current_page()
-            if idx > 0:
-                self.notebook.set_current_page(idx - 1)
+            self.tab_groups.cycle(-1, wrap=False)
             return True
 
         # Ctrl+PageDown: next tab
         if mod == ctrl and event.keyval == Gdk.KEY_Page_Down:
-            idx = self.notebook.get_current_page()
-            if idx < self.notebook.get_n_pages() - 1:
-                self.notebook.set_current_page(idx + 1)
+            self.tab_groups.cycle(1, wrap=False)
             return True
 
         # Plugin keyboard shortcuts

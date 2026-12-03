@@ -107,6 +107,8 @@ def test_dashboard_jako_duza_zakladka_bez_tokenow_i_ze_stopem():
     fake = SimpleNamespace(notebook=Gtk.Notebook(), comms_server=None,
                            _build_tab_label=lambda text, w, **kw: Gtk.Label(label=text),
                            _update_window_title=lambda: None)
+    from bterminal.ui.tab_groups import TabGroups
+    fake.tab_groups = TabGroups(fake, fake.notebook)  # jak w aplikacji (grupy zakładek)
     fake.notebook.append_page(Gtk.Label(label="Terminal"), Gtk.Label(label="Terminal"))
     v1 = App.open_fleet_dashboard(fake)
     v2 = App.open_fleet_dashboard(fake)

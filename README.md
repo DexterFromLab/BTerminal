@@ -2,9 +2,34 @@
 
 A GTK 3 terminal emulator built for developers who work with SSH servers and AI coding CLIs (Claude Code, GitHub Copilot CLI, OpenAI Codex CLI). Combines session management, macro automation, a persistent context database, multi-model AI consultation, task orchestration, git awareness, a skills library and a global rules system in a single window. Ships with Catppuccin Mocha (dark) and Latte (light) themes.
 
-**Current release: v1.5.0**
+**Current release: v1.6.0**
 
 ![BTerminal](screenshot.png)
+
+## What's new in v1.6.0
+
+**Council — a consultation of AI agents on your local CLIs.**
+`consult council "problem"` asks several independent agents (Codex CLI,
+Claude Code; an OpenRouter model can join through Codex CLI) to assess a
+problem, criticise each other's proposals and agree on a report written by
+a rapporteur, with dissenting opinions kept. Each consultant runs read-only
+in its own tab of the **Consultations** tab group, so you can watch the
+discussion live; the calling agent gets a short summary on stdout. Every
+consultation is saved under `~/.local/share/bterminal/council/` and can be
+reopened in tabs later (`consult council open`) without calling any model.
+See [Council](#council-multi-agent-consultation-on-local-clis).
+
+**Tab groups.** Tabs opened by tools can live in their own group, away from
+your work tabs. A `Work | Consultations` switcher appears above the tabs only
+when a second group exists; a dot marks new output in a group in the
+background. Group tabs stay open after their process ends. Groups are
+created over the remote-control API (`POST /api/groups/<group>/tabs`) and
+from `btctl` — see [docs/remote-control.md](docs/remote-control.md).
+
+**consult fixes:** `consult debate --help` shows help instead of starting a
+debate, `consult` no longer hangs when stdin is a socket (agent shells),
+`consult models --check` finds configured models that OpenRouter no longer
+serves, and the default models are ones that exist.
 
 ## What's new in v1.5.0
 
@@ -313,10 +338,11 @@ Query external AI models through [OpenRouter](https://openrouter.ai) from the te
 
 ```bash
 consult "question"                     # ask the default model
-consult -m google/gemini-2.5-pro "q"   # specific model (full ID with provider prefix)
+consult -m openai/gpt-6.2-astra "q"    # specific model (full ID with provider prefix)
 consult -f code.py "review this"       # attach a file
 cat log.txt | consult "what failed?"   # pipe input
 consult models                         # list available models
+consult models --check                 # find configured models gone from OpenRouter
 ```
 
 The sidebar **Consult** tab manages API keys, enables/disables individual models, sets the default, and fetches the latest model list from OpenRouter. Supports both OpenRouter models and Claude Code native models (Opus, Sonnet, Haiku).
@@ -330,9 +356,26 @@ Adversarial debate across multiple AI models with four roles: Analyst, Advocate,
 ```bash
 consult debate "problem"
 consult debate "problem" \
-  --advocate openai/gpt-5-codex \
-  --critic deepseek/deepseek-r1
+  --advocate openai/gpt-6.2-astra \
+  --critic x-ai/grok-4.7
 ```
+
+#### Council (Multi-Agent Consultation on Local CLIs)
+
+`consult council` (alias `consult konsylium`) runs a consultation between independent AI agents that use the **local CLIs** — Codex CLI (your ChatGPT account) and Claude Code — instead of an API key; an OpenRouter model can join through Codex CLI (`openrouter:` provider). Every consultant runs in its own BTerminal tab inside a separate tab group (**Consultations**), keeps its own session between rounds and works read-only on the materials you pass.
+
+Flow: round 1 independent assessment → cross-critique rounds (ends early when everyone converges) → the rapporteur writes the joint report → the others add dissenting opinions. The caller gets progress lines on stderr and a summary on stdout; everything stays in `~/.local/share/bterminal/council/<date>-<title>/` (`TASK.md`, `TRANSCRIPT.md`, `REPORT.md`, raw CLI events per turn).
+
+```bash
+consult council -c "Codex=codex:gpt-6.2-astra:medium" -c "Opus=claude:opus:high" \
+  --rapporteur Opus --lang pl -f mockup/ -i screen.png "How to improve the valuation view?"
+consult council status          # summary of the latest (also while it runs)
+consult council show            # switch BTerminal to the Consultations group
+consult council stop            # stop a running consultation
+consult council open [ID]       # reopen a saved consultation in the group (replayed from files)
+```
+
+Consultation tabs stay in the group after the agents finish, until you close them or restart BTerminal; `consult council open` brings any saved consultation back — one tab per consultant, re-rendered from the recorded CLI events (no model is called), plus the report. Tabs need BTerminal remote control on the loopback interface (`remote_control` in `options.json`); without it the agents run headless and the transcript is still written. Answers and the report use `--lang` (default: `council.lang` in `consult.json`, else the locale).
 
 ### Task Management
 

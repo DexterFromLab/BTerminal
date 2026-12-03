@@ -3361,3 +3361,19 @@ msgstr "Docker 已安装，但守护进程没有响应（请检查：docker info
 #: bterminal/docker_runtime.py
 msgid "Image {image} not found. Build it with docker/agent/build.sh or choose another image in the session settings."
 msgstr "未找到镜像 {image}。请用 docker/agent/build.sh 构建，或在会话设置中选择其他镜像。"
+
+#: bterminal/ui/tab_groups.py
+msgid "Work"
+msgstr "工作"
+
+#: bterminal/ui/tab_groups.py
+msgid "finished"
+msgstr "已结束"
+
+#: bterminal/ui/tab_groups.py
+msgid "New output in this group"
+msgstr "此组有新输出"
+
+#: bterminal/ui/tab_groups.py
+msgid "Close all tabs in this group"
+msgstr "关闭此组的所有标签页"

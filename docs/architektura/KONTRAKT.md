@@ -590,6 +590,95 @@ Generuje `tools/api_surface.py update`; źródło prawdy: `api-surface.json`. Za
 - funkcja `show_error_dialog(parent, msg)`
 - funkcja `show_info_dialog(parent, title, msg)`
 
+### `bterminal/council/agent.py`
+- funkcja `main(path, slug)`
+- funkcja `replay(path, slug)`
+- funkcja `run_turn(cons, slug, n, order, screen)`
+- funkcja `show_report(path)`
+
+### `bterminal/council/bt.py`
+- klasa `BTError` (RuntimeError)
+- klasa `BTClient`
+  - `group_tabs(self, group)`
+  - `groups(self)`
+  - `open_tab(self, group, title, argv, cwd, env, focus)`
+  - `set_title(self, tab_id, title)`
+  - `show_group(self, group)`
+- funkcja `connect()`
+
+### `bterminal/council/cli.py`
+- funkcja `main(argv, agent_argv)`
+- funkcja `open_saved(cons, agent_argv, show)`
+- funkcja `piped_stdin()`
+- funkcja `run(args, agent_argv)`
+
+### `bterminal/council/labels.py`
+- klasa `Labels`
+- funkcja `languages()`
+- funkcja `resolve_lang(requested)`
+
+### `bterminal/council/prompts.py`
+- funkcja `assess(c, everyone, workdir, L)`
+- funkcja `critique(c, round_no, positions, L)`
+- funkcja `dissent(c, rapporteur, draft, L)`
+- funkcja `position(text)`
+- funkcja `report(c, title, positions, L)`
+- funkcja `summary(text, limit)`
+- funkcja `verdict(text)`
+
+### `bterminal/council/providers.py`
+- klasa `Consultant`
+  - `describe(self)`
+  - `from_dict(cls, data)`
+  - `slug(self)`
+  - `to_dict(self)`
+- klasa `TurnResult`
+- klasa `EventReader`
+  - `feed(self, line)`
+  - `finish(self, answer_file)`
+- funkcja `build_command(c, workdir, session, answer_file, images, read_dirs)`
+- funkcja `parse_consultant(spec)`
+
+### `bterminal/council/runner.py`
+- klasa `Moderator`
+  - `finish_agents(self)`
+  - `info(self, text)`
+  - `run(self, tabs)`
+  - `set_title(self, c, state)`
+  - `start_agents(self, tabs)`
+  - `step(self, stage, title, short, prompts_by_slug, images)`
+- funkcja `describe(c, L)`
+- funkcja `participants_table(cons, L)`
+- funkcja `summary(cons)`
+- funkcja `usage_totals(cons)`
+
+### `bterminal/council/store.py`
+- klasa `Consultation`
+  - `answer(self, slug, n)`
+  - `beat(self, slug)`
+  - `beat_age(self, slug)`
+  - `consultant(self, slug)`
+  - `consultants(self)`
+  - `cp(self, slug, *parts)`
+  - `id(self)`
+  - `order(self, slug, n, stage, title, text, images, limit_s, end)`
+  - `p(self, *parts)`
+  - `save_answer(self, slug, n, text, meta)`
+  - `save_state(self, state)`
+  - `state(self)`
+  - `stopped(self)`
+  - `turn_order(self, slug, n)`
+  - `turn_prompt(self, slug, n)`
+  - `update_state(self, **changes)`
+- funkcja `find(ident, root)`
+- funkcja `list_consultations(root)`
+- funkcja `new_consultation(root, title)`
+- funkcja `read_json(path, default)`
+- funkcja `read_text(path, default)`
+- funkcja `stamp_age(path)`
+- funkcja `write_atomic(path, content)`
+- funkcja `write_json(path, data)`
+
 ### `bterminal/ctx/dialogs.py`
 - klasa `CtxSetupWizard` (Gtk.Dialog)
   - `run_wizard(self)`
@@ -857,13 +946,20 @@ Generuje `tools/api_surface.py update`; źródło prawdy: `api-surface.json`. Za
 ### `bterminal/remote_routes.py`
 - funkcja `r_agent_restart(h, login)`
 - funkcja `r_agent_work(h, login)`
+- funkcja `r_group_open(h, group)`
+- funkcja `r_group_show(h, group)`
+- funkcja `r_group_tabs(h, group)`
+- funkcja `r_groups(h)`
 - funkcja `r_login_url(h, idx)`
 - funkcja `r_session_open(h, name)`
 - funkcja `r_sessions(h)`
 - funkcja `r_tab_close(h, idx)`
+- funkcja `r_tab_close_by_id(h, tab_id)`
 - funkcja `r_tab_input(h, idx)`
 - funkcja `r_tab_restart(h, idx)`
 - funkcja `r_tab_text(h, idx)`
+- funkcja `r_tab_text_by_id(h, tab_id)`
+- funkcja `r_tab_title_by_id(h, tab_id)`
 - funkcja `r_tabs(h)`
 
 ### `bterminal/sidecar_runtime.py`
@@ -885,6 +981,15 @@ Generuje `tools/api_surface.py update`; źródło prawdy: `api-surface.json`. Za
   - `ensure(self, password)`
   - `get_path(self)`
   - `is_set(self)`
+
+### `bterminal/tab_groups.py`
+- klasa `OpenRequest` (NamedTuple)
+- funkcja `child_env(extra, environ)`
+- funkcja `clean_title(value)`
+- funkcja `exit_code(status)`
+- funkcja `group_name_error(name)`
+- funkcja `is_default_group(name)`
+- funkcja `parse_open_request(body, environ, which)`
 
 ### `bterminal/tasks_db.py`
 - funkcja `backfill_positions(db)`
@@ -1079,6 +1184,26 @@ Generuje `tools/api_surface.py update`; źródło prawdy: `api-surface.json`. Za
   - `increment_prompt(self)`
   - `stop(self)`
 
+### `bterminal/ui/tab_groups.py`
+- klasa `TabGroups`
+  - `close_group(self, group)`
+  - `current_page(self)`
+  - `cycle(self, step, wrap)`
+  - `find(self, tab_id)`
+  - `has_activity(self, group)`
+  - `is_shown(self, page)`
+  - `keeps_finished(self, page)`
+  - `mark_finished(self, page)`
+  - `open_tab(self, group, request, tab_id)`
+  - `pages(self, group)`
+  - `present(self, page)`
+  - `set_title(self, page, title)`
+  - `show(self, group, focus)`
+  - `summary(self)`
+  - `visible_pages(self)`
+- funkcja `group_of(page)`
+- funkcja `tab_id_of(page)`
+
 ### `bterminal/ui/terminal_tab.py`
 - klasa `TerminalTab` (Gtk.Box)
   - `claude_config(self)`
@@ -1094,6 +1219,7 @@ Generuje `tools/api_surface.py update`; źródło prawdy: `api-surface.json`. Za
   - `run_macro(self, macro)`
   - `screen_login_url(self)`
   - `spawn_ai_cli(self, config)`
+  - `spawn_command(self, argv, cwd, envv, size)`
   - `spawn_local_shell(self)`
   - `spawn_ssh(self, host, port, username, key_file)`
 - funkcja `build_intro_inject_payload(intro_prompt)`

@@ -168,10 +168,10 @@ def test_consult_models_listing(isolated_home):
     env = {"HOME": str(isolated_home)}
     r = run_cli("consult", "models", env=env)
     assert r.returncode == 0, f"models failed: {r.stderr}"
-    # Default config zawiera google/gemini-2.5-pro + openai/gpt-4o
+    # Default config: openai/gpt-6.2-astra as the default model
     output = r.stdout + r.stderr
-    has_default = "gemini" in output.lower() or "gpt-4o" in output.lower()
-    assert has_default, f"no default models listed:\n{output[:500]}"
+    assert "openai/gpt-6.2-astra" in output and "[default]" in output, \
+        f"no default models listed:\n{output[:500]}"
 
 
 # ─── claude_log ──────────────────────────────────────────────────────────────

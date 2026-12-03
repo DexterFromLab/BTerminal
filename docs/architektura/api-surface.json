@@ -682,6 +682,155 @@
     "show_info_dialog(parent, title, msg)"
    ]
   },
+  "bterminal/council/agent.py": {
+   "classes": {},
+   "functions": [
+    "main(path, slug)",
+    "replay(path, slug)",
+    "run_turn(cons, slug, n, order, screen)",
+    "show_report(path)"
+   ]
+  },
+  "bterminal/council/bt.py": {
+   "classes": {
+    "BTClient": {
+     "bases": [],
+     "methods": [
+      "group_tabs(self, group)",
+      "groups(self)",
+      "open_tab(self, group, title, argv, cwd, env, focus)",
+      "set_title(self, tab_id, title)",
+      "show_group(self, group)"
+     ]
+    },
+    "BTError": {
+     "bases": [
+      "RuntimeError"
+     ],
+     "methods": []
+    }
+   },
+   "functions": [
+    "connect()"
+   ]
+  },
+  "bterminal/council/cli.py": {
+   "classes": {},
+   "functions": [
+    "main(argv, agent_argv)",
+    "open_saved(cons, agent_argv, show)",
+    "piped_stdin()",
+    "run(args, agent_argv)"
+   ]
+  },
+  "bterminal/council/labels.py": {
+   "classes": {
+    "Labels": {
+     "bases": [],
+     "methods": []
+    }
+   },
+   "functions": [
+    "languages()",
+    "resolve_lang(requested)"
+   ]
+  },
+  "bterminal/council/prompts.py": {
+   "classes": {},
+   "functions": [
+    "assess(c, everyone, workdir, L)",
+    "critique(c, round_no, positions, L)",
+    "dissent(c, rapporteur, draft, L)",
+    "position(text)",
+    "report(c, title, positions, L)",
+    "summary(text, limit)",
+    "verdict(text)"
+   ]
+  },
+  "bterminal/council/providers.py": {
+   "classes": {
+    "Consultant": {
+     "bases": [],
+     "methods": [
+      "describe(self)",
+      "from_dict(cls, data)",
+      "slug(self)",
+      "to_dict(self)"
+     ]
+    },
+    "EventReader": {
+     "bases": [],
+     "methods": [
+      "feed(self, line)",
+      "finish(self, answer_file)"
+     ]
+    },
+    "TurnResult": {
+     "bases": [],
+     "methods": []
+    }
+   },
+   "functions": [
+    "build_command(c, workdir, session, answer_file, images, read_dirs)",
+    "parse_consultant(spec)"
+   ]
+  },
+  "bterminal/council/runner.py": {
+   "classes": {
+    "Moderator": {
+     "bases": [],
+     "methods": [
+      "finish_agents(self)",
+      "info(self, text)",
+      "run(self, tabs)",
+      "set_title(self, c, state)",
+      "start_agents(self, tabs)",
+      "step(self, stage, title, short, prompts_by_slug, images)"
+     ]
+    }
+   },
+   "functions": [
+    "describe(c, L)",
+    "participants_table(cons, L)",
+    "summary(cons)",
+    "usage_totals(cons)"
+   ]
+  },
+  "bterminal/council/store.py": {
+   "classes": {
+    "Consultation": {
+     "bases": [],
+     "methods": [
+      "answer(self, slug, n)",
+      "beat(self, slug)",
+      "beat_age(self, slug)",
+      "consultant(self, slug)",
+      "consultants(self)",
+      "cp(self, slug, *parts)",
+      "id(self)",
+      "order(self, slug, n, stage, title, text, images, limit_s, end)",
+      "p(self, *parts)",
+      "save_answer(self, slug, n, text, meta)",
+      "save_state(self, state)",
+      "state(self)",
+      "stopped(self)",
+      "turn_order(self, slug, n)",
+      "turn_prompt(self, slug, n)",
+      "update_state(self, **changes)"
+     ]
+    }
+   },
+   "functions": [
+    "find(ident, root)",
+    "list_consultations(root)",
+    "new_consultation(root, title)",
+    "read_json(path, default)",
+    "read_text(path, default)",
+    "stamp_age(path)",
+    "write_atomic(path, content)",
+    "write_json(path, data)"
+   ]
+  },
   "bterminal/ctx/dialogs.py": {
    "classes": {
     "CtxEditDialog": {
@@ -1143,13 +1292,20 @@
    "functions": [
     "r_agent_restart(h, login)",
     "r_agent_work(h, login)",
+    "r_group_open(h, group)",
+    "r_group_show(h, group)",
+    "r_group_tabs(h, group)",
+    "r_groups(h)",
     "r_login_url(h, idx)",
     "r_session_open(h, name)",
     "r_sessions(h)",
     "r_tab_close(h, idx)",
+    "r_tab_close_by_id(h, tab_id)",
     "r_tab_input(h, idx)",
     "r_tab_restart(h, idx)",
     "r_tab_text(h, idx)",
+    "r_tab_text_by_id(h, tab_id)",
+    "r_tab_title_by_id(h, tab_id)",
     "r_tabs(h)"
    ]
   },
@@ -1198,6 +1354,24 @@
     }
    },
    "functions": []
+  },
+  "bterminal/tab_groups.py": {
+   "classes": {
+    "OpenRequest": {
+     "bases": [
+      "NamedTuple"
+     ],
+     "methods": []
+    }
+   },
+   "functions": [
+    "child_env(extra, environ)",
+    "clean_title(value)",
+    "exit_code(status)",
+    "group_name_error(name)",
+    "is_default_group(name)",
+    "parse_open_request(body, environ, which)"
+   ]
   },
   "bterminal/tasks_db.py": {
    "classes": {},
@@ -1663,6 +1837,34 @@
    },
    "functions": []
   },
+  "bterminal/ui/tab_groups.py": {
+   "classes": {
+    "TabGroups": {
+     "bases": [],
+     "methods": [
+      "close_group(self, group)",
+      "current_page(self)",
+      "cycle(self, step, wrap)",
+      "find(self, tab_id)",
+      "has_activity(self, group)",
+      "is_shown(self, page)",
+      "keeps_finished(self, page)",
+      "mark_finished(self, page)",
+      "open_tab(self, group, request, tab_id)",
+      "pages(self, group)",
+      "present(self, page)",
+      "set_title(self, page, title)",
+      "show(self, group, focus)",
+      "summary(self)",
+      "visible_pages(self)"
+     ]
+    }
+   },
+   "functions": [
+    "group_of(page)",
+    "tab_id_of(page)"
+   ]
+  },
   "bterminal/ui/terminal_tab.py": {
    "classes": {
     "TerminalTab": {
@@ -1683,6 +1885,7 @@
       "run_macro(self, macro)",
       "screen_login_url(self)",
       "spawn_ai_cli(self, config)",
+      "spawn_command(self, argv, cwd, envv, size)",
       "spawn_local_shell(self)",
       "spawn_ssh(self, host, port, username, key_file)"
      ]

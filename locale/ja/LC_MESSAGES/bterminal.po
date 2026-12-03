@@ -3371,3 +3371,19 @@ msgstr "Docker はインストールされていますが、デーモンが応�
 #: bterminal/docker_runtime.py
 msgid "Image {image} not found. Build it with docker/agent/build.sh or choose another image in the session settings."
 msgstr "イメージ {image} が見つかりません。docker/agent/build.sh でビルドするか、セッション設定で別のイメージを選んでください。"
+
+#: bterminal/ui/tab_groups.py
+msgid "Work"
+msgstr "作業"
+
+#: bterminal/ui/tab_groups.py
+msgid "finished"
+msgstr "終了"
+
+#: bterminal/ui/tab_groups.py
+msgid "New output in this group"
+msgstr "このグループに新しい出力があります"
+
+#: bterminal/ui/tab_groups.py
+msgid "Close all tabs in this group"
+msgstr "このグループのタブをすべて閉じる"

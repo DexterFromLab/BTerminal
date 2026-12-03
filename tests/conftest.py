@@ -23,6 +23,15 @@ import httpx
 import pytest
 
 REPO_ROOT = Path(__file__).parent.parent
+
+# Testy GUI rysują wyłącznie na Xvfb. W sesji Wayland (WAYLAND_DISPLAY) GTK3
+# wybiera backend Wayland mimo DISPLAY od `xvfb-run`, więc okna testowe —
+# także procesów BTerminala uruchamianych z `{**os.environ}` — wyskakiwały
+# na pulpicie użytkownika. Ustawiamy to przed pierwszym importem Gtk.
+if os.environ.get("DISPLAY") and os.environ.get("WAYLAND_DISPLAY"):
+    os.environ.pop("WAYLAND_DISPLAY", None)
+    os.environ["GDK_BACKEND"] = "x11"
+
 # Make `import bterminal` work in tests that need internal classes
 # (SidecarManifest/Discovery etc) without going through subprocess.
 if str(REPO_ROOT) not in sys.path:

@@ -200,11 +200,13 @@ def test_host_may_be_a_bare_url_with_env_token(server, monkeypatch, capsys):
 def test_mutations_land_in_the_audit_log(server, tmp_path):
     btctl.main(["-H", "bt1", "send", "1", "tajny-kod"])
     # Dziennik pisze wątek serwera już po odesłaniu odpowiedzi — dajemy mu chwilę.
+    # Czekamy na treść, nie na sam plik: pod obciążeniem plik bywa już utworzony, ale jeszcze pusty.
     log = tmp_path / "remote.log"
     deadline = time.monotonic() + 5
-    while time.monotonic() < deadline and not log.exists():
+    written = ""
+    while time.monotonic() < deadline and "/api/tabs/1/input" not in written:
+        written = log.read_text(encoding="utf-8") if log.exists() else ""
         time.sleep(0.05)
-    written = log.read_text(encoding="utf-8")
     assert "/api/tabs/1/input" in written
     assert "tajny-kod" not in written, "treść wpisu nigdy nie trafia do dziennika"
 
@@ -237,3 +239,140 @@ def test_work_fallback_na_starym_serwerze(tmp_path, monkeypatch, capsys):
     assert inputs == [("input", 0, {"text": "zacznij ZAD-1", "enter": False}),
                       ("input", 0, {"text": "", "enter": True})]
     assert "dostarczone" in capsys.readouterr().out
+
+
+# ── grupy zakładek (konsylium) ──────────────────────────────────────────────
+
+GROUPS = [{"name": "Praca", "tabs": 3, "active": True},
+          {"name": "Konsultacje", "tabs": 2, "active": False}]
+GROUP_TABS = [{"tab_id": "a" * 32, "idx": 3, "title": "Codex · runda 1", "child_alive": True,
+               "state": "working", "exit_status": None},
+              {"tab_id": "b" * 32, "idx": 4, "title": "Claude · runda 1", "child_alive": False,
+               "state": "exited", "exit_status": 3}]
+
+
+def _r_groups(h):
+    h._send_json(200, GROUPS)
+
+
+def _r_group_tabs(h, group):
+    CALLS.append(("group-tabs", group, None))
+    h._send_json(200, GROUP_TABS)
+
+
+def _r_group_open(h, group):
+    body = h._body(max_bytes=256 * 1024)
+    CALLS.append(("group-open", group, body))
+    h._send_json(200, {"tab_id": "c" * 32, "idx": 5, "group": group})
+
+
+def _r_group_show(h, group):
+    CALLS.append(("group-show", group, h._body()))
+    h._send_json(200, {"group": group, "active": True})
+
+
+def _r_text_id(h, tab_id):
+    CALLS.append(("text-id", tab_id, dict(h._query)))
+    h._send_json(200, {"tab_id": tab_id, "idx": 3, "text": "agent A\nrunda 1", "state": "idle"})
+
+
+def _r_title_id(h, tab_id):
+    body = h._body()
+    CALLS.append(("title-id", tab_id, body))
+    h._send_json(200, {"tab_id": tab_id, "idx": 3, "title": body["title"]})
+
+
+def _r_close_id(h, tab_id):
+    body = h._body()
+    CALLS.append(("close-id", tab_id, body))
+    h._send_json(200, {"tab_id": tab_id, "idx": 3, "closed": True, "kill": bool(body.get("kill"))})
+
+
+ROUTES_GET_GROUPS = ROUTES_GET + [
+    (r"/api/groups", _r_groups),
+    (r"/api/groups/(?P<group>[^/]+)/tabs", _r_group_tabs),
+    (r"/api/tabs/id/(?P<tab_id>[A-Za-z0-9_-]{1,64})/text", _r_text_id),
+]
+ROUTES_POST_GROUPS = ROUTES_POST + [
+    (r"/api/groups/(?P<group>[^/]+)/tabs", _r_group_open),
+    (r"/api/groups/(?P<group>[^/]+)/show", _r_group_show),
+    (r"/api/tabs/id/(?P<tab_id>[A-Za-z0-9_-]{1,64})/title", _r_title_id),
+    (r"/api/tabs/id/(?P<tab_id>[A-Za-z0-9_-]{1,64})/close", _r_close_id),
+]
+
+
+@pytest.fixture
+def groups_server(tmp_path, monkeypatch):
+    CALLS.clear()
+    token = "t" * 64
+    srv = rc.RemoteControlServer(object(), token, bind="127.0.0.1", port=_free_port(),
+                                 routes=(ROUTES_GET_GROUPS, ROUTES_POST_GROUPS))
+    monkeypatch.setattr(rc, "log_path", lambda: str(tmp_path / "remote.log"))
+    srv.start()
+    cfg = tmp_path / "btctl.json"
+    cfg.write_text(json.dumps({"bt1": {"url": f"http://127.0.0.1:{srv.port}", "token": token}}),
+                   encoding="utf-8")
+    monkeypatch.setattr(btctl, "CONFIG_FILE", str(cfg))
+    monkeypatch.delenv("BTCTL_TOKEN", raising=False)
+    try:
+        yield srv
+    finally:
+        srv.stop()
+
+
+def test_groups_pokazuje_grupy_i_ogladana(groups_server, capsys):
+    assert btctl.main(["-H", "bt1", "groups"]) == 0
+    out = capsys.readouterr().out
+    assert "Konsultacje" in out and "Praca" in out and "tak" in out
+
+
+def test_group_tabs_koduje_nazwe_i_pokazuje_kod_wyjscia(groups_server, capsys):
+    assert btctl.main(["-H", "bt1", "group-tabs", "Zażółć grupa"]) == 0
+    assert CALLS[-1][1] == "Za%C5%BC%C3%B3%C5%82%C4%87%20grupa"
+    out = capsys.readouterr().out
+    assert "a" * 32 in out and "proces zakończony" in out and " 3  Claude" in out
+
+
+def test_group_open_przekazuje_argv_po_podwojnym_myslniku_doslownie(groups_server, capsys):
+    assert btctl.main(["-H", "bt1", "group-open", "Konsultacje", "--title", "Codex", "--cwd", "/srv/k",
+                       "--env", "KONS=1", "--env", "PUSTA=", "--focus",
+                       "--", "codex", "exec", "--title", "x", "--", "$HOME"]) == 0
+    kind, group, body = CALLS[-1]
+    assert (kind, group) == ("group-open", "Konsultacje")
+    assert body == {"argv": ["codex", "exec", "--title", "x", "--", "$HOME"], "focus": True,
+                    "title": "Codex", "cwd": "/srv/k", "env": {"KONS": "1", "PUSTA": ""}}
+    assert capsys.readouterr().out.strip() == "c" * 32, "na wyjściu sam tab_id — do skryptów"
+
+
+def test_group_open_bez_opcji_wysyla_tylko_argv(groups_server):
+    assert btctl.main(["-H", "bt1", "group-open", "Konsultacje", "--", "sleep", "5"]) == 0
+    assert CALLS[-1][2] == {"argv": ["sleep", "5"], "focus": False}
+
+
+def test_group_open_bez_polecenia_albo_ze_zlym_env_to_blad_uzycia(groups_server, capsys):
+    with pytest.raises(SystemExit) as exc:
+        btctl.main(["-H", "bt1", "group-open", "Konsultacje", "--title", "x"])
+    assert exc.value.code == 2 and "--" in capsys.readouterr().err
+    with pytest.raises(SystemExit) as exc:
+        btctl.main(["-H", "bt1", "group-open", "Konsultacje", "--env", "BEZ_ROWNA", "--", "true"])
+    assert exc.value.code == 2 and "NAZWA=wartość" in capsys.readouterr().err
+    assert not [c for c in CALLS if c[0] == "group-open"], "nic nie poszło do serwera"
+
+
+def test_tab_title_close_text_i_show_po_tab_id(groups_server, capsys):
+    tid = "a" * 32
+    assert btctl.main(["-H", "bt1", "tab-title", tid, "Codex · runda 2 · pracuje"]) == 0
+    assert CALLS[-1] == ("title-id", tid, {"title": "Codex · runda 2 · pracuje"})
+    assert btctl.main(["-H", "bt1", "tab-close-id", tid, "--kill"]) == 0
+    assert CALLS[-1] == ("close-id", tid, {"kill": True})
+    assert btctl.main(["-H", "bt1", "tab-text-id", tid, "--lines", "7"]) == 0
+    assert CALLS[-1] == ("text-id", tid, {"lines": ["7"]})
+    assert btctl.main(["-H", "bt1", "group-show", "Konsultacje"]) == 0
+    assert CALLS[-1] == ("group-show", "Konsultacje", {})
+    out = capsys.readouterr().out
+    assert "runda 2" in out and "zamknięta zakładka" in out and "agent A" in out and "Konsultacje" in out
+
+
+def test_json_dla_grup_to_surowa_lista(groups_server, capsys):
+    assert btctl.main(["-H", "bt1", "--json", "groups"]) == 0
+    assert json.loads(capsys.readouterr().out) == GROUPS

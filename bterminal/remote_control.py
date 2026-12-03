@@ -346,12 +346,15 @@ class RemoteHandler(http.server.BaseHTTPRequestHandler):
     def _client_ip(self) -> str:
         return self.client_address[0] if self.client_address else ""
 
-    def _body(self) -> dict | None:
+    def _body(self, max_bytes: int | None = None) -> dict | None:
+        """Ciało JSON żądania. `max_bytes` podnosi limit dla tras, które
+        niosą więcej niż wpis do terminala (otwarcie zakładki z argv)."""
+        limit = int(max_bytes or MAX_INPUT_BYTES * 2)
         length = int(self.headers.get("Content-Length", "0") or "0")
         if length <= 0:
             return {}
-        if length > MAX_INPUT_BYTES * 2:
-            self._send_error(413, f"ciało żądania większe niż {MAX_INPUT_BYTES * 2} bajtów")
+        if length > limit:
+            self._send_error(413, f"ciało żądania większe niż {limit} bajtów")
             return None
         try:
             return json.loads(self.rfile.read(length) or b"{}")

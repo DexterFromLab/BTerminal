@@ -18,6 +18,16 @@ stan, wyciągnąć link logowania, wpisać kod i zrestartować sesję.
     btctl -H bt1 restart-agent tester      restart zakładki agenta po loginie (czeka na wiersz polecenia)
     btctl -H bt1 login-url 3               adres logowania z ekranu
 
+Grupy zakładek (konsylium) — zakładki adresowane stałym tab_id:
+    btctl -H bt1 groups                    grupy: nazwa, liczba zakładek, która oglądana
+    btctl -H bt1 group-tabs Konsultacje    zakładki grupy: tab_id, stan, kod wyjścia
+    btctl -H bt1 group-open Konsultacje --title "Codex" [--cwd DIR] [--env K=V ...] [--focus] -- codex exec …
+                                           nowa zakładka z procesem (bez powłoki); widok zostaje
+    btctl -H bt1 group-show Konsultacje    przełącz widok na grupę
+    btctl -H bt1 tab-text-id TAB_ID [--lines 80]
+    btctl -H bt1 tab-title TAB_ID "Codex · runda 2 · pracuje"
+    btctl -H bt1 tab-close-id TAB_ID [--kill]
+
 Hosty: ~/.config/bterminal/btctl.json
     {"bt1": {"url": "http://192.168.0.67:7790",
              "token_file": "~/.config/bterminal/remote_bt1"}}
@@ -251,6 +261,41 @@ def print_tabs(payload: dict) -> None:
               f"{t.get('agent_login') or '-'}{age_s}")
 
 
+def print_groups(payload) -> None:
+    groups = payload if isinstance(payload, list) else []
+    print(f"{'grupa':<40} {'zakładek':>8}  oglądana")
+    for g in groups:
+        print(f"{str(g.get('name') or '')[:40]:<40} {g.get('tabs', 0):>8}  {'tak' if g.get('active') else '-'}")
+
+
+def print_group_tabs(payload) -> None:
+    tabs = payload if isinstance(payload, list) else []
+    if not tabs:
+        print("brak zakładek")
+        return
+    print(f"{'tab_id':<32}  {'nr':>3}  {'stan':<18} {'kod':>4}  tytuł")
+    for t in tabs:
+        state = STATE_LABEL.get(t.get("state"), t.get("state") or "?")
+        code = t.get("exit_status")
+        print(f"{str(t.get('tab_id') or ''):<32}  {t.get('idx', ''):>3}  {state:<18} "
+              f"{'' if code is None else code:>4}  {t.get('title') or ''}")
+
+
+def parse_env_pairs(pairs) -> dict:
+    """`--env K=V` (wiele razy) → słownik; błąd składni to błąd użycia (kod 2)."""
+    env = {}
+    for pair in pairs or []:
+        key, sep, value = pair.partition("=")
+        if not sep or not key:
+            die(f"--env oczekuje NAZWA=wartość, dostałem „{pair}”")
+        env[key] = value
+    return env
+
+
+def group_path(name: str) -> str:
+    return "/api/groups/" + urllib.parse.quote(name, safe="")
+
+
 def print_sessions(payload: dict) -> None:
     sessions = payload.get("sessions") or []
     if not sessions:
@@ -300,8 +345,44 @@ def main(argv=None) -> int:
     p_ra.add_argument("login")
     p_login = sub.add_parser("login-url", help="adres logowania z ekranu")
     p_login.add_argument("idx", type=int)
+    sub.add_parser("groups", help="grupy zakładek")
+    p_gt = sub.add_parser("group-tabs", help="zakładki grupy (tab_id, stan, kod wyjścia)")
+    p_gt.add_argument("group")
+    p_go = sub.add_parser(
+        "group-open", help="nowa zakładka z procesem w grupie (bez powłoki); polecenie po „--”",
+        usage="btctl -H HOST group-open GRUPA [--title T] [--cwd DIR] [--env K=V ...] [--focus]"
+              " -- PROGRAM [ARG ...]")
+    p_go.add_argument("group")
+    p_go.add_argument("--title", default=None, help="tytuł karty (domyślnie nazwa programu)")
+    p_go.add_argument("--cwd", default=None, help="katalog roboczy na maszynie BTerminala (domyślnie HOME)")
+    p_go.add_argument("--env", action="append", default=[], metavar="K=V",
+                      help="zmienna środowiska dla procesu (można powtarzać)")
+    p_go.add_argument("--focus", action="store_true", help="przełącz widok na nową zakładkę")
+    p_gs = sub.add_parser("group-show", help="przełącz widok na grupę")
+    p_gs.add_argument("group")
+    p_tti = sub.add_parser("tab-text-id", help="ostatnie linie ekranu zakładki po tab_id")
+    p_tti.add_argument("tab_id")
+    p_tti.add_argument("--lines", type=int, default=200)
+    p_tt = sub.add_parser("tab-title", help="zmień tytuł karty po tab_id")
+    p_tt.add_argument("tab_id")
+    p_tt.add_argument("title")
+    p_tci = sub.add_parser("tab-close-id", help="zamknij zakładkę po tab_id")
+    p_tci.add_argument("tab_id")
+    p_tci.add_argument("--kill", action="store_true", help="ubij proces, gdy nie zamyka się sam")
 
+    argv = list(sys.argv[1:] if argv is None else argv)
+    # group-open: wszystko po pierwszym „--” to argv procesu, nietknięte przez
+    # argparse (REMAINDER połykałby też opcje stojące po nazwie grupy).
+    command = []
+    if "group-open" in argv and "--" in argv[argv.index("group-open"):]:
+        cut = argv.index("--", argv.index("group-open"))
+        argv, command = argv[:cut], argv[cut + 1:]
     args = ap.parse_args(argv)
+    if args.cmd == "group-open":
+        if not command:
+            die("group-open: podaj polecenie po „--”, np. -- codex exec \"…\"")
+        args.argv = command
+        args.env_map = parse_env_pairs(args.env)
     base, token = resolve_host(args.host)
 
     if args.cmd == "tabs":
@@ -347,10 +428,41 @@ def main(argv=None) -> int:
     if args.cmd == "login-url":
         res = call(base, token, "GET", f"/api/tabs/{args.idx}/login-url")
         return _out(res, args.json, lambda r: print(r["url"]))
+    if args.cmd == "groups":
+        res = call(base, token, "GET", "/api/groups")
+        return _out(res, args.json, print_groups)
+    if args.cmd == "group-tabs":
+        res = call(base, token, "GET", group_path(args.group) + "/tabs")
+        return _out(res, args.json, print_group_tabs)
+    if args.cmd == "group-open":
+        body = {"argv": args.argv, "focus": args.focus}
+        if args.title is not None:
+            body["title"] = args.title
+        if args.cwd is not None:
+            body["cwd"] = args.cwd
+        if args.env_map:
+            body["env"] = args.env_map
+        res = call(base, token, "POST", group_path(args.group) + "/tabs", body)
+        return _out(res, args.json, lambda r: print(r["tab_id"]))
+    if args.cmd == "group-show":
+        res = call(base, token, "POST", group_path(args.group) + "/show", {})
+        return _out(res, args.json, lambda r: print(f"widok: grupa {r['group']}"))
+    if args.cmd == "tab-text-id":
+        res = call(base, token, "GET",
+                   f"/api/tabs/id/{urllib.parse.quote(args.tab_id, safe='')}/text?lines={args.lines}")
+        return _out(res, args.json, lambda r: print(r.get("text", "")))
+    if args.cmd == "tab-title":
+        res = call(base, token, "POST", f"/api/tabs/id/{urllib.parse.quote(args.tab_id, safe='')}/title",
+                   {"title": args.title})
+        return _out(res, args.json, lambda r: print(f"tytuł zakładki {r['tab_id']}: {r['title']}"))
+    if args.cmd == "tab-close-id":
+        res = call(base, token, "POST", f"/api/tabs/id/{urllib.parse.quote(args.tab_id, safe='')}/close",
+                   {"kill": args.kill})
+        return _out(res, args.json, lambda r: print(f"zamknięta zakładka {r['tab_id']}"))
     return 2
 
 
-def _out(res: dict, as_json: bool, printer) -> int:
+def _out(res, as_json: bool, printer) -> int:
     if as_json:
         print(json.dumps(res, ensure_ascii=False, indent=1))
     else:

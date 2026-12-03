@@ -1,5 +1,16 @@
 [
   {
+    "date": "2026-12-03",
+    "message": "BTerminal v1.6.0 — consult council: a consultation of independent AI agents on your local CLIs (Codex CLI, Claude Code). Each consultant works in its own tab of the new Consultations tab group; you watch them, the caller gets a summary and a report, and saved consultations can be reopened later with consult council open. Tab groups: a Work | Consultations switcher above the tabs (shown only when a second group exists), REST routes and btctl commands to open tabs in a group. consult fixes: debate --help no longer starts a debate, no hang when stdin is a socket, consult models --check, current default models. Run install.sh after updating.",
+    "changes": [
+      "feat(council): consult council — multi-agent consultation on local CLIs, one tab per consultant, report and reopening from files",
+      "feat(groups): tab groups with a switcher above the tabs; REST API to open, list, retitle and close tabs in a group",
+      "feat(btctl): groups, group-tabs, group-open, group-show commands",
+      "fix(consult): debate --help, stdin read only from a pipe or file, consult models --check, default models that exist",
+      "test: GUI tests draw on Xvfb also in a Wayland session"
+    ]
+  },
+  {
     "date": "2026-12-01",
     "message": "BTerminal v1.5.0 — OpenAI Codex CLI replaces Aider (Ollama stack removed; old Aider sessions show how to move them). New Tools → Agent usage window: tokens, cost, tok/h, 5 h / 7 d plan-limit history and per project / model / subagent breakdowns for every Claude Code, Codex and Copilot session on the machine. Token and cost counting now includes subagents and counts each API response once; model prices are editable in Options → Model prices. Also: complete UI translation in 12 languages, security fixes (ctx import paths, Comms system account, options.json 0600). Run install.sh after updating — it also installs the Codex CLI.",
     "changes": [
